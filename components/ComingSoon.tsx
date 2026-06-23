@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 
 // The premium "Quintic" easing curve for a weightless, cinematic feel
-const luxuryEasing = [0.85, 0, 0.15, 1];
+const luxuryEasing: [number, number, number, number] = [0.85, 0, 0.15, 1];
 
 // Orchestrates the staggered reveal sequence for the foreground elements
 const containerVariants = {
