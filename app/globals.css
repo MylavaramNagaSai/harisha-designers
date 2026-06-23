@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Enterprise Design Tokens */
+:root {
+  --background: #FAFAFA; /* Pristine luxury off-white */
+  --foreground: #0A0A0A; /* Deep velvet black */
+  --accent: #D4AF37;     /* Subdued premium gold */
+  --surface: #FFFFFF;    /* Pure white for elevated cards */
+  --border: rgba(0, 0, 0, 0.08);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fluid selection highlight */
+::selection {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
+/* Hide scrollbars for a clean, native-app experience */
+::-webkit-scrollbar {
+  display: none;
+}
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
