@@ -33,11 +33,17 @@ export default function Footer() {
     ]
   };
 
+  // Vercel-Proof TypeScript Animation Types
   const marqueeVariants = {
     animate: {
       x: ["0%", "-50%"],
       transition: {
-        x: { repeat: Infinity, repeatType: "loop" as const, duration: 50, ease: "linear" },
+        x: { 
+          repeat: Infinity, 
+          repeatType: "loop" as const, 
+          duration: 50, 
+          ease: "linear" as const 
+        },
       },
     },
   };
@@ -120,7 +126,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* SPACING FIX APPLIED HERE */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-x-10 gap-y-16 xl:gap-x-16 2xl:gap-x-20 mb-12">
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title} className="flex flex-col">
