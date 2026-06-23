@@ -8,7 +8,11 @@ import { Check } from "lucide-react";
 // --- FIREBASE IMPORTS ---
 import { auth } from "@/lib/firebase";
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-
+declare global {
+  interface Window {
+    recaptchaVerifier: any;
+  }
+}
 export default function SignUpPage() {
   const [gender, setGender] = useState<string | null>(null);
 
