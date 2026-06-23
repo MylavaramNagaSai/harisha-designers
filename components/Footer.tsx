@@ -37,7 +37,7 @@ export default function Footer() {
     animate: {
       x: ["0%", "-50%"],
       transition: {
-        x: { repeat: Infinity, repeatType: "loop", duration: 50, ease: "linear" },
+        x: { repeat: Infinity, repeatType: "loop" as const, duration: 50, ease: "linear" },
       },
     },
   };
