@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+// Added Variants type for Vercel strict checking
+import { motion, AnimatePresence, Variants } from "framer-motion";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
@@ -44,15 +45,23 @@ export default function AdminLogin() {
     }
   };
 
-  // Staggered entrance animations
-  const container = {
+  // Staggered entrance animations strictly typed for Vercel
+  const container: Variants = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.1 } }
   };
 
-  const item = {
+  const item: Variants = {
     hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
+    show: { 
+      opacity: 1, 
+      y: 0, 
+      transition: { 
+        duration: 0.6, 
+        // Explicitly casting the array as a 4-number tuple
+        ease: [0.16, 1, 0.3, 1] as [number, number, number, number] 
+      } 
+    }
   };
 
   return (
