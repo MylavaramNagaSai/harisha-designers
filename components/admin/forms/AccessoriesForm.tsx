@@ -45,6 +45,14 @@ export default function AccessoriesForm({ category }: AccessoriesFormProps) {
     });
   };
 
+  // --- MISSING FUNCTION ADDED HERE ---
+  const handleSizeQuantityChange = (size: string, quantity: number) => {
+    setSizeQuantities(prev => ({
+      ...prev,
+      [size]: isNaN(quantity) ? 0 : quantity
+    }));
+  };
+
   const handleImageUpload = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
