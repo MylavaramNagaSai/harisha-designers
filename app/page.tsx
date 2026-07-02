@@ -1,27 +1,62 @@
+"use client";
+
 import Navbar from "@/components/Navbar";
-import PremiumButton from "@/components/PremiumButton";
+import HeroCarousel from "@/components/storefront/HeroCarousel";
+import CategoryStrip from "@/components/storefront/home/CategoryStrip";
+import LiveOffersBanner from "@/components/storefront/home/LiveOffersBanner";
+import WomensTrending from "@/components/storefront/home/WomensTrending";
+import MensBespoke from "@/components/storefront/home/MensBespoke";
+import RecentlyUpdated from "@/components/storefront/home/RecentlyUpdated";
+import KidsArrivals from "@/components/storefront/home/KidsArrivals";
+import DesignerShowcase from "@/components/storefront/home/DesignerShowcase";
+import AccessoriesVault from "@/components/storefront/home/AccessoriesVault";
+import CustomStudioPromo from "@/components/storefront/home/CustomStudioPromo";
+import Bestsellers from "@/components/storefront/home/Bestsellers";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
-      <Navbar />
+    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-white overflow-x-hidden">
       
-      {/* Hero Content */}
-      <div className="flex flex-col items-center justify-center min-h-[100vh] text-center px-6">
-        <h1 className="text-5xl md:text-7xl font-light tracking-tight text-[#0A0A0A] mb-8 leading-[1.1]">
-          The New Standard of <br /> Indian Couture.
-        </h1>
-        
-        {/* High Contrast Subtitle */}
-        <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.3em] text-[#0A0A0A]/80 mb-12">
-          Handcrafted. Bespoke. Delivered.
-        </p>
-        
-        <div className="flex flex-col sm:flex-row gap-6">
-          <PremiumButton text="Enter Boutique" isPrimary={true} />
-          <PremiumButton text="Custom Studio" isPrimary={false} />
-        </div>
+      {/* SECTION 0: GLOBAL NAVIGATION */}
+      <Navbar />
+
+      {/* SECTION 1: THE HOOK (Shoppable Hero) */}
+      <div className="pt-24">
+        <HeroCarousel />
       </div>
+
+      {/* SECTION 2: VISUAL NAVIGATION (Quick Links) */}
+      <CategoryStrip />
+
+      {/* SECTION 3: SALES DRIVER (Infinite Ticker) */}
+      <LiveOffersBanner />
+
+      {/* SECTION 4: WOMEN'S TRENDING (Product Carousel) */}
+      <WomensTrending />
+
+      {/* SECTION 5: MEN'S BESPOKE (Editorial Grid) */}
+      <MensBespoke />
+
+      {/* SECTION 6: RECENTLY UPDATED PRODUCTS (Dynamic Inventory) */}
+      <RecentlyUpdated />
+      
+      {/* SECTION 7: KIDS ARRIVALS */}
+      <KidsArrivals />
+      
+      {/* SECTION 8: DESIGNER SHOWCASE (Editorial Grid) */}
+      <DesignerShowcase />
+
+      {/* SECTION 9: ACCESSORIES VAULT */}
+      <AccessoriesVault />
+
+      {/* SECTION 10: CUSTOM STUDIO PROMO (Total Color Inversion Upsell) */}
+      <CustomStudioPromo />
+
+      {/* SECTION 11: BESTSELLERS */}
+      <Bestsellers />
+
+      {/* Note: The BrandNewsletter section was removed as the global footer already handles this! */}
+
     </main>
   );
 }

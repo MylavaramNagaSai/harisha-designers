@@ -4,25 +4,59 @@ import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 // --- FIREBASE IMPORTS ---
-import { auth } from "@/lib/firebase";
-import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { 
+  RecaptchaVerifier, 
+  signInWithPhoneNumber, 
+  ConfirmationResult, 
+  GoogleAuthProvider, 
+  signInWithPopup,
+  EmailAuthProvider,
+  linkWithCredential,
+  updateProfile
+} from "firebase/auth";
+
 declare global {
   interface Window {
     recaptchaVerifier: any;
   }
 }
-export default function SignUpPage() {
-  const [gender, setGender] = useState<string | null>(null);
 
-  // Verification States
+export default function SignUpPage() {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form States
+  const [fullName, setFullName] = useState("");
+  const [gender, setGender] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+
+  // Mobile Verification States
   const [mobileNumber, setMobileNumber] = useState("");
   const [mobileOtp, setMobileOtp] = useState("");
   const [mobileOtpSent, setMobileOtpSent] = useState(false);
   const [mobileVerified, setMobileVerified] = useState(false);
-  
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+
+  // Email Verification States
+  const [email, setEmail] = useState("");
+  const [emailOtp, setEmailOtp] = useState("");
+  const [emailHash, setEmailHash] = useState("");
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+
+  // ==========================================
+  // PROGRESSIVE DISCLOSURE LOCKS
+  // ==========================================
+  const step1Complete = fullName.trim().length >= 2;
+  const step2Complete = emailVerified;
+  const step3Complete = mobileVerified;
+  const step4Complete = gender !== null && password.length >= 6;
+  const canSubmit = step1Complete && step2Complete && step3Complete && step4Complete;
 
   // --- FIREBASE: GOOGLE AUTH ---
   const handleGoogleSignIn = async (e: React.MouseEvent) => {
@@ -30,36 +64,102 @@ export default function SignUpPage() {
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
-      console.log("Google Sign In Success:", result.user);
-      // Future step: Redirect user to their dashboard after successful login
+      await setDoc(doc(db, "users", result.user.uid), {
+        fullName: result.user.displayName,
+        email: result.user.email,
+        role: "client",
+        createdAt: new Date().toISOString()
+      }, { merge: true });
+      router.push("/");
     } catch (error) {
       console.error("Google Sign In Error:", error);
     }
   };
 
-  // --- FIREBASE: SETUP RECAPTCHA ---
-  useEffect(() => {
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': () => {}
-      });
-    }
-  }, []);
+  // --- CUSTOM EMAIL OTP LOGIC ---
+  const handleSendEmailOtp = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!email || !email.includes('@')) return alert("Please enter a valid email address.");
 
-  // --- FIREBASE: SEND SMS OTP ---
+    try {
+      const res = await fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', email })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+         setEmailHash(data.hash);
+         setEmailOtpSent(true);
+         alert("OTP Generated! Check your VS Code Terminal."); 
+      } else {
+         alert("Error from server: " + data.message);
+      }
+    } catch(err) {
+       console.error("Error sending Email OTP:", err);
+       alert("Failed to connect to the backend API.");
+    }
+  };
+
+  const handleVerifyEmail = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!emailOtp || !emailHash) return;
+
+    try {
+      const res = await fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email, otp: emailOtp, hash: emailHash })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+         setEmailVerified(true);
+      } else {
+         alert("Invalid OTP code. Please try again.");
+      }
+    } catch(err) {
+       console.error("Error verifying Email OTP:", err);
+    }
+  };
+
+  // --- FIREBASE: SEND SMS OTP (UPDATED FOR NEXT.JS STRICT MODE) ---
   const handleSendMobileOtp = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (!mobileNumber) return alert("Please enter a valid mobile number.");
+    
     try {
       const formattedNumber = mobileNumber.startsWith('+') ? mobileNumber : `+91${mobileNumber}`;
+      
+      // 1. Clear any ghost reCAPTCHA instances from React rendering twice
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+        window.recaptchaVerifier = null;
+      }
+
+      // 2. Initialize a perfectly fresh reCAPTCHA exactly when the user clicks
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+      });
+
       const appVerifier = window.recaptchaVerifier;
+      
+      // 3. Send the SMS
       const confirmation = await signInWithPhoneNumber(auth, formattedNumber, appVerifier);
       setConfirmationResult(confirmation);
       setMobileOtpSent(true);
-    } catch (error) {
-      console.error("Error sending SMS:", error);
-      alert("Please ensure Firebase Billing is enabled to use SMS.");
+      
+    } catch (error: any) {
+      console.error("Detailed SMS Error:", error.code, error.message);
+      
+      // 4. Clean up the broken reCAPTCHA so the user can try again immediately
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+        window.recaptchaVerifier = null;
+      }
+      
+      alert(`Failed to send SMS: ${error.message}`);
     }
   };
 
@@ -75,22 +175,50 @@ export default function SignUpPage() {
     }
   };
 
-  // Mock Email Handlers
-  const [emailOtpSent, setEmailOtpSent] = useState(false);
-  const [emailVerified, setEmailVerified] = useState(false);
-  const handleSendEmailOtp = (e: React.MouseEvent) => { e.preventDefault(); setEmailOtpSent(true); };
-  const handleVerifyEmail = (e: React.MouseEvent) => { e.preventDefault(); setEmailVerified(true); };
+  // --- CREATE MASTER ACCOUNT LOGIC ---
+  const handleCreateAccount = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setIsSubmitting(true);
+
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Authentication missing. Please verify your mobile number again.");
+
+      const credential = EmailAuthProvider.credential(email, password);
+      await linkWithCredential(user, credential);
+      await updateProfile(user, { displayName: fullName });
+
+      await setDoc(doc(db, "users", user.uid), {
+        fullName: fullName,
+        email: email,
+        mobileNumber: mobileNumber,
+        gender: gender,
+        role: "client",
+        createdAt: new Date().toISOString()
+      });
+
+      router.push("/");
+      
+    } catch (error: any) {
+      console.error("Error creating account:", error);
+      if (error.code === 'auth/credential-already-in-use' || error.code === 'auth/email-already-in-use') {
+        alert("An account with this email already exists. Please Log In instead.");
+      } else {
+        alert("Failed to create account. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-[#FAFAFA]">
       <Navbar />
-      
-      {/* Invisible Recaptcha Container for Firebase */}
       <div id="recaptcha-container"></div>
       
       <div className="pt-40 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32">
         
-        {/* Left Column: Editorial Brand Copy */}
         <div className="flex flex-col justify-center">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-6">
             The Inner Circle
@@ -104,7 +232,6 @@ export default function SignUpPage() {
           <div className="hidden lg:block w-full h-[1px] bg-[#0A0A0A]/10 mt-auto"></div>
         </div>
 
-        {/* Right Column: Form */}
         <div className="bg-white p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm">
           <h2 className="text-lg font-bold tracking-widest text-[#0A0A0A] uppercase mb-10 border-b border-[#0A0A0A]/10 pb-4">
             Client Details
@@ -112,12 +239,26 @@ export default function SignUpPage() {
 
           <div className="flex flex-col gap-8">
             
-            <input type="text" placeholder="FULL NAME" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" />
+            {/* STEP 1: FULL NAME */}
+            <input 
+              type="text" 
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="FULL NAME" 
+              className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
+            />
             
-            {/* Email Block */}
-            <div>
+            {/* STEP 2: EMAIL */}
+            <div className={`transition-all duration-700 ease-out ${step1Complete ? 'opacity-100 translate-y-0' : 'opacity-30 pointer-events-none translate-y-2 grayscale'}`}>
               <div className="relative flex items-center">
-                <input type="email" placeholder="EMAIL ADDRESS" disabled={emailVerified} className={`w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 pr-16 text-xs font-bold uppercase tracking-[0.15em] placeholder-[#0A0A0A]/40 outline-none transition-colors ${emailVerified ? 'text-[#0A0A0A]/50' : 'text-[#0A0A0A] focus:border-[#0A0A0A]'}`} />
+                <input 
+                  type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="EMAIL ADDRESS" 
+                  disabled={emailVerified} 
+                  className={`w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 pr-16 text-xs font-bold tracking-[0.15em] placeholder-[#0A0A0A]/40 outline-none transition-colors ${emailVerified ? 'text-[#0A0A0A]/50' : 'text-[#0A0A0A] focus:border-[#0A0A0A]'}`} 
+                />
                 {!emailVerified && !emailOtpSent && (
                   <button onClick={handleSendEmailOtp} className="absolute right-0 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors">Verify</button>
                 )}
@@ -132,7 +273,14 @@ export default function SignUpPage() {
                 {emailOtpSent && !emailVerified && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                     <div className="relative flex items-end pt-4">
-                      <input type="text" maxLength={6} placeholder="EMAIL OTP" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 pr-24 text-xs font-bold uppercase tracking-[0.5em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A0A0A] outline-none transition-colors" />
+                      <input 
+                        type="text" 
+                        maxLength={6} 
+                        value={emailOtp}
+                        onChange={(e) => setEmailOtp(e.target.value)}
+                        placeholder="EMAIL OTP" 
+                        className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 pr-24 text-xs font-bold tracking-[0.5em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A0A0A] outline-none transition-colors" 
+                      />
                       <button onClick={handleVerifyEmail} className="absolute right-0 bottom-1.5 px-4 py-2 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors">Confirm</button>
                     </div>
                   </motion.div>
@@ -140,48 +288,60 @@ export default function SignUpPage() {
               </AnimatePresence>
             </div>
 
-            {/* Mobile & Age Block */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div>
-                <div className="relative flex items-center">
-                  <input type="tel" value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} placeholder="MOBILE NUMBER" disabled={mobileVerified || mobileOtpSent} className={`w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 pr-16 text-xs font-bold uppercase tracking-[0.15em] placeholder-[#0A0A0A]/40 outline-none transition-colors ${mobileVerified ? 'text-[#0A0A0A]/50' : 'text-[#0A0A0A] focus:border-[#0A0A0A]'}`} />
-                  {!mobileVerified && !mobileOtpSent && (
-                    <button onClick={handleSendMobileOtp} className="absolute right-0 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors">Verify</button>
-                  )}
-                  {mobileVerified && (
-                    <div className="absolute right-0 flex items-center gap-1.5 text-green-700">
-                      <Check size={14} strokeWidth={3} />
-                      <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Verified</span>
+            {/* STEP 3: MOBILE */}
+            <div className={`transition-all duration-700 ease-out ${step2Complete ? 'opacity-100 translate-y-0' : 'opacity-30 pointer-events-none translate-y-2 grayscale'}`}>
+              <div className="relative flex items-center">
+                <input type="tel" value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} placeholder="MOBILE NUMBER" disabled={mobileVerified || mobileOtpSent} className={`w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 pr-16 text-xs font-bold tracking-[0.15em] placeholder-[#0A0A0A]/40 outline-none transition-colors ${mobileVerified ? 'text-[#0A0A0A]/50' : 'text-[#0A0A0A] focus:border-[#0A0A0A]'}`} />
+                {!mobileVerified && !mobileOtpSent && (
+                  <button onClick={handleSendMobileOtp} className="absolute right-0 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors">Verify</button>
+                )}
+                {mobileVerified && (
+                  <div className="absolute right-0 flex items-center gap-1.5 text-green-700">
+                    <Check size={14} strokeWidth={3} />
+                    <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Verified</span>
+                  </div>
+                )}
+              </div>
+              <AnimatePresence>
+                {mobileOtpSent && !mobileVerified && (
+                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                    <div className="relative flex items-end pt-4">
+                      <input type="text" maxLength={6} value={mobileOtp} onChange={(e) => setMobileOtp(e.target.value)} placeholder="SMS OTP" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 pr-24 text-xs font-bold tracking-[0.5em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A0A0A] outline-none transition-colors" />
+                      <button onClick={handleVerifyMobile} className="absolute right-0 bottom-1.5 px-4 py-2 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors">Confirm</button>
                     </div>
-                  )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+              
+            {/* STEP 4: GENDER & PASSWORD */}
+            <div className={`flex flex-col gap-8 transition-all duration-700 ease-out ${step3Complete ? 'opacity-100 translate-y-0' : 'opacity-30 pointer-events-none translate-y-2 grayscale'}`}>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 block mb-4">Select Gender</label>
+                <div className="flex gap-4">
+                  {["Female", "Male", "Other"].map((g) => (
+                    <button key={g} onClick={() => setGender(g)} className={`flex-1 py-3 border rounded-sm text-[11px] font-bold uppercase tracking-[0.2em] transition-all ${gender === g ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#FAFAFA]" : "border-[#0A0A0A]/10 hover:border-[#0A0A0A]/40 text-[#0A0A0A]"}`}>{g}</button>
+                  ))}
                 </div>
-                <AnimatePresence>
-                  {mobileOtpSent && !mobileVerified && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                      <div className="relative flex items-end pt-4">
-                        <input type="text" maxLength={6} value={mobileOtp} onChange={(e) => setMobileOtp(e.target.value)} placeholder="SMS OTP" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 pr-24 text-xs font-bold uppercase tracking-[0.5em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A0A0A] outline-none transition-colors" />
-                        <button onClick={handleVerifyMobile} className="absolute right-0 bottom-1.5 px-4 py-2 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors">Confirm</button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </div>
-              <input type="number" placeholder="AGE" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors h-fit" />
+              <input 
+                type="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="CREATE PASSWORD (MIN 6 CHARS)" 
+                className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
+              />
             </div>
 
-            {/* Gender Selection */}
-            <div className="pt-2">
-              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 block mb-4">Select Gender</label>
-              <div className="flex gap-4">
-                {["Female", "Male", "Other"].map((g) => (
-                  <button key={g} onClick={() => setGender(g)} className={`flex-1 py-3 border rounded-sm text-[11px] font-bold uppercase tracking-[0.2em] transition-all ${gender === g ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#FAFAFA]" : "border-[#0A0A0A]/10 hover:border-[#0A0A0A]/40 text-[#0A0A0A]"}`}>{g}</button>
-                ))}
-              </div>
-            </div>
-
-            {/* Main Submit Button */}
-            <motion.button whileHover={emailVerified && mobileVerified ? { scale: 1.01 } : {}} whileTap={emailVerified && mobileVerified ? { scale: 0.98 } : {}} disabled={!emailVerified || !mobileVerified} className={`w-full mt-2 py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${emailVerified && mobileVerified ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}>
-              {emailVerified && mobileVerified ? "Create Account" : "Verification Required"}
+            {/* MAIN SUBMIT BUTTON */}
+            <motion.button 
+              onClick={handleCreateAccount}
+              whileHover={canSubmit ? { scale: 1.01 } : {}} 
+              whileTap={canSubmit ? { scale: 0.98 } : {}} 
+              disabled={!canSubmit || isSubmitting} 
+              className={`w-full mt-4 py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${canSubmit ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
+            >
+              {isSubmitting ? "Creating Account..." : canSubmit ? "Create Account" : "Verification Required"}
             </motion.button>
 
             {/* Elegant Divider */}

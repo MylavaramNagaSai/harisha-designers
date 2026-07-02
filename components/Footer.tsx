@@ -2,8 +2,15 @@
 
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import Link from "next/link"; // Added Next.js Link for instant routing
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hides the footer completely on all admin routes
+  if (pathname?.startsWith("/admin")) return null;
+
   const footerLinks = {
     "Collections": [
       "Spring/Summer '26", "Autumn/Winter '26", "Bridal Archive", 
@@ -29,7 +36,7 @@ export default function Footer() {
       "Instagram", "Pinterest", "YouTube", "Twitter / X", "LinkedIn"
     ],
     "Access": [
-      "Admin Login", "Collab Login", "Developer Login"
+      "Collab Login", "Admin Login","Developer Login", "Collab Registration" 
     ]
   };
 
@@ -94,6 +101,17 @@ export default function Footer() {
     }
   };
 
+  // Helper function to map names to actual URLs
+  const getLinkUrl = (name: string) => {
+    if (name === "Admin Login") return "/admin/login";
+    if (name === "Collab Registration") return "/collab/register";
+    if (name === "Terms & Conditions") return "/terms";
+    if (name === "Privacy Policy") return "/privacy";
+    if (name === "Cookie Policy") return "/cookie-policy";
+    if (name === "Accessibility Statement") return "/accessibility";
+    return "#"; // Default placeholder for all other links
+  };
+
   return (
     <footer className="bg-[#FAFAFA] pt-16 pb-12 relative overflow-hidden flex flex-col z-0">
       
@@ -135,10 +153,10 @@ export default function Footer() {
               <ul className="flex flex-col gap-4">
                 {links.map((link) => (
                   <li key={link}>
-                    <a href="#" className="group text-sm font-medium text-[#0A0A0A] hover:text-[#0A0A0A]/60 hover:translate-x-1.5 transition-all flex items-center gap-3 w-fit">
+                    <Link href={getLinkUrl(link)} className="group text-sm font-medium text-[#0A0A0A] hover:text-[#0A0A0A]/60 hover:translate-x-1.5 transition-all flex items-center gap-3 w-fit">
                       {getSocialIcon(link)}
                       <span className="whitespace-nowrap">{link}</span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

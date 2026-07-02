@@ -1,25 +1,67 @@
 "use client";
 
+import { useState } from "react";
 import Navbar from "@/components/Navbar";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 // --- FIREBASE IMPORTS ---
 import { auth } from "@/lib/firebase";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 export default function LoginPage() {
+  const router = useRouter();
   
-  // --- FIREBASE: GOOGLE AUTH ---
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  // --- STANDARD LOGIN LOGIC ---
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    if (!email || !password) {
+      return setErrorMsg("Please enter both your email and password.");
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Authenticate with Firebase Master Account
+      await signInWithEmailAndPassword(auth, email, password);
+      
+      // Success! Redirect to home page where Navbar will instantly show Profile DP
+      router.push("/");
+      
+    } catch (error: any) {
+      console.error("Login Error:", error);
+      // Clean up Firebase error messages for the user
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        setErrorMsg("Incorrect email or password. Please try again.");
+      } else if (error.code === 'auth/invalid-email') {
+        setErrorMsg("Please enter a valid email address.");
+      } else if (error.code === 'auth/too-many-requests') {
+        setErrorMsg("Too many failed attempts. Please try again later.");
+      } else {
+        setErrorMsg("Failed to log in. Please check your credentials.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // --- GOOGLE LOGIN LOGIC ---
   const handleGoogleSignIn = async (e: React.MouseEvent) => {
     e.preventDefault();
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      console.log("Google Log In Success:", result.user);
-      // Future step: Redirect user to their dashboard after successful login
-      // router.push('/dashboard');
+      await signInWithPopup(auth, provider);
+      router.push("/");
     } catch (error) {
-      console.error("Google Log In Error:", error);
+      console.error("Google Sign In Error:", error);
+      setErrorMsg("Failed to sign in with Google.");
     }
   };
 
@@ -27,9 +69,9 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#FAFAFA]">
       <Navbar />
       
-      <div className="pt-40 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32">
+      <div className="pt-40 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32 h-[calc(100vh-80px)] items-center">
         
-        {/* Left Column: Editorial Brand Copy */}
+        {/* Left Column: Branding */}
         <div className="flex flex-col justify-center">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-6">
             Client Portal
@@ -37,60 +79,76 @@ export default function LoginPage() {
           <h1 className="text-5xl lg:text-6xl font-light tracking-tight text-[#0A0A0A] mb-8 leading-[1.1]">
             Welcome Back <br /> To The Atelier.
           </h1>
-          <p className="text-sm text-[#0A0A0A]/70 leading-relaxed max-w-md mb-12">
+          <p className="text-sm text-[#0A0A0A]/70 leading-relaxed max-w-md">
             Access your private account to track bespoke orders, review your saved measurements, and continue your personal styling journey with Harisha Designers.
           </p>
-          
-          <div className="hidden lg:block w-full h-[1px] bg-[#0A0A0A]/10 mt-auto"></div>
         </div>
 
-        {/* Right Column: High-Contrast Minimalist Form */}
-        <div className="bg-white p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm flex flex-col justify-center">
+        {/* Right Column: Login Form */}
+        <div className="bg-white p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm">
           <h2 className="text-lg font-bold tracking-widest text-[#0A0A0A] uppercase mb-10 border-b border-[#0A0A0A]/10 pb-4">
             Account Access
           </h2>
 
-          <div className="flex flex-col gap-8">
+          <form onSubmit={handleLogin} className="flex flex-col gap-8">
             
-            {/* Identifier Input */}
+            {/* Error Message Banner */}
+            {errorMsg && (
+              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-[10px] font-bold uppercase tracking-[0.1em] rounded-sm text-center">
+                {errorMsg}
+              </div>
+            )}
+
+            {/* Email Input */}
             <input 
-              type="text" 
-              placeholder="EMAIL OR MOBILE NUMBER" 
-              className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors"
+              type="email" 
+              name="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="EMAIL ADDRESS" 
+              className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
             />
-            
-            {/* Password Input & Forgot Password Link */}
-            <div className="flex flex-col gap-2">
+
+            {/* Password Input & Forgot Password */}
+            <div>
               <input 
                 type="password" 
+                name="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="PASSWORD" 
-                className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors"
+                className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
               />
-              <div className="flex justify-end mt-1">
-                <a href="#" className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] transition-colors">
+              <div className="flex justify-end mt-3">
+                <a href="/forgot-password" className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#0A0A0A]/50 hover:text-[#0A0A0A] transition-colors">
                   Forgot Password?
                 </a>
               </div>
             </div>
 
-            {/* Submit Button (Moved UP) */}
-            <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full mt-2 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-xs font-bold uppercase tracking-[0.25em] rounded-sm hover:bg-[#1A1A1A] transition-colors"
+            {/* Submit Button */}
+            <motion.button 
+              type="submit"
+              whileHover={{ scale: 1.01 }} 
+              whileTap={{ scale: 0.98 }} 
+              disabled={isSubmitting} 
+              className={`w-full mt-2 py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${isSubmitting ? "bg-[#0A0A0A]/80 text-[#FAFAFA] cursor-wait" : "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl"}`}
             >
-              Log In
+              {isSubmitting ? "Authenticating..." : "Log In"}
             </motion.button>
 
-            {/* Elegant Divider (Moved DOWN) */}
+            {/* Elegant Divider */}
             <div className="flex items-center gap-4 py-1">
               <div className="h-[1px] flex-1 bg-[#0A0A0A]/10"></div>
               <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Or</span>
               <div className="h-[1px] flex-1 bg-[#0A0A0A]/10"></div>
             </div>
 
-            {/* Google Log In Button (Moved DOWN) */}
+            {/* Google Login Button */}
             <button 
+              type="button"
               onClick={handleGoogleSignIn}
               className="w-full py-4 border border-[#0A0A0A]/20 text-[#0A0A0A] text-xs font-bold uppercase tracking-[0.15em] rounded-sm hover:border-[#0A0A0A] transition-colors flex items-center justify-center gap-4"
             >
@@ -109,8 +167,7 @@ export default function LoginPage() {
             <p className="text-center text-xs font-medium text-[#0A0A0A]/60 mt-2">
               Don't have an account? <a href="/signup" className="text-[#0A0A0A] border-b border-[#0A0A0A] pb-0.5 ml-1 hover:text-[#0A0A0A]/60 transition-colors">Sign Up</a>
             </p>
-
-          </div>
+          </form>
         </div>
       </div>
     </main>
