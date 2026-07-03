@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
@@ -92,7 +92,7 @@ export default function SignUpPage() {
       if (data.success) {
          setEmailHash(data.hash);
          setEmailOtpSent(true);
-         alert("OTP Generated! Check your VS Code Terminal."); 
+         alert("A secure verification code has been dispatched to your inbox."); 
       } else {
          alert("Error from server: " + data.message);
       }
@@ -153,7 +153,6 @@ export default function SignUpPage() {
     } catch (error: any) {
       console.error("Detailed SMS Error:", error.code, error.message);
       
-      // 4. Clean up the broken reCAPTCHA so the user can try again immediately
       if (window.recaptchaVerifier) {
         window.recaptchaVerifier.clear();
         window.recaptchaVerifier = null;
@@ -189,6 +188,7 @@ export default function SignUpPage() {
       await linkWithCredential(user, credential);
       await updateProfile(user, { displayName: fullName });
 
+      // Save complete profile to Firestore
       await setDoc(doc(db, "users", user.uid), {
         fullName: fullName,
         email: email,
@@ -198,7 +198,7 @@ export default function SignUpPage() {
         createdAt: new Date().toISOString()
       });
 
-      router.push("/");
+      router.push("/account");
       
     } catch (error: any) {
       console.error("Error creating account:", error);

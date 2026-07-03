@@ -3,11 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 // --- FIREBASE IMPORTS ---
-import { auth, db } from "@/lib/firebase"; // <-- Added db import
+import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore"; // <-- Added Firestore imports
+import { doc, getDoc } from "firebase/firestore";
 
 // --- MENU IMPORTS ---
 import WomenMenu from "./menu-items/WomenMenu";
@@ -20,33 +22,32 @@ import AccessoriesMenu from "./menu-items/AccessoriesMenu";
 // --- HELPER: GET SINGLE INITIAL ---
 const getInitials = (name?: string | null, email?: string | null) => {
   if (name && name.trim().length > 0) {
-    return name.trim().charAt(0).toUpperCase(); // Strictly first letter only
+    return name.trim().charAt(0).toUpperCase();
   }
   if (email && email.trim().length > 0) {
     return email.trim().charAt(0).toUpperCase();
   }
-  return "U"; // Fallback
+  return "U";
 };
 
 export default function Navbar() {
+  const router = useRouter();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   
   // --- AUTHENTICATION STATES ---
   const [user, setUser] = useState<User | null>(null);
-  const [clientName, setClientName] = useState<string>("Client"); // Stores DB Name
+  const [clientName, setClientName] = useState<string>("Client");
   const [isAuthLoading, setIsAuthLoading] = useState(true);
-  const [isProfileOpen, setIsProfileOpen] = useState(false); // Controls Click Toggle
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   
   const navRef = useRef<HTMLElement>(null);
 
-  // Firebase Auth & Firestore Listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       
       if (currentUser) {
         try {
-          // Fetch the actual name you typed during signup from Firestore Database
           const userDoc = await getDoc(doc(db, "users", currentUser.uid));
           if (userDoc.exists() && userDoc.data().fullName) {
             setClientName(userDoc.data().fullName);
@@ -65,12 +66,11 @@ export default function Navbar() {
     return () => unsubscribe();
   }, []);
 
-  // Premium UX: Close dropdowns if clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(event.target as Node)) {
         setActiveMenu(null);
-        setIsProfileOpen(false); // Close profile menu too
+        setIsProfileOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -81,8 +81,11 @@ export default function Navbar() {
 
   const handleToggle = (menuName: string) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
-    setIsProfileOpen(false); // Close profile menu if opening a nav link
+    setIsProfileOpen(false);
   };
+
+  // Helper to close dropdown when clicking a link
+  const closeProfileMenu = () => setIsProfileOpen(false);
 
   return (
     <nav 
@@ -91,22 +94,22 @@ export default function Navbar() {
     >
       
       {/* 1. Logo & Slogan */}
-      <a href="/" className="flex flex-col items-start z-10 hover:opacity-70 transition-opacity duration-300">
+      <Link href="/" className="flex flex-col items-start z-10 hover:opacity-70 transition-opacity duration-300">
         <span className="text-xl font-bold tracking-widest text-[#0A0A0A] uppercase">
           Harisha Designers
         </span>
         <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/80 mt-1.5">
           We design your dreams
         </span>
-      </a>
+      </Link>
 
       {/* 2. Centered Navigation Links */}
       <div className="hidden lg:flex items-center gap-8 xl:gap-10 absolute left-1/2 -translate-x-1/2 w-max h-full">
         
         <div className="h-full flex items-center py-4">
-          <a href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/60 transition-colors">
+          <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/60 transition-colors">
             Home
-          </a>
+          </Link>
         </div>
 
         <div className="relative h-full flex items-center py-4">
@@ -176,10 +179,10 @@ export default function Navbar() {
         </div>
         
         <div className="h-full flex items-center py-4 ml-4">
-          <a href="/book-consult" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/60 transition-colors flex items-center gap-2">
+          <Link href="/book-consult" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A0A0A]/60 transition-colors flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#0A0A0A] animate-pulse" />
             Book Consult
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -197,9 +200,9 @@ export default function Navbar() {
         </div>
 
         {/* Bag */}
-        <a href="/bag" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] cursor-pointer hover:text-[#0A0A0A]/60 transition-colors">
+        <Link href="/bag" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] cursor-pointer hover:text-[#0A0A0A]/60 transition-colors">
           Bag (0)
-        </a>
+        </Link>
         
         <div className="w-[1px] h-3 bg-[#0A0A0A]/30 mx-1"></div>
 
@@ -238,39 +241,40 @@ export default function Navbar() {
                 </p>
               </div>
               
-              {/* Clean Menu Items (Spacious Padding) */}
+              {/* Clean Menu Items with Next.js Links & Correct Paths */}
               <div className="flex flex-col py-3">
-                <a href="/account" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                <Link href="/account" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   My Account
-                </a>
-                <a href="/measurements" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/measurements" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   My Measurements
-                </a>
-                <a href="/wishlist" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/wishlist" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   Wishlist
-                </a>
-                <a href="/orders" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/orders" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   Order History
-                </a>
-                <a href="/addresses" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/addresses" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   Address Book
-                </a>
-                <a href="/returns" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/returns" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   Returns
-                </a>
-                <a href="/support" className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
+                </Link>
+                <Link href="/account/support" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors">
                   Client Care
-                </a>
+                </Link>
                 
                 {/* Elegant Divider before Sign Out */}
                 <div className="h-[1px] bg-[#0A0A0A]/5 my-2"></div>
                 
                 <button 
-                  onClick={() => {
-                    signOut(auth);
+                  onClick={async () => {
+                    await signOut(auth);
                     setIsProfileOpen(false);
+                    router.push("/"); // Cleanly redirects to home page
                   }}
-                  className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors"
+                  className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-red-600 hover:bg-red-50 transition-colors"
                 >
                   Sign Out
                 </button>
@@ -278,14 +282,14 @@ export default function Navbar() {
             </div>
           </div>
         ) : (
-          // NOT LOGGED IN: Login & Signup Buttons
+          // NOT LOGGED IN: Login & Signup Links
           <>
-            <a href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] cursor-pointer hover:text-[#0A0A0A]/60 transition-colors">
+            <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] cursor-pointer hover:text-[#0A0A0A]/60 transition-colors">
               Login
-            </a>
-            <a href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-5 py-2.5 border-2 border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-colors duration-300 rounded-sm cursor-pointer inline-block">
+            </Link>
+            <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-5 py-2.5 border-2 border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-colors duration-300 rounded-sm cursor-pointer inline-block">
               Sign Up
-            </a>
+            </Link>
           </>
         )}
 
