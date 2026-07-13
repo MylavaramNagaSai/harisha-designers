@@ -1,148 +1,264 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
-import useEmblaCarousel from 'embla-carousel-react';
-import Autoplay from 'embla-carousel-autoplay';
-import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 
 const slides = [
   {
     id: 1,
-    title: "The Wedding Collection",
+    category: "WOMEN",
+    title: "The Wedding",
+    titleLine2: "Collection",
     subtitle: "Curated Bridal Elegance",
+    description: "Hand-embroidered lehengas and tailored silhouettes, customized entirely to your unique vision and measurements.",
+    features: ["Zardosi Handwork", "Custom Measurements", "Bridal Consultation"],
     image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=3000&auto=format&fit=crop", 
-    link: "/designer/signature-edits/the-wedding-collection",
-    align: "center",
-    position: "object-top" // <--- NEW: Forces the crop to keep the top of the image (the head) visible
+    link: "/women",
+    align: "right", 
+    position: "object-top" 
   },
   {
     id: 2,
-    title: "Royal Accessories",
-    subtitle: "Handcrafted Heritage",
-    image: "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=3000&auto=format&fit=crop",
-    link: "/accessories/men-royal-accessories",
-    align: "left",
-    position: "object-center" // <--- NEW: Centers the crop (great for still life/objects)
+    category: "MEN",
+    title: "Bespoke",
+    titleLine2: "Menswear",
+    subtitle: "Sharp & Sartorial",
+    description: "Elevate your wardrobe with our premium tailoring services, blending traditional textiles with sharp, modern fits.",
+    features: ["Savile Row Techniques", "Premium Suiting", "Personalized Fit"],
+    image: "https://images.unsplash.com/photo-1617137968427-85924c800a22?q=80&w=3000&auto=format&fit=crop",
+    link: "/men",
+    align: "left", 
+    position: "object-top" 
   },
   {
     id: 3,
-    title: "Bespoke Menswear",
-    subtitle: "The New Standard of Tailoring",
-    image: "https://images.unsplash.com/photo-1617137968427-85924c800a22?q=80&w=3000&auto=format&fit=crop",
-    link: "/men",
-    align: "right",
-    position: "object-top" // <--- NEW: Keeps the model's head/shoulders in frame
+    category: "KIDS",
+    title: "Little",
+    titleLine2: "Royals",
+    subtitle: "Miniature Elegance",
+    description: "Discover our enchanting collection of festive wear and comfortable everyday luxury crafted specially for the little ones.",
+    features: ["Soft Breathable Fabrics", "Festive Ready", "Handcrafted Details"],
+    image: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?q=80&w=3000&auto=format&fit=crop",
+    link: "/kids",
+    align: "right", 
+    position: "object-center"
+  },
+  {
+    id: 4,
+    category: "DESIGNER",
+    title: "Custom",
+    titleLine2: "Tailoring",
+    subtitle: "Your Vision, Realized",
+    description: "Experience the ultimate luxury of made-to-measure. Work directly with our master craftsmen to create your dream ensemble.",
+    features: ["1-on-1 Design Sessions", "Fabric Sourcing", "Couture Finish"],
+    image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=3000&auto=format&fit=crop",
+    link: "/designer",
+    align: "left", 
+    position: "object-center"
+  },
+  {
+    id: 5,
+    category: "STUDIO",
+    title: "The",
+    titleLine2: "Atelier",
+    subtitle: "Behind The Seams",
+    description: "Step into our world of craftsmanship. Book a personal consultation to explore our archives and newest collections.",
+    features: ["Archive Access", "Exclusive Previews", "Master Artisans"],
+    image: "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?q=80&w=3000&auto=format&fit=crop",
+    link: "/studio",
+    align: "right", 
+    position: "object-center"
+  },
+  {
+    id: 6,
+    category: "ACCESSORIES",
+    title: "Royal",
+    titleLine2: "Accessories",
+    subtitle: "Handcrafted Heritage",
+    description: "Explore our masterfully crafted collection of Kundan, Polki, and Temple jewelry designed to complete your modern bridal look.",
+    features: ["22K Gold Plating", "Semi-Precious Stones", "Heritage Motifs"],
+    image: "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=3000&auto=format&fit=crop",
+    link: "/accessories",
+    align: "left", 
+    position: "object-center"
   }
 ];
 
+const transitionSettings = { duration: 0.5, ease: [0.25, 1, 0.5, 1] };
+
+// THE MATH: 0.5s Exit + 1.5s Enter + 3.0s Rest = 5000ms Total
+const AUTO_PLAY_INTERVAL = 5000; 
+
 export default function HeroCarousel() {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 40 }, [Autoplay({ delay: 6000, stopOnInteraction: false })]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
-  const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
-
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    setSelectedIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
+  const nextSlide = () => setCurrent(prev => (prev === slides.length - 1 ? 0 : prev + 1));
+  const prevSlide = () => setCurrent(prev => (prev === 0 ? slides.length - 1 : prev - 1));
 
   useEffect(() => {
-    if (!emblaApi) return;
-    emblaApi.on('select', onSelect);
-    emblaApi.on('reInit', onSelect);
-  }, [emblaApi, onSelect]);
+    if (!isAutoPlaying) return;
+    const timer = setInterval(() => {
+      nextSlide();
+    }, AUTO_PLAY_INTERVAL); 
+    
+    return () => clearInterval(timer);
+  }, [current, isAutoPlaying]);
 
   return (
-    <div className="relative w-full h-[85vh] md:h-[90vh] overflow-hidden bg-[#0A0A0A]">
+    <section 
+      className="bg-[#FAFAFA] min-h-[90vh] flex items-center px-6 py-20 pb-32 md:px-16 lg:px-24 selection:bg-[#0A0A0A] selection:text-white relative overflow-hidden"
+      onMouseEnter={() => setIsAutoPlaying(false)} 
+      onMouseLeave={() => setIsAutoPlaying(true)} 
+    >
       
-      <div className="w-full h-full" ref={emblaRef}>
-        <div className="flex w-full h-full touch-pan-y">
-          
-          {slides.map((slide, index) => {
-            const isActive = index === selectedIndex;
-            
-            return (
-              <div key={slide.id} className="relative flex-[0_0_100%] min-w-0 w-full h-full">
-                
-                <motion.div 
-                  initial={false}
-                  animate={{ scale: isActive ? 1.05 : 1 }}
-                  transition={{ duration: 7, ease: "linear" }}
-                  className="absolute inset-0 w-full h-full"
-                >
-                  {/* NEW: We dynamically inject the slide.position class here! */}
-                  <img src={slide.image} alt={slide.title} className={`w-full h-full object-cover ${slide.position}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/80 via-[#0A0A0A]/30 to-transparent" />
-                </motion.div>
+      {/* ==================== PINNED NAVIGATION CONTROLS ==================== */}
+      <div className="absolute bottom-12 left-6 md:left-16 lg:left-24 right-6 md:right-16 lg:right-24 flex justify-between items-end z-50">
+        
+        <div className="flex items-center gap-4">
+          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]">
+            0{current + 1}
+          </span>
+          <div className="w-16 md:w-32 h-[1px] bg-[#0A0A0A]/10 relative overflow-hidden">
+            <motion.div 
+              key={current}
+              initial={{ width: isAutoPlaying ? "0%" : "100%" }}
+              animate={{ width: "100%" }}
+              // The loading bar dynamically syncs with the 5-second interval
+              transition={{ duration: AUTO_PLAY_INTERVAL / 1000, ease: "linear" }}
+              className="absolute top-0 left-0 h-full bg-[#0A0A0A]"
+            />
+          </div>
+          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]/30">
+            0{slides.length}
+          </span>
+        </div>
 
-                <div className="absolute inset-0 flex items-center w-full max-w-7xl mx-auto px-6 md:px-16 lg:px-32">
-                  <div className={`w-full flex flex-col ${slide.align === 'center' ? 'items-center text-center' : slide.align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}>
-                    
-                    <AnimatePresence mode="wait">
-                      {isActive && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 30 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -20 }}
-                          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], staggerChildren: 0.2 }}
-                          className="flex flex-col gap-6"
-                        >
-                          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[10px] md:text-xs font-bold uppercase tracking-[0.4em] text-white/70">
-                            {slide.subtitle}
-                          </motion.span>
-                          
-                          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl md:text-6xl lg:text-7xl font-light tracking-[0.1em] uppercase text-white max-w-3xl leading-[1.1]">
-                            {slide.title}
-                          </motion.h1>
-                          
-                          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`pt-4 ${slide.align === 'center' ? 'flex justify-center' : slide.align === 'right' ? 'flex justify-end' : 'flex justify-start'}`}>
-                            <Link href={slide.link}>
-                              <button className="bg-white text-[#0A0A0A] px-8 py-4 text-[10px] font-bold uppercase tracking-[0.25em] hover:bg-[#0A0A0A] hover:text-white hover:border-white border border-transparent transition-all duration-300 flex items-center gap-3 group">
-                                Explore Now <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                              </button>
-                            </Link>
-                          </motion.div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                  </div>
-                </div>
-
-              </div>
-            );
-          })}
+        <div className="flex gap-4">
+          <button 
+            onClick={() => { prevSlide(); setIsAutoPlaying(false); }} 
+            className="group w-12 h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-transparent text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden"
+          >
+            <ArrowLeft size={16} strokeWidth={1.5} className="relative z-10 group-hover:-translate-x-1 transition-transform duration-300" />
+          </button>
+          <button 
+            onClick={() => { nextSlide(); setIsAutoPlaying(false); }} 
+            className="group w-12 h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-transparent text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden"
+          >
+            <ArrowRight size={16} strokeWidth={1.5} className="relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
+          </button>
         </div>
       </div>
 
-      <div className="absolute bottom-12 right-6 md:right-16 lg:right-32 flex gap-4 z-20">
-        <button onClick={scrollPrev} className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-[#0A0A0A] transition-colors">
-          <ChevronLeft size={18} strokeWidth={1.5} />
-        </button>
-        <button onClick={scrollNext} className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-[#0A0A0A] transition-colors">
-          <ChevronRight size={18} strokeWidth={1.5} />
-        </button>
-      </div>
+      {/* ==================== DYNAMIC SLIDE CONTAINER ==================== */}
+      <div className="max-w-[1500px] mx-auto w-full relative z-10">
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center"
+          >
+            
+            {/* TEXT COLUMN */}
+            <div className={`lg:col-span-6 flex flex-col justify-center h-full z-20 
+              ${slides[current].align === 'left' ? 'order-2 lg:pl-12' : 'order-1 lg:pr-12'}
+            `}>
+              <div className="flex flex-col gap-5">
+                
+                <div className="overflow-hidden">
+                  <motion.span 
+                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.05 }}
+                    className="block text-[9px] font-bold uppercase tracking-[0.4em] text-[#0A0A0A]/40"
+                  >
+                    {slides[current].subtitle}
+                  </motion.span>
+                </div>
 
-      <div className="absolute bottom-12 left-6 md:left-16 lg:left-32 flex gap-3 z-20 items-center">
-        {slides.map((_, index) => (
-          <div key={index} className="relative w-16 h-[2px] bg-white/20 overflow-hidden">
-            {index === selectedIndex && (
-              <motion.div 
-                layoutId="activeIndicator"
-                className="absolute inset-0 bg-white"
-                initial={{ x: "-100%" }}
-                animate={{ x: 0 }}
-                transition={{ duration: 6, ease: "linear" }}
-              />
-            )}
-          </div>
-        ))}
-      </div>
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.05em] text-[#0A0A0A] leading-[1.1] uppercase">
+                  <div className="overflow-hidden pb-1">
+                    <motion.span 
+                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.1 }}
+                      className="block"
+                    >
+                      {slides[current].title}
+                    </motion.span>
+                  </div>
+                  <div className="overflow-hidden pb-1 text-[#0A0A0A]/40">
+                    <motion.span 
+                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.15 }}
+                      className="block"
+                    >
+                      {slides[current].titleLine2}
+                    </motion.span>
+                  </div>
+                </h1>
 
-    </div>
+                <div className="overflow-hidden mt-2">
+                  <motion.p 
+                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.2 }}
+                    className="text-xs md:text-sm font-medium text-[#0A0A0A]/60 leading-relaxed max-w-[420px]"
+                  >
+                    {slides[current].description}
+                  </motion.p>
+                </div>
+
+                <motion.div 
+                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.25 }}
+                  className="flex flex-wrap gap-2 mt-2"
+                >
+                  {slides[current].features.map((feature, idx) => (
+                    <span key={idx} className="px-3 py-1.5 border border-[#0A0A0A]/10 text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 rounded-sm">
+                      {feature}
+                    </span>
+                  ))}
+                </motion.div>
+                
+                <motion.div
+                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.3 }}
+                >
+                  <Link 
+                    href={slides[current].link}
+                    className="mt-6 flex items-center justify-between w-fit gap-6 text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors duration-300 group"
+                  >
+                    View {slides[current].category} 
+                    <ArrowRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" strokeWidth={1.5} />
+                  </Link>
+                </motion.div>
+              </div>
+            </div>
+
+            {/* IMAGE COLUMN */}
+            <div className={`lg:col-span-6 h-[45vh] lg:h-[65vh] w-full max-w-[650px] mx-auto relative z-10 flex items-center justify-center
+              ${slides[current].align === 'left' ? 'order-1' : 'order-2'}
+            `}>
+              
+              <div className="w-full h-full relative">
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0, borderRadius: "60px" }}
+                  animate={{ scale: 1, opacity: 1, borderRadius: "24px" }}
+                  exit={{ scale: 0.98, opacity: 0, borderRadius: "40px", transition: { duration: 0.5 } }}
+                  transition={transitionSettings}
+                  className="absolute inset-0 w-full h-full overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.1)] border border-[#0A0A0A]/5 bg-[#0A0A0A]/5"
+                >
+                  <motion.img 
+                    initial={{ scale: 1.15 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 1.5, ease: [0.25, 1, 0.5, 1] }}
+                    src={slides[current].image} 
+                    alt={slides[current].title}
+                    className={`w-full h-full object-cover ${slides[current].position}`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/10 to-transparent" />
+                </motion.div>
+              </div>
+              
+            </div>
+
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </section>
   );
 }

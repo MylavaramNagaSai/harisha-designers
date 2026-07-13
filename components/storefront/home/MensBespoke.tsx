@@ -1,52 +1,114 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
-export default function MensBespoke() {
-  return (
-    <section className="py-24 border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
-      <div className="max-w-7xl mx-auto px-6">
+// 1. IMPORT FIREBASE 
+// Adjust this path to wherever your Firebase initialization file is located!
+import { db } from "@/lib/firebase"; 
+import { collection, getDocs, query, limit } from "firebase/firestore";
+
+// Define the TypeScript interface for your category/offering data
+interface Offering {
+  id: string;
+  title: string;
+  image: string;
+  link: string;
+}
+
+export default function AtelierSection() {
+  // 2. SETUP STATE FOR FIREBASE DATA
+  const [offerings, setOfferings] = useState<Offering[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // 3. FETCH DATA FROM FIREBASE ON MOUNT
+  useEffect(() => {
+    const fetchOfferings = async () => {
+      try {
+        // Change "mens_offerings" to whatever your collection is named in Firebase!
+        // We limit to 6 to perfectly fill the 6-column grid on desktop.
+        const offeringsRef = collection(db, "mens_offerings");
+        const q = query(offeringsRef, limit(6)); 
+        const querySnapshot = await getDocs(q);
         
-        {/* Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase text-[#0A0A0A] mb-4">The Atelier</h2>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Menswear & Tailoring</p>
-        </div>
+        const fetchedOfferings = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as Offering[];
 
-        {/* Masonry-Style Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-auto md:h-[600px]">
+        setOfferings(fetchedOfferings);
+      } catch (error) {
+        console.error("Error fetching offerings from Firebase:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOfferings();
+  }, []);
+
+  return (
+    <section className="bg-white py-20">
+      
+      {/* BASIC HEADER */}
+      <div className="max-w-[1200px] mx-auto px-6 text-center mb-12">
+        <h2 className="text-2xl md:text-3xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase">
+          Men's Offerings
+        </h2>
+        <div className="w-12 h-[1px] bg-[#0A0A0A]/20 mx-auto mt-4" />
+      </div>
+
+      {/* SIMPLE, SMALL TILE GRID */}
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
           
-          {/* Large Left Block */}
-          <Link href="/men" className="relative group overflow-hidden h-[400px] md:h-full block">
-            <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=1200&auto=format&fit=crop" alt="Bespoke Suit" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-500" />
-            <div className="absolute bottom-8 left-8">
-              <span className="text-white text-2xl font-light tracking-[0.1em] uppercase block mb-2">Suits & Tuxedos</span>
-              <span className="text-white/80 text-[10px] font-bold uppercase tracking-[0.2em] border-b border-white/30 pb-1">Explore Collection</span>
-            </div>
-          </Link>
+          {/* 4. SKELETON LOADING STATE */}
+          {loading ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex flex-col items-center">
+                {/* Image placeholder */}
+                <div className="w-full aspect-[3/4] bg-gray-200 animate-pulse rounded-sm mb-4" />
+                {/* Title placeholder */}
+                <div className="h-3 bg-gray-200 animate-pulse w-2/3 rounded-sm" />
+              </div>
+            ))
+          ) : (
+            /* 5. RENDER REAL FIREBASE DATA */
+            offerings.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 15 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+              >
+                {/* Fallback link just in case one is missing in the database */}
+                <Link href={item.link || "#"} className="flex flex-col items-center group">
+                  
+                  {/* SMALL CONSISTENT IMAGE CONTAINER */}
+                  <div className="w-full aspect-[3/4] bg-[#FAFAFA] overflow-hidden rounded-sm mb-4 relative">
+                    <img 
+                      // Fallback image to prevent broken UI
+                      src={item.image || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image"} 
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    />
+                  </div>
 
-          {/* Right Stacked Blocks */}
-          <div className="flex flex-col gap-4 h-full">
-            <Link href="/men/traditional" className="relative group overflow-hidden h-[300px] md:h-1/2 block">
-              <img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?q=80&w=800&auto=format&fit=crop" alt="Traditional Wear" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500" />
-              <div className="absolute bottom-6 left-6">
-                <span className="text-white text-lg font-light tracking-[0.1em] uppercase block mb-1">Sherwanis & Kurtas</span>
-              </div>
-            </Link>
-            
-            <Link href="/accessories/men" className="relative group overflow-hidden h-[300px] md:h-1/2 block bg-[#0A0A0A]">
-              <img src="https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=800&auto=format&fit=crop" alt="Accessories" className="w-full h-full object-cover opacity-60 group-hover:opacity-40 group-hover:scale-105 transition-all duration-700 grayscale" />
-              <div className="absolute bottom-6 left-6">
-                <span className="text-white text-lg font-light tracking-[0.1em] uppercase block mb-1">Royal Accessories</span>
-              </div>
-            </Link>
-          </div>
+                  {/* JUST THE TITLE */}
+                  <span className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] text-center">
+                    {item.title}
+                  </span>
+
+                </Link>
+              </motion.div>
+            ))
+          )}
 
         </div>
       </div>
+
     </section>
   );
 }

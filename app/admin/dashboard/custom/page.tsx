@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Search, Plus, Calendar, IndianRupee, Image as ImageIcon, 
-  Link as LinkIcon, AlertCircle, MessageCircle, X, CheckCircle, Edit2, Trash2, Loader2, Check 
+  Link as LinkIcon, AlertCircle, MessageCircle, X, Edit2, Trash2, Loader2, Check 
 } from "lucide-react";
 import { db, storage } from "@/lib/firebase"; 
 import { collection, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
@@ -50,7 +50,6 @@ export default function CustomDesignHub() {
   const totalAdvance = orders.reduce((sum, order) => sum + (Number(order.advance) || 0), 0);
   const totalPending = totalGenerated - totalAdvance;
 
-  // UPDATED: Now calls the WhatsApp API
   const sendWhatsAppNotification = async (customerName: string, phone: string, orderId: string) => {
     try {
       await fetch('/api/send-whatsapp', {
@@ -110,7 +109,6 @@ export default function CustomDesignHub() {
           createdAt: serverTimestamp(),
         });
         
-        // TRIGGER THE WHATSAPP API
         await sendWhatsAppNotification(formData.customer, formData.phone, docRef.id);
       }
       
@@ -193,15 +191,15 @@ export default function CustomDesignHub() {
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2">
+          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2 shadow-sm">
             <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Total Revenue Generated</span>
             <span className="text-3xl font-light text-[#0A0A0A] flex items-center"><IndianRupee size={24} className="mr-1 opacity-50"/> {totalGenerated.toLocaleString()}</span>
           </div>
-          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2">
+          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2 shadow-sm">
             <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Advances Received</span>
             <span className="text-3xl font-light text-green-700 flex items-center"><IndianRupee size={24} className="mr-1 opacity-50"/> {totalAdvance.toLocaleString()}</span>
           </div>
-          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2">
+          <div className="bg-white/50 border border-[#0A0A0A]/10 p-8 flex flex-col gap-2 shadow-sm">
             <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pending Collections</span>
             <span className="text-3xl font-light text-red-600 flex items-center"><IndianRupee size={24} className="mr-1 opacity-50"/> {totalPending.toLocaleString()}</span>
           </div>
@@ -212,10 +210,10 @@ export default function CustomDesignHub() {
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {filteredOrders.length === 0 ? (
-              <div className="col-span-2 text-center py-12 border border-dashed border-[#0A0A0A]/20 text-[#0A0A0A]/40 text-xs font-bold uppercase tracking-[0.2em]">No custom orders found.</div>
+              <div className="col-span-1 xl:col-span-2 text-center py-12 border border-dashed border-[#0A0A0A]/20 text-[#0A0A0A]/40 text-xs font-bold uppercase tracking-[0.2em]">No custom orders found.</div>
             ) : (
               filteredOrders.map(order => (
-                <div key={order.id} className="bg-white/50 border border-[#0A0A0A]/10 p-8 hover:border-[#0A0A0A]/30 transition-all group relative">
+                <div key={order.id} className="bg-white/50 border border-[#0A0A0A]/10 p-8 hover:border-[#0A0A0A]/30 transition-all group relative shadow-sm">
                   
                   <div className="absolute top-6 right-6 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={() => handleEdit(order)} className="p-2 bg-white border border-[#0A0A0A]/10 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white transition-all text-[#0A0A0A] rounded-full shadow-sm"><Edit2 size={12} /></button>
@@ -308,7 +306,6 @@ export default function CustomDesignHub() {
                       <input type="text" required value={formData.customer} onChange={e => setFormData({...formData, customer: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-2 text-sm outline-none focus:border-[#0A0A0A] bg-transparent" />
                     </div>
                     <div className="flex flex-col gap-2">
-                      {/* UPDATED LABEL */}
                       <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 flex items-center gap-1"><MessageCircle size={10}/> WhatsApp Number</label>
                       <input type="tel" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-2 text-sm outline-none focus:border-[#0A0A0A] bg-transparent" placeholder="+91" />
                     </div>

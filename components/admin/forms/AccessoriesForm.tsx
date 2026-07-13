@@ -1,212 +1,358 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Upload, X, Check, Loader2, CheckCircle } from "lucide-react";
-import { db } from "@/lib/firebase";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { Upload, Check, Loader2, Plus, X } from "lucide-react";
+import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
 
 interface AccessoriesFormProps {
   category: string;
+  collabName?: string; // --- ADDED: Prop for B2B Logic ---
 }
 
-export default function AccessoriesForm({ category }: AccessoriesFormProps) {
+export default function AccessoriesForm({ category, collabName }: AccessoriesFormProps) {
+  const router = useRouter();
+  const department = "accessories"; // <-- Hardcoded for Accessories DB
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
-  const [images, setImages] = useState<string[]>(Array(5).fill(""));
-  const [mrp, setMrp] = useState<number | "">("");
-  const [offerPrice, setOfferPrice] = useState<number | "">("");
-  const [discount, setDiscount] = useState(0);
-  const [sizeQuantities, setSizeQuantities] = useState<Record<string, number>>({});
-  
-  const [formData, setFormData] = useState({
-    title: "", brand: "", description: "", sizeFit: "", materialCare: "",
-    specBaseMetal: "", specPlating: "", specStone: "", specDimensions: ""
-  });
+  // Basic Details
+  const [title, setTitle] = useState("");
+  const [brand, setBrand] = useState("Harisha Designers");
+  const [description, setDescription] = useState("");
 
-  // Dedicated Accessory Sizes
-  const availableSizes = ["Free Size", "2.2", "2.4", "2.6", "2.8", "Custom"];
+  // Pricing
+  const [mrp, setMrp] = useState("");
+  const [offerPrice, setOfferPrice] = useState("");
+  const discount = mrp && offerPrice && Number(mrp) > Number(offerPrice) 
+    ? Math.round(((Number(mrp) - Number(offerPrice)) / Number(mrp)) * 100) 
+    : 0;
 
-  useEffect(() => {
-    if (mrp && offerPrice && mrp > offerPrice) {
-      setDiscount(Math.round(((mrp - offerPrice) / mrp) * 100));
-    } else {
-      setDiscount(0);
-    }
-  }, [mrp, offerPrice]);
+  // Single Inventory Tracking (No Sizes)
+  const [totalStock, setTotalStock] = useState("");
 
-  const handleSizeToggle = (size: string) => {
-    setSizeQuantities(prev => {
-      const next = { ...prev };
-      if (next[size] !== undefined) delete next[size];
-      else next[size] = 0;
-      return next;
-    });
-  };
+  // Image Handling States
+  const [imageFiles, setImageFiles] = useState<(File | null)[]>([null, null, null, null, null]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>(['', '', '', '', '']);
 
-  // --- MISSING FUNCTION ADDED HERE ---
-  const handleSizeQuantityChange = (size: string, quantity: number) => {
-    setSizeQuantities(prev => ({
-      ...prev,
-      [size]: isNaN(quantity) ? 0 : quantity
-    }));
-  };
-
-  const handleImageUpload = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const newImages = [...images];
-      newImages[index] = URL.createObjectURL(file);
-      setImages(newImages);
+      const newFiles = [...imageFiles];
+      newFiles[index] = file;
+      setImageFiles(newFiles);
+
+      const newPreviews = [...imagePreviews];
+      newPreviews[index] = URL.createObjectURL(file);
+      setImagePreviews(newPreviews);
     }
   };
 
-  const removeImage = (index: number, e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
-    const newImages = [...images];
-    newImages[index] = "";
-    setImages(newImages);
+  const removeImage = (index: number) => {
+    const newFiles = [...imageFiles];
+    newFiles[index] = null;
+    setImageFiles(newFiles);
+
+    const newPreviews = [...imagePreviews];
+    newPreviews[index] = '';
+    setImagePreviews(newPreviews);
   };
 
-  const handlePublish = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Colors
+  const [colors, setColors] = useState<string[]>([]);
+  const [colorInput, setColorInput] = useState("");
+
+  const handleAddColor = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && colorInput.trim() !== "") {
+      e.preventDefault();
+      if (!colors.includes(colorInput.trim().toUpperCase())) {
+        setColors([...colors, colorInput.trim().toUpperCase()]);
+      }
+      setColorInput("");
+    }
+  };
+  const removeColor = (colorToRemove: string) => {
+    setColors(colors.filter(c => c !== colorToRemove));
+  };
+
+  // Dynamic Specs (Key-Value pairs)
+  const [specs, setSpecs] = useState([{ field: "", value: "" }]);
+  
+  const addSpecField = () => setSpecs([...specs, { field: "", value: "" }]);
+  const updateSpec = (index: number, key: 'field' | 'value', val: string) => {
+    const newSpecs = [...specs];
+    newSpecs[index][key] = val;
+    setSpecs(newSpecs);
+  };
+  const removeSpecField = (index: number) => {
+    setSpecs(specs.filter((_, i) => i !== index));
+  };
+
+  // Master Submit Handler
+  const handleSubmit = async () => {
+    if (!title || !mrp || !offerPrice || !totalStock) {
+      alert("Please fill in the required fields (Title, MRP, Offer Price, Total Stock).");
+      return;
+    }
+
+    if (!imageFiles.some(file => file !== null)) {
+      alert("Please upload at least one product image.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      // 1. Upload Images to Firebase Storage
+      const uploadedImageUrls: string[] = [];
+      
+      for (let i = 0; i < imageFiles.length; i++) {
+        const file = imageFiles[i];
+        if (file) {
+          const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+          const fileRef = ref(storage, `products/${department}/${category}/${fileName}`);
+          await uploadBytes(fileRef, file);
+          const downloadUrl = await getDownloadURL(fileRef);
+          uploadedImageUrls.push(downloadUrl);
+        }
+      }
+
+      // 2. Parse Data
+      const cleanedSpecs = specs.filter(s => s.field.trim() !== "" && s.value.trim() !== "");
+      const stockAmount = Number(totalStock) || 0;
+
+      // 3. Push to Firestore
       await addDoc(collection(db, "products"), {
-        department: "accessories",
-        category: category.toLowerCase(),
-        title: formData.title,
-        brand: formData.brand,
-        images: images.filter(img => img !== ""), 
-        description: formData.description,
-        sizeFit: formData.sizeFit,
-        materialCare: formData.materialCare,
-        pricing: { mrp: Number(mrp), offerPrice: Number(offerPrice), discountPercent: discount },
-        inventoryBySize: sizeQuantities, 
-        specifications: {
-          baseMetal: formData.specBaseMetal,
-          plating: formData.specPlating,
-          stoneType: formData.specStone,
-          dimensions: formData.specDimensions
+        title,
+        brandName: collabName || brand, // --- DYNAMIC TAGGING LOGIC ---
+        uploadedBy: collabName ? "collaborator" : "admin", // --- IDENTIFIER LOGIC ---
+        description,
+        pricing: {
+          mrp: Number(mrp),
+          offerPrice: Number(offerPrice),
+          discountPercent: discount
         },
+        sizes: {}, // Accessories do not use the size array
+        stock: stockAmount, 
+        colors: colors,
+        specifications: cleanedSpecs,
+        images: uploadedImageUrls, 
+        department: department,
+        category: category.toLowerCase(),
+        status: "approved", 
         createdAt: serverTimestamp(),
       });
-      setIsSuccess(true);
-      setFormData({
-        title: "", brand: "", description: "", sizeFit: "", materialCare: "",
-        specBaseMetal: "", specPlating: "", specStone: "", specDimensions: ""
-      });
-      setMrp(""); setOfferPrice(""); setImages(Array(5).fill("")); setSizeQuantities({});
-      setTimeout(() => setIsSuccess(false), 3000);
+
+      // --- DYNAMIC REDIRECT LOGIC ---
+      if (collabName) {
+        router.push("/collab/dashboard/inventory");
+      } else {
+        router.push(`/admin/dashboard/products/${department}`);
+      }
+      
     } catch (error) {
-      console.error(error); alert("Upload failed.");
-    } finally {
+      console.error("Error saving accessory:", error);
+      alert("Failed to save accessory. Check console for details.");
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handlePublish} className="bg-white border border-[#0A0A0A]/10 p-8 md:p-12 w-full max-w-5xl mx-auto shadow-sm relative">
-      <AnimatePresence>
-        {isSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center border border-green-200">
-            <CheckCircle size={48} className="text-green-600 mb-4" strokeWidth={1} />
-            <h3 className="text-xl font-light tracking-[0.2em] uppercase text-[#0A0A0A]">Database Synced</h3>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <header className="mb-12 border-b border-[#0A0A0A]/10 pb-6">
-        <h2 className="text-2xl font-light tracking-[0.2em] uppercase text-[#0A0A0A]">Add New Accessory</h2>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-2">Directory: Accessories / {category}</p>
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="pb-20 max-w-[1200px]">
+      
+      <header className="mb-12 border-b border-[#0A0A0A]/10 pb-8">
+        <h2 className="text-3xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+          Add New Accessory
+        </h2>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          Directory: {department} / {category.replace(/-/g, " ")}
+        </p>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
+        
+        {/* LEFT COLUMN */}
         <div className="lg:col-span-2 flex flex-col gap-10">
-          <div className="grid grid-cols-2 gap-6">
-            <div className="col-span-2 flex flex-col gap-3">
-              <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Product Title</label>
-              <input type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required className="bg-transparent border-b border-[#0A0A0A]/20 pb-3 text-sm outline-none focus:border-[#0A0A0A]" placeholder="e.g. Kundan Embellished Matha Patti" />
-            </div>
-            <div className="col-span-2 flex flex-col gap-3">
-              <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Brand Name</label>
-              <input type="text" value={formData.brand} onChange={e => setFormData({...formData, brand: e.target.value})} required className="bg-transparent border-b border-[#0A0A0A]/20 pb-3 text-sm outline-none focus:border-[#0A0A0A]" placeholder="e.g. Harisha Designers" />
-            </div>
+          
+          <div className="flex flex-col gap-3">
+            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Accessory Title</label>
+            <input 
+              type="text" placeholder="e.g. Kundan Embellished Matha Patti" 
+              value={title} onChange={(e) => setTitle(e.target.value)}
+              className="bg-transparent border-b border-[#0A0A0A]/20 pb-3 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors placeholder:font-normal placeholder:text-[#0A0A0A]/30" 
+            />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Brand Name</label>
+            {/* --- LOCKED BRAND INPUT --- */}
+            <input 
+              type="text" 
+              placeholder="e.g. Harisha Designers" 
+              value={collabName || brand} 
+              onChange={(e) => setBrand(e.target.value)}
+              disabled={!!collabName}
+              className={`border-b pb-3 text-sm font-medium outline-none transition-colors placeholder:font-normal placeholder:text-[#0A0A0A]/30 ${
+                collabName 
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
+                  : 'bg-transparent border-[#0A0A0A]/20 text-[#0A0A0A] focus:border-[#0A0A0A]'
+              }`} 
+            />
           </div>
 
           <div className="flex flex-col gap-4">
-            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Imagery (Max 5)</label>
-            <div className="grid grid-cols-5 gap-4">
-              {images.map((img, idx) => (
-                <label key={idx} className="aspect-[3/4] bg-[#0A0A0A]/[0.02] border border-[#0A0A0A]/10 flex flex-col items-center justify-center gap-2 hover:bg-[#0A0A0A]/[0.05] transition-colors cursor-pointer relative group">
-                  {img ? (
-                    <><img src={img} alt="" className="w-full h-full object-cover" /><button type="button" onClick={(e) => removeImage(idx, e)} className="absolute top-2 right-2 bg-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"><X size={12}/></button></>
-                  ) : (<><Upload size={16} className="text-[#0A0A0A]/40" /><span className="text-[8px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A]/40">Slot {idx + 1}</span></>)}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(idx, e)} />
-                </label>
+            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Product Imagery (Max 5)</label>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+              {[0, 1, 2, 3, 4].map((index) => (
+                <div key={index} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden">
+                  {imagePreviews[index] ? (
+                    <>
+                      <img src={imagePreviews[index]} alt={`Preview ${index}`} className="w-full h-full object-cover" />
+                      <button 
+                        onClick={() => removeImage(index)}
+                        className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X size={12} strokeWidth={2} />
+                      </button>
+                    </>
+                  ) : (
+                    <label className="w-full h-full flex flex-col items-center justify-center gap-2 cursor-pointer text-[#0A0A0A]/30 hover:text-[#0A0A0A]">
+                      <Upload size={16} strokeWidth={1.5} />
+                      <span className="text-[7px] font-bold uppercase tracking-[0.2em]">Slot {index + 1}</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageSelect(index, e)} />
+                    </label>
+                  )}
+                </div>
               ))}
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
-            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Product Details</label>
-            <textarea rows={4} value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} required className="bg-[#0A0A0A]/[0.02] border border-[#0A0A0A]/10 p-4 text-sm outline-none focus:border-[#0A0A0A] resize-none" placeholder="Provide a detailed description..." />
+            <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Accessory Details</label>
+            <textarea 
+              rows={4} placeholder="Provide a detailed description of the piece..." 
+              value={description} onChange={(e) => setDescription(e.target.value)}
+              className="bg-transparent border border-[#0A0A0A]/20 p-4 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors resize-none placeholder:font-normal placeholder:text-[#0A0A0A]/30" 
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="flex flex-col gap-3">
-              <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Size & Fit Description</label>
-              <input type="text" value={formData.sizeFit} onChange={e => setFormData({...formData, sizeFit: e.target.value})} className="bg-transparent border-b border-[#0A0A0A]/20 pb-3 text-sm outline-none focus:border-[#0A0A0A]" placeholder="e.g. Adjustable drawcord, Length: 20cm" />
+          <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-8">
+            <div className="flex justify-between items-center">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Custom Specifications</h3>
+              <button onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest" title="Add Field">
+                <Plus size={14} /> Add Field
+              </button>
             </div>
-            <div className="flex flex-col gap-3">
-              <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Material & Care</label>
-              <input type="text" value={formData.materialCare} onChange={e => setFormData({...formData, materialCare: e.target.value})} className="bg-transparent border-b border-[#0A0A0A]/20 pb-3 text-sm outline-none focus:border-[#0A0A0A]" placeholder="e.g. Wipe with a clean cotton swab" />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-10">
-          <div className="bg-[#FAFAFA] p-6 border border-[#0A0A0A]/5 flex flex-col gap-6">
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">Pricing Engine</h3>
-            <div className="flex flex-col gap-3"><label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">MRP ₹</label><input type="number" value={mrp} onChange={(e) => setMrp(Number(e.target.value))} required className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-sm outline-none focus:border-[#0A0A0A]" /></div>
-            <div className="flex flex-col gap-3"><label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Offer Price ₹</label><input type="number" value={offerPrice} onChange={(e) => setOfferPrice(Number(e.target.value))} required className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-sm outline-none focus:border-[#0A0A0A]" /></div>
-            <div className="flex items-center justify-between pt-2"><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Discount:</span><span className="text-lg font-light text-red-500">{discount}% OFF</span></div>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">Available Sizes & Inventory</label>
+            
             <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-3">
-                {availableSizes.map(size => (
-                  <button type="button" key={size} onClick={() => handleSizeToggle(size)} className={`h-10 px-4 rounded-full border text-xs font-bold transition-all ${sizeQuantities[size] !== undefined ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white' : 'border-[#0A0A0A]/20 hover:border-[#0A0A0A]'}`}>{size}</button>
-                ))}
-              </div>
-              {Object.keys(sizeQuantities).length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-4 border-t border-[#0A0A0A]/5">
-                  {Object.entries(sizeQuantities).map(([size, qty]) => (
-                    <div key={size} className="flex flex-col gap-2 bg-[#FAFAFA] border border-[#0A0A0A]/10 p-3"><label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">{size} QTY</label><input type="number" min="0" value={qty} onChange={(e) => handleSizeQuantityChange(size, parseInt(e.target.value) || 0)} className="bg-transparent border-b border-[#0A0A0A]/20 pb-1 text-sm outline-none focus:border-[#0A0A0A]" /></div>
-                  ))}
+              {specs.map((spec, idx) => (
+                <div key={idx} className="flex gap-4 items-end group">
+                  <div className="flex-1 flex flex-col gap-2">
+                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Base Metal)</label>
+                    <input 
+                      type="text" placeholder="Field" value={spec.field}
+                      onChange={(e) => updateSpec(idx, 'field', e.target.value)}
+                      className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    />
+                  </div>
+                  <div className="flex-1 flex flex-col gap-2">
+                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Value (e.g. Brass)</label>
+                    <input 
+                      type="text" placeholder="Value" value={spec.value}
+                      onChange={(e) => updateSpec(idx, 'value', e.target.value)}
+                      className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    />
+                  </div>
+                  <button onClick={() => removeSpecField(idx)} className="pb-2 text-[#0A0A0A]/20 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
+                    <X size={14} />
+                  </button>
                 </div>
+              ))}
+              {specs.length === 0 && (
+                <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/30">No custom specifications added.</p>
               )}
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">Accessory Specs</label>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-6">
-              <div className="flex flex-col gap-1"><label className="text-[8px] uppercase tracking-[0.1em] text-[#0A0A0A]/40">Base Metal</label><input type="text" value={formData.specBaseMetal} onChange={e => setFormData({...formData, specBaseMetal: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-1 text-xs outline-none focus:border-[#0A0A0A]" placeholder="e.g. Brass" /></div>
-              <div className="flex flex-col gap-1"><label className="text-[8px] uppercase tracking-[0.1em] text-[#0A0A0A]/40">Plating</label><input type="text" value={formData.specPlating} onChange={e => setFormData({...formData, specPlating: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-1 text-xs outline-none focus:border-[#0A0A0A]" placeholder="e.g. Gold" /></div>
-              <div className="flex flex-col gap-1"><label className="text-[8px] uppercase tracking-[0.1em] text-[#0A0A0A]/40">Stone Type</label><input type="text" value={formData.specStone} onChange={e => setFormData({...formData, specStone: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-1 text-xs outline-none focus:border-[#0A0A0A]" placeholder="e.g. Kundan" /></div>
-              <div className="flex flex-col gap-1"><label className="text-[8px] uppercase tracking-[0.1em] text-[#0A0A0A]/40">Dimensions</label><input type="text" value={formData.specDimensions} onChange={e => setFormData({...formData, specDimensions: e.target.value})} className="border-b border-[#0A0A0A]/20 pb-1 text-xs outline-none focus:border-[#0A0A0A]" placeholder="e.g. 15cm x 5cm" /></div>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="lg:col-span-1 flex flex-col gap-10">
+          
+          <div className="border border-[#0A0A0A]/10 p-8 bg-white shadow-sm flex flex-col gap-8">
+            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Pricing Engine</h3>
+            
+            <div className="flex flex-col gap-2">
+              <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">MRP (Original Price) ₹</label>
+              <input 
+                type="number" placeholder="0" 
+                value={mrp} onChange={(e) => setMrp(e.target.value)}
+                className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-base font-light text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" 
+              />
+            </div>
+            
+            <div className="flex flex-col gap-2">
+              <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Offer Price ₹</label>
+              <input 
+                type="number" placeholder="0" 
+                value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)}
+                className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-base font-light text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" 
+              />
+            </div>
+
+            <div className="flex justify-between items-end pt-4 border-t border-[#0A0A0A]/10">
+              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Auto-Calculated<br/>Discount:</span>
+              <span className={`text-xl font-light ${discount > 0 ? 'text-red-500' : 'text-[#0A0A0A]/30'}`}>
+                {discount}% OFF
+              </span>
             </div>
           </div>
+
+          {/* Simple Inventory Tracking */}
+          <div className="border border-[#0A0A0A]/10 p-8 bg-white shadow-sm flex flex-col gap-8">
+            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Inventory Tracking</h3>
+            
+            <div className="flex flex-col gap-2">
+              <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Total Available Stock</label>
+              <input 
+                type="number" placeholder="e.g. 50" 
+                value={totalStock} onChange={(e) => setTotalStock(e.target.value)}
+                className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-base font-light text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" 
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-8">
+            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Available Colors / Plating</h3>
+            <div className="flex flex-col gap-3">
+              <input 
+                type="text" placeholder="e.g. Rose Gold & press Enter..." 
+                value={colorInput} onChange={(e) => setColorInput(e.target.value)} onKeyDown={handleAddColor}
+                className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors placeholder:font-normal placeholder:text-[#0A0A0A]/40"
+              />
+              <div className="flex flex-wrap gap-2 mt-2">
+                {colors.map((color, idx) => (
+                  <span key={idx} className="px-3 py-1.5 bg-white border border-[#0A0A0A]/20 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] flex items-center gap-2 shadow-sm rounded-sm">
+                    {color} <button onClick={() => removeColor(color)} className="hover:text-red-500 transition-colors"><X size={10} /></button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 
-      <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} type="submit" disabled={isSubmitting} className="w-full mt-12 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.3em] py-6 hover:bg-[#0A0A0A]/90 transition-colors shadow-lg flex items-center justify-center gap-4 disabled:opacity-70">
-        {isSubmitting ? <><Loader2 size={16} className="animate-spin" /> Pushing to Database...</> : <>Push to Storefront <Check size={16} /></>}
-      </motion.button>
-    </form>
+      <div className="mt-16 pt-8 border-t border-[#0A0A0A]/10 flex justify-end">
+        <button 
+          onClick={handleSubmit} disabled={isSubmitting}
+          className="px-10 py-5 bg-[#0A0A0A] text-white text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl"
+        >
+          {isSubmitting ? <><Loader2 size={14} className="animate-spin" /> Uploading Assets...</> : <>Push To Storefront Database <Check size={14} /></>}
+        </button>
+      </div>
+
+    </motion.div>
   );
 }

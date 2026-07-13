@@ -12,7 +12,7 @@ export default function DepartmentPage({ params }: { params: Promise<{ departmen
   const resolvedParams = use(params);
   const departmentName = resolvedParams.department.toLowerCase();
 
-  // The Master Dictionary: Holds the layouts for every department in your store
+  // The Master Dictionary
   const masterData: Record<string, { title: string, links: string[] }[]> = {
     women: [
       {
@@ -85,13 +85,31 @@ export default function DepartmentPage({ params }: { params: Promise<{ departmen
         title: "Exclusive Couture",
         links: ["Bridal Lehengas", "Hand-Embroidered Sarees", "Red Carpet Gowns", "Indo-Western Fusion", "Concept Sarees", "Couture Jackets"]
       }
+    ],
+    accessories: [
+      {
+        title: "Women: Head & Neck",
+        links: ["Matha Patti & Maang Tikka", "Bridal Hair Accessories", "Nath (Nose Rings)", "Statement Earrings & Jhumkas", "Bridal Chokers & Polki", "Designer Mangalsutras"]
+      },
+      {
+        title: "Women: Hands To Toe",
+        links: ["Bangles Kadas & Chooda", "Hathphool & Rings", "Waist Belts (Kamarbandh)", "Payal (Anklets) & Toe Rings", "Embellished Bridal Heels", "Designer Flats & Juttis"]
+      },
+      {
+        title: "Men: Royal Accessories",
+        links: ["Safas & Turbans", "Kalgi (Turban Brooches)", "Groom Pearl Malas", "Lapel Pins & Brooches", "Cufflinks & Signet Rings", "Traditional Mojaris"]
+      },
+      {
+        title: "Handbags & Extras",
+        links: ["Embroidered Potlis", "Bespoke Clutches", "Luxury Shawls & Stoles", "Silk Pocket Squares", "Atelier Fragrances", "Garment Care Kits"]
+      }
     ]
   };
 
   const categoryData = masterData[departmentName] || [];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="pb-20 max-w-[1400px]">
       <header className="mb-16 border-b border-[#0A0A0A]/10 pb-8">
         <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
           {departmentName} Directory
@@ -105,7 +123,7 @@ export default function DepartmentPage({ params }: { params: Promise<{ departmen
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {categoryData.map((column, idx) => (
             <div key={idx} className="flex flex-col gap-6">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">
                 {column.title}
               </h3>
               <ul className="flex flex-col gap-4">
@@ -113,7 +131,7 @@ export default function DepartmentPage({ params }: { params: Promise<{ departmen
                   <li key={linkIdx}>
                     <Link 
                       href={`/admin/dashboard/products/${departmentName}/${slugify(link)}`}
-                      className="text-xs font-medium text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:translate-x-1 transition-all inline-block"
+                      className="text-xs font-medium text-[#0A0A0A]/50 hover:text-[#0A0A0A] hover:translate-x-1 transition-all inline-block"
                     >
                       {link}
                     </Link>

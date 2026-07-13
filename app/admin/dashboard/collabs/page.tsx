@@ -2,17 +2,40 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { UserCheck, Clock, ShieldAlert, ArrowUpRight, Loader2, X, Mail, Phone, MapPin, Briefcase, FileText } from "lucide-react";
+import { 
+  UserCheck, Clock, ShieldAlert, ArrowUpRight, Loader2, 
+  X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, Trash2, Check, Shield
+} from "lucide-react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
+
+// --- Define the available access modules ---
+const PERMISSION_MODULES = [
+  { id: "module_women", label: "Women's Wear" },
+  { id: "module_men", label: "Men's Wear" },
+  { id: "module_kids", label: "Kids Collection" },
+  { id: "module_designer", label: "Designer Studio" },
+  { id: "module_accessories", label: "Accessories" },
+  { id: "module_orders", label: "Order Fulfillment" }
+];
 
 export default function CollabDashboard() {
   const [activeTab, setActiveTab] = useState<"pending" | "active">("pending");
   const [applications, setApplications] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // NEW STATE: Tracks which collaborator's portfolio is currently being viewed
-  const [selectedCollab, setSelectedCollab] = useState<any | null>(null);
+  // Modal States
+  const [selectedCollab, setSelectedCollab] = useState<any | null>(null); 
+  const [provisionCollab, setProvisionCollab] = useState<any | null>(null); 
+  
+  // Provisioning Form State
+  const [provisionPassword, setProvisionPassword] = useState("");
+  const [isApproving, setIsApproving] = useState(false);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+
+  // --- NEW: State for editing an ACTIVE partner's roles ---
+  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [isUpdatingRoles, setIsUpdatingRoles] = useState(false);
 
   const fetchApplications = async () => {
     setIsLoading(true);
@@ -38,16 +61,98 @@ export default function CollabDashboard() {
     fetchApplications();
   }, []);
 
-  const handleApprove = async (id: string, brandName: string) => {
-    if (window.confirm(`Are you sure you want to approve ${brandName}?`)) {
+  // Open the Review Modal & Seed existing permissions
+  const handleOpenReview = (collab: any) => {
+    setSelectedCollab(collab);
+    setEditPermissions(collab.permissions || []);
+  };
+
+  // Open the provisioning modal
+  const openProvisionModal = (collab: any) => {
+    setSelectedCollab(null); 
+    setProvisionPassword("");
+    setSelectedPermissions([]); 
+    setProvisionCollab(collab);
+  };
+
+  // Toggle checkbox logic for Provisioning
+  const togglePermission = (id: string) => {
+    setSelectedPermissions((prev) => 
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    );
+  };
+
+  // Toggle checkbox logic for Editing Roles
+  const toggleEditPermission = (id: string) => {
+    setEditPermissions((prev) => 
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    );
+  };
+
+  // Handle saving modified roles for active partners
+  const handleUpdateRoles = async () => {
+    if (!selectedCollab) return;
+    if (editPermissions.length === 0) {
+      alert("Please assign at least one permission module.");
+      return;
+    }
+    
+    setIsUpdatingRoles(true);
+    try {
+      await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
+        permissions: editPermissions
+      });
+      
+      // Instantly update the local modal state so the UI feels fast
+      setSelectedCollab({ ...selectedCollab, permissions: editPermissions });
+      fetchApplications(); // Refresh the list in the background
+    } catch (error) {
+      console.error("Error updating roles:", error);
+      alert("Failed to update access roles.");
+    } finally {
+      setIsUpdatingRoles(false);
+    }
+  };
+
+  // Handle final submission to Firebase (Approval)
+  const confirmProvision = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!provisionCollab) return;
+    
+    if (selectedPermissions.length === 0) {
+      alert("Please assign at least one permission module before approving.");
+      return;
+    }
+    
+    setIsApproving(true);
+    try {
+      await updateDoc(doc(db, "collab_applications", provisionCollab.id), {
+        status: "approved",
+        password: provisionPassword,
+        permissions: selectedPermissions,
+        approvedAt: new Date().toISOString()
+      });
+      
+      setProvisionCollab(null); 
+      fetchApplications(); 
+    } catch (error) {
+      console.error("Error approving partner:", error);
+      alert("Failed to provision credentials.");
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
+  // Handle Deletion / Termination
+  const handleDelete = async (id: string, brandName: string) => {
+    if (window.confirm(`CRITICAL ACTION: Are you absolutely sure you want to permanently terminate the partnership with ${brandName}? This will immediately revoke their portal access and delete their data.`)) {
       try {
-        await updateDoc(doc(db, "collab_applications", id), {
-          status: "approved"
-        });
-        setSelectedCollab(null); // Close modal if open
-        fetchApplications(); // Refresh data
+        await deleteDoc(doc(db, "collab_applications", id));
+        if (selectedCollab?.id === id) setSelectedCollab(null);
+        fetchApplications(); 
       } catch (error) {
-        console.error("Error approving partner:", error);
+        console.error("Error deleting partner:", error);
+        alert("Failed to terminate collaboration. Please check your permissions.");
       }
     }
   };
@@ -143,12 +248,14 @@ export default function CollabDashboard() {
                     </div>
 
                     <div className="flex gap-4">
-                      <button onClick={() => handleApprove(collab.id, collab.brandName)} className="flex-1 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/90 transition-colors shadow-sm">
-                        Approve Partner
+                      <button onClick={() => handleDelete(collab.id, collab.brandName)} className="flex-shrink-0 border border-red-200 text-red-600 hover:bg-red-50 py-3 px-4 transition-colors">
+                        <Trash2 size={16} />
                       </button>
-                      {/* ADDED onClick handler here to open the modal */}
-                      <button onClick={() => setSelectedCollab(collab)} className="flex-1 border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/5 transition-colors">
-                        Review Portfolio
+                      <button onClick={() => handleOpenReview(collab)} className="flex-1 border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/5 transition-colors">
+                        Review
+                      </button>
+                      <button onClick={() => openProvisionModal(collab)} className="flex-1 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/90 transition-colors shadow-sm">
+                        Approve
                       </button>
                     </div>
                   </div>
@@ -165,10 +272,23 @@ export default function CollabDashboard() {
                         <h3 className="text-xl font-light tracking-[0.1em] text-[#0A0A0A] mb-1">{collab.brandName}</h3>
                         <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.phone} • Active Partner</p>
                       </div>
-                      {/* ADDED onClick handler here to open the modal for active partners too */}
-                      <button onClick={() => setSelectedCollab(collab)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors bg-[#0A0A0A]/5 p-2 rounded-full">
-                        <ArrowUpRight size={14} />
-                      </button>
+                      
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => handleDelete(collab.id, collab.brandName)} 
+                          title="Terminate Partnership"
+                          className="text-red-500/60 hover:text-red-600 transition-colors bg-red-50 hover:bg-red-100 p-2 rounded-full"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                        <button 
+                          onClick={() => handleOpenReview(collab)} 
+                          title="View Portfolio & Roles"
+                          className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors bg-[#0A0A0A]/5 hover:bg-[#0A0A0A]/10 p-2 rounded-full"
+                        >
+                          <ArrowUpRight size={14} />
+                        </button>
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-3 gap-4 border-t border-[#0A0A0A]/10 pt-6">
@@ -193,35 +313,20 @@ export default function CollabDashboard() {
         </AnimatePresence>
       )}
 
-      {/* NEW: POPUP MODAL FOR REVIEWING PORTFOLIO */}
+      {/* --- POPUP MODAL 1: REVIEW PORTFOLIO & ASSIGNED ROLES --- */}
       <AnimatePresence>
         {selectedCollab && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6">
-            {/* Dark blur backdrop (clicking it closes the modal) */}
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              onClick={() => setSelectedCollab(null)}
-              className="absolute inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm cursor-pointer"
-            />
+          <div className="fixed inset-0 z-40 flex items-center justify-center p-4 md:p-6">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedCollab(null)} className="absolute inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm cursor-pointer" />
             
-            {/* Modal Container */}
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="relative w-full max-w-3xl bg-white shadow-2xl border border-[#0A0A0A]/10 flex flex-col max-h-[90vh] overflow-hidden"
-            >
-              {/* Modal Header */}
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="relative w-full max-w-3xl bg-white shadow-2xl border border-[#0A0A0A]/10 flex flex-col max-h-[90vh] overflow-hidden">
               <div className="flex justify-between items-center p-8 border-b border-[#0A0A0A]/10 bg-white z-10">
                 <div>
                   <h2 className="text-2xl font-light uppercase tracking-[0.15em] text-[#0A0A0A]">
                     {selectedCollab.brandName}
                   </h2>
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 flex items-center gap-2">
-                    <FileText size={10}/> Application ID: {selectedCollab.id}
+                    <FileText size={10}/> Application ID: {selectedCollab.id} • Status: {selectedCollab.status}
                   </p>
                 </div>
                 <button onClick={() => setSelectedCollab(null)} className="p-3 hover:bg-[#0A0A0A]/5 rounded-full transition-colors text-[#0A0A0A]/60 hover:text-[#0A0A0A]">
@@ -229,10 +334,7 @@ export default function CollabDashboard() {
                 </button>
               </div>
 
-              {/* Modal Body (Scrollable) */}
               <div className="p-8 overflow-y-auto flex-1 bg-[#FAFAFA] flex flex-col gap-10">
-                
-                {/* Contact Block */}
                 <div>
                   <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Contact Details</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -253,7 +355,6 @@ export default function CollabDashboard() {
                   </div>
                 </div>
 
-                {/* Professional & Legal Block */}
                 <div>
                   <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Professional & Legal</h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -272,7 +373,6 @@ export default function CollabDashboard() {
                   </div>
                 </div>
 
-                {/* Location Block */}
                 <div>
                   <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Physical Location</h4>
                   <div className="flex items-start gap-3 bg-white p-6 border border-[#0A0A0A]/10">
@@ -284,19 +384,174 @@ export default function CollabDashboard() {
                   </div>
                 </div>
 
+                {/* --- NEW SECTION: ASSIGNED ROLES AND MODIFICATIONS --- */}
+                {selectedCollab.status === "approved" && (
+                  <div>
+                    <div className="flex justify-between items-end mb-4 border-b border-[#0A0A0A]/10 pb-2">
+                      <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 flex items-center gap-2">
+                        <Shield size={12} /> Assigned Module Access
+                      </h4>
+                      <button 
+                        onClick={handleUpdateRoles}
+                        disabled={isUpdatingRoles || editPermissions.length === 0}
+                        className="text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-white px-6 py-3 hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 flex items-center gap-2 shadow-md rounded-sm"
+                      >
+                        {isUpdatingRoles ? <Loader2 size={12} className="animate-spin" /> : "Save Changes"}
+                      </button>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                      {PERMISSION_MODULES.map((module) => {
+                        const isSelected = editPermissions.includes(module.id);
+                        return (
+                          <label 
+                            key={module.id} 
+                            className={`flex items-center gap-3 cursor-pointer group bg-white p-4 border transition-colors ${isSelected ? 'border-[#0A3622]/30' : 'border-[#0A0A0A]/10'}`}
+                            onClick={(e) => {
+                              e.preventDefault(); 
+                              toggleEditPermission(module.id);
+                            }}
+                          >
+                            <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-colors shrink-0 ${
+                              isSelected 
+                                ? 'bg-[#0A0A0A] border-[#0A0A0A]' 
+                                : 'border-[#0A0A0A]/20 group-hover:border-[#0A0A0A]/50 bg-transparent'
+                            }`}>
+                              {isSelected && <Check size={10} className="text-[#FAFAFA]" strokeWidth={3} />}
+                            </div>
+                            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mt-0.5">
+                              {module.label}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {editPermissions.length === 0 && (
+                      <p className="text-[8px] font-bold uppercase tracking-widest text-red-500 mt-3">
+                        * You must assign at least one module.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
               
-              {/* Modal Footer Actions */}
-              <div className="p-6 border-t border-[#0A0A0A]/10 bg-white flex gap-4 z-10">
+              <div className="p-6 border-t border-[#0A0A0A]/10 bg-white flex gap-4 z-10 shrink-0">
                 <button onClick={() => setSelectedCollab(null)} className="flex-1 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:border-[#0A0A0A] transition-colors">
                   Close Portfolio
                 </button>
+
+                {/* Conditional Actions based on Status */}
                 {selectedCollab.status === "pending" && (
-                  <button onClick={() => handleApprove(selectedCollab.id, selectedCollab.brandName)} className="flex-1 bg-[#0A0A0A] text-white py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A0A0A]/90 transition-colors shadow-lg">
+                  <button onClick={() => openProvisionModal(selectedCollab)} className="flex-1 bg-[#0A0A0A] text-white py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A0A0A]/90 transition-colors shadow-lg">
                     Approve Partner
                   </button>
                 )}
+                {selectedCollab.status === "approved" && (
+                  <button onClick={() => handleDelete(selectedCollab.id, selectedCollab.brandName)} className="flex-1 bg-red-50 text-red-600 py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-red-100 transition-colors border border-red-200">
+                    Terminate Partnership
+                  </button>
+                )}
               </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* --- POPUP MODAL 2: SECURE PROVISIONING --- */}
+      <AnimatePresence>
+        {provisionCollab && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setProvisionCollab(null)} className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" />
+
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-lg shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col max-h-[90vh]">
+              
+              <div className="px-8 py-6 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA] shrink-0">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Provision Credentials</h2>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1">
+                    Approving: {provisionCollab.brandName}
+                  </p>
+                </div>
+                <button onClick={() => setProvisionCollab(null)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors">
+                  <X size={20} strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto custom-scrollbar flex-1">
+                <form id="provision-form" onSubmit={confirmProvision} className="p-8 flex flex-col gap-8">
+                  <div className="p-4 bg-[#F4F4F4] border border-[#0A0A0A]/5 text-[10px] text-[#0A0A0A]/60 leading-relaxed uppercase tracking-wider">
+                    Upon approval, this collaborator will be granted immediate access to the B2B portal. An automated email containing these credentials will be dispatched.
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
+                      <Mail size={12} /> Assigned Username (Locked)
+                    </label>
+                    <input type="email" disabled value={provisionCollab.email} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-xs font-bold tracking-wide text-[#0A0A0A]/50 cursor-not-allowed rounded-sm" />
+                  </div>
+
+                  <div className="flex flex-col gap-2 relative group">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] flex items-center gap-2">
+                      <KeyRound size={12} /> Initial Password Assignment
+                    </label>
+                    <input required type="text" placeholder="ENTER SECURE PASSWORD" value={provisionPassword} onChange={(e) => setProvisionPassword(e.target.value)} className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 px-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/30 outline-none focus:border-[#0A0A0A] transition-colors" />
+                  </div>
+
+                  {/* --- MODULE ACCESS CONTROL CHECKBOXES --- */}
+                  <div className="pt-2">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-4">
+                      Assign Module Access
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {PERMISSION_MODULES.map((module) => {
+                        const isSelected = selectedPermissions.includes(module.id);
+                        return (
+                          <label 
+                            key={module.id} 
+                            className="flex items-center gap-3 cursor-pointer group"
+                            onClick={(e) => {
+                              e.preventDefault(); 
+                              togglePermission(module.id);
+                            }}
+                          >
+                            <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-colors ${
+                              isSelected 
+                                ? 'bg-[#0A0A0A] border-[#0A0A0A]' 
+                                : 'border-[#0A0A0A]/20 group-hover:border-[#0A0A0A]/50 bg-transparent'
+                            }`}>
+                              {isSelected && <Check size={10} className="text-[#FAFAFA]" strokeWidth={3} />}
+                            </div>
+                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mt-0.5">
+                              {module.label}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {selectedPermissions.length === 0 && (
+                      <p className="text-[8px] font-bold uppercase tracking-widest text-red-500 mt-4">
+                        * You must assign at least one module.
+                      </p>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              <div className="p-6 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex gap-4 shrink-0">
+                <button type="button" onClick={() => setProvisionCollab(null)} className="flex-1 py-4 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm">
+                  Cancel
+                </button>
+                <button 
+                  form="provision-form"
+                  type="submit" 
+                  disabled={isApproving || provisionPassword.length < 6 || selectedPermissions.length === 0} 
+                  className="flex-1 py-4 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-xl"
+                >
+                  {isApproving ? <Loader2 size={14} className="animate-spin" /> : "Confirm Approval"}
+                </button>
+              </div>
+
             </motion.div>
           </div>
         )}

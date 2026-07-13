@@ -33,11 +33,13 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     );
   }
 
+  // ADDED: "Custom Designs" to the menu array!
   const menuItems = [
     { name: "My Account", path: "/account" },
-    { name: "My Measurements", path: "/account/measurements" },
     { name: "Wishlist", path: "/account/wishlist" },
+    { name: "My Coupons", path: "/account/coupons" },
     { name: "Order History", path: "/account/orders" },
+    { name: "Custom Designs", path: "/account/custom-designs" },
     { name: "Address Book", path: "/account/addresses" },
     { name: "Returns", path: "/account/returns" },
     { name: "Client Care", path: "/account/support" },

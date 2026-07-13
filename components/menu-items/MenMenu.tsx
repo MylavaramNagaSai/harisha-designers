@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link"; 
 
 const menMenuData = {
   "Indian & Festive Wear": [
@@ -19,8 +20,9 @@ const menMenuData = {
   ]
 };
 
+// Safely formats strings for URLs
 const formatUrl = (str: string) => {
-  return str.toLowerCase().replace(/&/g, 'and').replace(/,/g, '').replace(/\s+/g, '-');
+  return str.toLowerCase().replace(/&/g, '').replace(/,/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
 };
 
 export default function MenMenu() {
@@ -30,23 +32,27 @@ export default function MenMenu() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 10 }}
       transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="absolute top-[100%] left-1/2 -translate-x-1/2 w-[1000px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.08)] border border-[#0A0A0A]/5 rounded-sm p-12 flex justify-between gap-10 cursor-default"
+      // Widened to 1100px to accommodate the single-line headers
+      className="absolute top-[100%] left-1/2 -translate-x-1/2 w-[1100px] bg-white shadow-[0_20px_40px_rgba(0,0,0,0.08)] border border-[#0A0A0A]/5 rounded-sm p-12 flex justify-between gap-10 cursor-default z-50"
     >
       {Object.entries(menMenuData).map(([category, items]) => (
-        <div key={category} className="flex flex-col w-1/4">
-          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-6 border-b border-[#0A0A0A]/10 pb-3">
+        // Changed w-1/4 to flex-1 to auto-balance column widths
+        <div key={category} className="flex flex-col flex-1">
+          
+          {/* ADDED whitespace-nowrap to keep headers on one line */}
+          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-6 border-b border-[#0A0A0A]/10 pb-3 whitespace-nowrap">
             {category}
           </h3>
+          
           <ul className="flex flex-col gap-4">
             {items.map((item) => {
-              // Points to the /men/ routes
-              const href = `/men/${formatUrl(category)}/${formatUrl(item)}`;
+              const href = `/shop/men/${formatUrl(item)}`;
               
               return (
                 <li key={item}>
-                  <a href={href} className="text-sm font-medium text-[#0A0A0A]/80 hover:text-[#0A0A0A] hover:translate-x-1 transition-all inline-block">
+                  <Link href={href} className="text-[11px] uppercase tracking-widest font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:font-bold hover:translate-x-1 transition-all inline-block">
                     {item}
-                  </a>
+                  </Link>
                 </li>
               );
             })}

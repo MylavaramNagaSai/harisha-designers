@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
-import Link from "next/link"; // Added Next.js Link for instant routing
+import Link from "next/link";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -36,7 +36,7 @@ export default function Footer() {
       "Instagram", "Pinterest", "YouTube", "Twitter / X", "LinkedIn"
     ],
     "Access": [
-      "Collab Login", "Admin Login","Developer Login", "Collab Registration" 
+      "Collab Login", "Admin Login", "Developer Login", "Collab Registration" 
     ]
   };
 
@@ -104,12 +104,36 @@ export default function Footer() {
   // Helper function to map names to actual URLs
   const getLinkUrl = (name: string) => {
     if (name === "Admin Login") return "/admin/login";
+    if (name === "Developer Login") return "/developer/login"; 
     if (name === "Collab Registration") return "/collab/register";
+    if (name === "Collab Login") return "/collab/login";
     if (name === "Terms & Conditions") return "/terms";
     if (name === "Privacy Policy") return "/privacy";
     if (name === "Cookie Policy") return "/cookie-policy";
     if (name === "Accessibility Statement") return "/accessibility";
-    return "#"; // Default placeholder for all other links
+    if (name === "Investor Relations") return "/investors"; 
+    if (name === "Press & Media") return "/press";
+    if (name === "Careers") return "/careers";
+    if (name === "Sustainability") return "/sustainability";
+    if (name === "Our Craftsmanship") return "/craftsmanship";
+    if (name === "About Harisha Designers") return "/about";
+    if (name === "Fabric Care") return "/fabric-care";
+    if (name === "Atelier Appointments") return "/appointments";
+    if (name === "VIP Membership") return "/vip";
+    if (name === "Corporate Gifting") return "/corporate-gifting";
+    if (name === "Virtual Styling") return "/virtual-styling";
+    if (name === "FAQ") return "/faq";
+    if (name === "Book a Consultation") return "/book-consult";
+    if (name === "Bespoke Alterations") return "/alterations";
+    if (name === "Returns & Exchanges") return "/returns";
+    if (name === "Track Your Order") return "/track-order";
+    if (name === "Contact Atelier") return "/contact";
+    if (name === "The Handloom Edit") return "/collections/handloom-edit";
+    if (name === "Resort Wear") return "/collections/resort-wear";
+    if (name === "Bridal Archive") return "/collections/bridal-archive";
+    if (name === "Autumn/Winter '26") return "/collections/autumn-winter-26";
+    if (name === "Spring/Summer '26") return "/collections/spring-summer-26";
+    return "#"; 
   };
 
   return (

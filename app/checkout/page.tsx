@@ -1,0 +1,486 @@
+"use client";
+
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package } from "lucide-react";
+
+// FIREBASE
+import { db, auth } from "@/lib/firebase";
+import { doc, getDoc, collection, getDocs, addDoc } from "firebase/firestore";
+import { onAuthStateChanged, User } from "firebase/auth";
+
+// --- UPDATED INTERFACE ---
+interface Variant {
+  colorName: string;
+  colorHex: string;
+  images: string[];
+}
+
+interface Product {
+  id: string;
+  title: string;
+  brand?: string;
+  brandName?: string; // --- ADDED FOR B2B ROUTING ---
+  images?: string[];
+  variants?: Variant[];
+  pricing?: { offerPrice: number; mrp?: number };
+}
+
+// 1. SAFE SCRIPT LOADER UTILITY
+const loadScript = (src: string) => {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => {
+      resolve(true);
+    };
+    script.onerror = () => {
+      resolve(false);
+    };
+    document.body.appendChild(script);
+  });
+};
+
+function CheckoutContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  
+  const itemId = searchParams.get("item");
+  const selectedSize = searchParams.get("size");
+  const selectedColor = searchParams.get("color"); 
+
+  const [product, setProduct] = useState<Product | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  const [formData, setFormData] = useState({
+    fullName: "", houseNumber: "", street: "", district: "", state: "", pincode: "", mobileNumber: ""
+  });
+  
+  const [shippingCost, setShippingCost] = useState<number>(0);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) {
+        const colorParam = selectedColor ? `&color=${selectedColor}` : "";
+        router.push(`/login?redirect=/checkout?item=${itemId}&size=${selectedSize}${colorParam}`);
+        return;
+      }
+      setUser(currentUser);
+
+      try {
+        if (itemId) {
+          const productRef = doc(db, "products", itemId);
+          const productSnap = await getDoc(productRef);
+          if (productSnap.exists()) {
+            setProduct({ id: productSnap.id, ...productSnap.data() } as Product);
+          }
+        }
+
+        const addressesRef = collection(db, "users", currentUser.uid, "addresses");
+        const addressSnap = await getDocs(addressesRef);
+        
+        if (!addressSnap.empty) {
+          const addrData = addressSnap.docs[0].data();
+          setFormData({
+            fullName: addrData.fullName || "",
+            houseNumber: addrData.houseNumber || "",
+            street: addrData.street || "",
+            district: addrData.district || "",
+            state: addrData.state || "",
+            pincode: addrData.pincode || "",
+            mobileNumber: addrData.mobileNumber || ""
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching checkout data:", error);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [itemId, router, selectedSize, selectedColor]);
+
+  // --- LIVE DELHIVERY API PRICING WITH DEBOUNCE ---
+  useEffect(() => {
+    const timeoutId = setTimeout(async () => {
+      if (!formData.pincode || formData.pincode.length < 6) {
+        setShippingCost(0);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/calculate-shipping", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pincode: formData.pincode })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          setShippingCost(data.cost);
+        } else {
+          setShippingCost(95); 
+        }
+      } catch (error) {
+        console.error("Failed to fetch shipping rate:", error);
+        setShippingCost(95); 
+      }
+
+    }, 500); 
+
+    return () => clearTimeout(timeoutId);
+  }, [formData.pincode]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // --- DYNAMIC IMAGE RESOLVER ---
+  let displayImage = "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
+  if (product) {
+    if (selectedColor && product.variants) {
+      const matchedVariant = product.variants.find(
+        (v) => v.colorName.toUpperCase() === selectedColor.toUpperCase()
+      );
+      if (matchedVariant && matchedVariant.images.length > 0) {
+        displayImage = matchedVariant.images[0];
+      } else if (product.variants.length > 0) {
+        displayImage = product.variants[0].images[0];
+      }
+    } else if (product.variants && product.variants.length > 0) {
+      displayImage = product.variants[0].images[0];
+    } else if (product.images && product.images.length > 0) {
+      displayImage = product.images[0];
+    }
+  }
+
+  // --- SECURE RAZORPAY HANDLER ---
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!product || isProcessingPayment) return;
+
+    try {
+      setIsProcessingPayment(true);
+
+      const rescript = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+      if (!rescript || !(window as any).Razorpay) {
+        alert("Razorpay SDK failed to load. Are you online?");
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      const res = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id }),
+      });
+
+      const orderData = await res.json();
+
+      if (!res.ok || orderData.error) {
+        throw new Error(orderData.error || "Failed to create checkout order.");
+      }
+
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, 
+        amount: orderData.amount,
+        currency: "INR",
+        name: "Harisha Designers",
+        description: `Bespoke Order — Size ${selectedSize || 'Standard'}`,
+        order_id: orderData.orderId,
+        handler: async function (response: any) {
+          console.log("Payment Success:", response);
+          setIsProcessingPayment(true); 
+          
+          try {
+            const courierRes = await fetch("/api/generate-awb", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: orderData.orderId,
+                productTitle: product.title,
+                deliveryAddress: formData,
+                customerName: formData.fullName,
+                contactNumber: formData.mobileNumber
+              })
+            });
+            
+            const courierData = await courierRes.json();
+            const trackingAwb = courierData.awb || "PENDING";
+            const expectedDeliveryDate = courierData.expectedDelivery || new Date().toISOString();
+
+            const finalBrandName = product.brandName || product.brand || "Harisha Designers";
+            const finalImage = displayImage === "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image" ? "" : displayImage;
+
+            // --- WRITE ORDER TO DATABASE (B2B UPGRADED) ---
+            const ordersRef = collection(db, "users", user!.uid, "orders");
+            
+            await addDoc(ordersRef, {
+              // 1. THE ITEMS ARRAY: This is required by the Collab & Admin Dashboards
+              items: [{
+                productId: product.id,
+                title: product.title,
+                brandName: finalBrandName, // --- THE MAGIC KEY FOR ROUTING ---
+                price: product.pricing?.offerPrice || 0,
+                quantity: 1,
+                size: selectedSize || "Standard",
+                color: selectedColor || "Standard",
+                image: finalImage
+              }],
+              
+              // 2. Legacy Flat Fields (Kept for safety in case older UI components use them)
+              productId: product.id,
+              productTitle: product.title,
+              brand: finalBrandName,
+              brandName: finalBrandName,
+              image: finalImage,
+              size: selectedSize || "Standard",
+              color: selectedColor || "Standard",
+              
+              // 3. Financials & Logistics
+              totalAmount: totalAmount, 
+              shippingCost: shippingCost,
+              deliveryAddress: formData,
+              customerName: formData.fullName, // Needed for Admin Dashboard
+              customerPhone: formData.mobileNumber, // Needed for Admin Dashboard
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpayOrderId: response.razorpay_order_id,
+              status: "Confirmed",
+              awb: trackingAwb, 
+              expectedDelivery: expectedDeliveryDate,
+              createdAt: new Date().toISOString(),
+            });
+            console.log("Order & Waybill securely saved to Firebase!");
+          } catch (error) {
+            console.error("Error finalizing order workflow:", error);
+          }
+
+          setOrderPlaced(true); 
+          setIsProcessingPayment(false);
+        },
+        prefill: {
+          name: formData.fullName,
+          email: user?.email || "",
+          contact: formData.mobileNumber,
+        },
+        theme: {
+          color: "#0A3622", 
+        },
+        modal: {
+          ondismiss: function () {
+            setIsProcessingPayment(false); 
+          }
+        }
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
+
+    } catch (error) {
+      console.error("Payment setup error:", error);
+      alert("Something went wrong with the gateway. Please check your console.");
+      setIsProcessingPayment(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FDFDFB] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#0A3622] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (orderPlaced) {
+    return (
+      <div className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center text-center px-6">
+        <div className="w-20 h-20 bg-[#0A3622] rounded-full flex items-center justify-center text-white mb-8 shadow-[0_10px_30px_rgba(10,54,34,0.2)]">
+          <CheckCircle2 size={40} strokeWidth={1.5} />
+        </div>
+        <h1 className="text-3xl font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-4">Order Confirmed</h1>
+        <p className="text-sm text-[#0F1C16]/60 mb-8 max-w-md leading-relaxed">
+          Thank you for your purchase, {formData.fullName || "Client"}. Your bespoke order has been secured and will be shipped securely via Delhivery.
+        </p>
+        <Link href="/" className="px-10 py-4 bg-[#0A3622] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors rounded-sm">
+          Return to Boutique
+        </Link>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center pt-32">
+        <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4">Item Not Found</h1>
+        <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-[#0A3622] text-[#0A3622]">Return to Boutique</Link>
+      </div>
+    );
+  }
+
+  const subtotal = product.pricing?.offerPrice || 0;
+  const totalAmount = subtotal + shippingCost;
+
+  return (
+    <div className="min-h-screen bg-[#FDFDFB]">
+      
+      <nav className="w-full bg-white border-b border-[#0A3622]/10 py-6 px-6 lg:px-12 flex justify-between items-center sticky top-0 z-50">
+        <Link href={`/product/${itemId}`} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/60 hover:text-[#0A3622] transition-colors">
+          <ChevronLeft size={14} /> Back
+        </Link>
+        <div className="flex flex-col items-center">
+          <span className="text-xl font-bold tracking-widest text-[#0F1C16] uppercase">Harisha Designers</span>
+        </div>
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A3622]">
+          <Lock size={12} /> Secure
+        </div>
+      </nav>
+
+      <div className="max-w-[1200px] mx-auto px-6 py-12 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-24 items-start">
+          
+          <div className="lg:col-span-7">
+            <form id="checkout-form" onSubmit={handlePlaceOrder} className="flex flex-col gap-12">
+              
+              <div>
+                <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-6 flex items-center gap-3">
+                  <MapPin size={20} className="text-[#0A3622]" /> 1. Delivery Address
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-8 border border-[#0A3622]/10 shadow-[0_10px_30px_rgba(10,54,34,0.02)] rounded-sm">
+                  <div className="relative md:col-span-2">
+                    <input required type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="FULL NAME" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="text" name="houseNumber" value={formData.houseNumber} onChange={handleInputChange} placeholder="HOUSE / FLAT NO." className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="text" name="street" value={formData.street} onChange={handleInputChange} placeholder="STREET / AREA" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="text" name="district" value={formData.district} onChange={handleInputChange} placeholder="CITY / DISTRICT" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="text" name="state" value={formData.state} onChange={handleInputChange} placeholder="STATE" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="text" name="pincode" value={formData.pincode} onChange={handleInputChange} placeholder="PIN CODE" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                  <div className="relative">
+                    <input required type="tel" name="mobileNumber" value={formData.mobileNumber} onChange={handleInputChange} placeholder="MOBILE NUMBER" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
+                    <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#0A3622] transition-all duration-500 peer-focus:w-full"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={`${!formData.pincode || formData.pincode.length < 6 ? 'opacity-50 pointer-events-none grayscale' : 'opacity-100 transition-all duration-500'}`}>
+                <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-6 flex items-center gap-3">
+                  <Package size={20} className="text-[#0A3622]" /> 2. Shipping Method
+                </h2>
+                <div className="relative flex flex-col p-5 border border-[#0A3622] bg-[#0A3622]/5 shadow-md rounded-sm cursor-default">
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#0F1C16]">Delhivery Surface</span>
+                    <div className="w-4 h-4 rounded-full border border-[#0A3622] flex items-center justify-center">
+                      <div className="w-2 h-2 bg-[#0A3622] rounded-full" />
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-[#0F1C16]/60 uppercase tracking-wider mb-3">Pan-India Standard Delivery</span>
+                  <span className="text-[9px] font-bold text-[#0A3622] uppercase tracking-widest bg-white w-max px-2 py-1 border border-[#0A3622]/10 rounded-sm">
+                    {shippingCost === 0 ? "Calculating..." : `Calculated Rate: ₹${shippingCost}`}
+                  </span>
+                </div>
+              </div>
+
+            </form>
+          </div>
+
+          <div className="lg:col-span-5 relative">
+            <div className="sticky top-32 bg-white border border-[#0A3622]/10 p-8 shadow-[0_20px_40px_rgba(10,54,34,0.04)] rounded-sm">
+              <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-8">Order Summary</h2>
+              
+              <div className="flex gap-6 mb-8 pb-8 border-b border-[#0A3622]/10">
+                <div className="w-24 aspect-[3/4] bg-gray-100 rounded-sm overflow-hidden flex-shrink-0 border border-[#0A3622]/5">
+                  <img src={displayImage} alt={product.title} className="w-full h-full object-cover" />
+                </div>
+                <div className="flex flex-col flex-1 justify-center">
+                  {/* --- DYNAMIC BRAND DISPLAY IN CART --- */}
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/60 mb-1">
+                    Sold by {product.brandName || product.brand || "Harisha Designers"}
+                  </span>
+                  <h3 className="text-sm font-medium text-[#0F1C16] uppercase tracking-wide mb-1">{product.title}</h3>
+                  <p className="text-xs text-[#0F1C16]/60 mb-1 uppercase tracking-wider">Size: {selectedSize || "N/A"}</p>
+                  {selectedColor && (
+                    <p className="text-xs text-[#0F1C16]/60 mb-3 uppercase tracking-wider">Shade: {selectedColor}</p>
+                  )}
+                  <span className="text-sm font-medium text-[#0F1C16]">
+                    ₹{subtotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4 mb-8">
+                <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
+                  <span>Shipping (Delhivery)</span>
+                  <span className="text-[#0A3622] font-bold">
+                    {shippingCost === 0 ? "Pending Pincode" : `₹${shippingCost.toLocaleString('en-IN')}`}
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
+                  <span>Estimated Taxes</span>
+                  <span>Included</span>
+                </div>
+              </div>
+
+              <div className="flex justify-between items-end border-t border-[#0A3622]/10 pt-6 mb-10">
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]">Total</span>
+                <span className="text-2xl font-light tracking-wide text-[#0F1C16]">
+                  ₹{totalAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              <button 
+                form="checkout-form"
+                type="submit" 
+                disabled={!formData.pincode || isProcessingPayment}
+                className="w-full bg-[#0A3622] text-white py-5 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-3 shadow-xl shadow-[#0A3622]/20 rounded-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ShieldCheck size={16} /> {isProcessingPayment ? "Connecting to Bank..." : "Place Secure Order"}
+              </button>
+              
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#FDFDFB] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#0A3622] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    }>
+      <CheckoutContent />
+    </Suspense>
+  );
+}

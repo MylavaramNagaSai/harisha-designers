@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Sparkles, Shirt, Baby, PenTool, Gem } from "lucide-react"; // <-- Added Gem icon
+import { Sparkles, Shirt, Baby, PenTool, Gem } from "lucide-react"; 
 
 export default function ProductsHub() {
   const departments = [
@@ -10,7 +10,6 @@ export default function ProductsHub() {
     { name: "Men", description: "Manage Festive, Tailoring & Lounge", icon: <Shirt size={24} strokeWidth={1} />, path: "men" },
     { name: "Kids", description: "Manage Boys, Girls & Infants", icon: <Baby size={24} strokeWidth={1} />, path: "kids" },
     { name: "Designer", description: "Manage Couture & Bespoke Services", icon: <PenTool size={24} strokeWidth={1} />, path: "designer" },
-    // <-- Added Accessories Department
     { name: "Accessories", description: "Manage Jewelry, Handbags & Extras", icon: <Gem size={24} strokeWidth={1} />, path: "accessories" },
   ];
 
@@ -29,7 +28,7 @@ export default function ProductsHub() {
         {departments.map((dept) => (
           <Link 
             key={dept.name} 
-            href={`/admin/dashboard/products/${dept.path}`}
+            href={`/admin/dashboard/products/${dept.path}`} 
             className="group bg-white/50 border border-[#0A0A0A]/10 p-10 flex items-center justify-between hover:border-[#0A0A0A]/40 hover:shadow-[0_20px_40px_rgba(0,0,0,0.04)] transition-all duration-500"
           >
             <div className="flex items-center gap-8">

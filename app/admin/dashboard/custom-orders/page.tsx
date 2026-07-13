@@ -1,0 +1,254 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { db } from "@/lib/firebase";
+import { collection, query, orderBy, getDocs, doc, updateDoc } from "firebase/firestore";
+import { Loader2, PenTool, User, Calendar, Ruler, Image as ImageIcon, Video, ExternalLink } from "lucide-react";
+
+interface BespokeRequest {
+  id: string;
+  userEmail: string;
+  projectTitle: string;
+  category: string;
+  occasion: string;
+  targetDate: string;
+  description: string;
+  measurements: {
+    height: string;
+    chestBust: string;
+    waist: string;
+    hips: string;
+    shoulders: string;
+  };
+  images: { type: string; url: string }[];
+  video: { type: string; url: string } | null;
+  status: string;
+  designerName: string;
+  designerMobile: string;
+  createdAt: any;
+}
+
+export default function CustomDesignInbox() {
+  const [requests, setRequests] = useState<BespokeRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  // Assignment Edit State
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editStatus, setEditStatus] = useState("");
+  const [editDesigner, setEditDesigner] = useState("");
+  const [editMobile, setEditMobile] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchRequests();
+  }, []);
+
+  const fetchRequests = async () => {
+    try {
+      // Pulls directly from the Sketch to Reality form submissions!
+      const q = query(collection(db, "bespoke_requests"), orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+      const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as BespokeRequest[];
+      setRequests(fetched);
+    } catch (error) {
+      console.error("Error fetching bespoke requests:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdate = async (id: string) => {
+    setSaving(true);
+    try {
+      const requestRef = doc(db, "bespoke_requests", id);
+      await updateDoc(requestRef, {
+        status: editStatus,
+        designerName: editDesigner,
+        designerMobile: editMobile
+      });
+      
+      setEditingId(null);
+      fetchRequests(); 
+    } catch (error) {
+      console.error("Update failed", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startEdit = (req: BespokeRequest) => {
+    setEditingId(req.id);
+    setEditStatus(req.status);
+    setEditDesigner(req.designerName === "Pending Assignment" ? "" : req.designerName);
+    setEditMobile(req.designerMobile === "N/A" ? "" : req.designerMobile);
+  };
+
+  if (loading) return <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-[#0A3622]" /></div>;
+
+  return (
+    <div className="max-w-[1200px] pb-20 mx-auto">
+      <header className="mb-12 border-b border-[#0A0A0A]/10 pb-8">
+        <h1 className="text-3xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+          Atelier Submissions
+        </h1>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          Review Client Sketches, Measurements & Assign Designers
+        </p>
+      </header>
+
+      <div className="flex flex-col gap-10">
+        {requests.map((req, index) => (
+          <motion.div 
+            initial={{ opacity: 0, y: 15 }} 
+            animate={{ opacity: 1, y: 0 }} 
+            transition={{ delay: index * 0.1 }}
+            key={req.id} 
+            className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col"
+          >
+            
+            {/* TOP BAR: Title & Status */}
+            <div className="p-8 border-b border-[#0A0A0A]/10 flex justify-between items-start bg-[#FAFAFA]/50">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-xl font-medium text-[#0A0A0A]">{req.projectTitle}</h3>
+                  <span className="px-3 py-1 bg-[#0A0A0A] text-white text-[8px] font-bold uppercase tracking-widest rounded-sm">
+                    {req.category}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
+                  <span className="flex items-center gap-1"><User size={12}/> {req.userEmail}</span>
+                  <span className="flex items-center gap-1"><Calendar size={12}/> Target: {req.targetDate}</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-3">
+                <span className={`px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest border ${
+                  req.status.includes("Approved") ? "border-[#0A3622] text-[#0A3622] bg-[#0A3622]/5" : "border-[#0A0A0A]/20 text-[#0A0A0A]/60 bg-white"
+                }`}>
+                  {req.status}
+                </span>
+                <button onClick={() => startEdit(req)} className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 hover:text-[#0A0A0A] transition-colors">
+                  <PenTool size={12} /> Assign / Update
+                </button>
+              </div>
+            </div>
+
+            {/* EDIT ASSIGNMENT DROPDOWN */}
+            {editingId === req.id && (
+              <div className="p-6 bg-[#0A3622]/5 border-b border-[#0A3622]/20 flex flex-col md:flex-row gap-4 items-end">
+                <div className="flex flex-col gap-2 flex-1 w-full">
+                  <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A3622]">Approval Status</label>
+                  <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} className="p-3 border border-[#0A3622]/20 text-xs outline-none bg-white">
+                    <option value="Pending Review">Pending Review</option>
+                    <option value="Approved - Designer Assigned">Approved - Designer Assigned</option>
+                    <option value="In Production">In Production</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2 flex-1 w-full">
+                  <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A3622]">Assigned Designer</label>
+                  <input type="text" placeholder="Designer Name" value={editDesigner} onChange={(e) => setEditDesigner(e.target.value)} className="p-3 border border-[#0A3622]/20 text-xs outline-none" />
+                </div>
+                <div className="flex flex-col gap-2 flex-1 w-full">
+                  <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A3622]">Designer Contact</label>
+                  <input type="text" placeholder="Mobile Number" value={editMobile} onChange={(e) => setEditMobile(e.target.value)} className="p-3 border border-[#0A3622]/20 text-xs outline-none" />
+                </div>
+                <div className="flex gap-2 w-full md:w-auto">
+                  <button onClick={() => setEditingId(null)} className="px-6 py-3 text-[9px] uppercase tracking-widest font-bold text-[#0A0A0A]/60 hover:text-black transition-colors bg-white border border-[#0A0A0A]/20">Cancel</button>
+                  <button onClick={() => handleUpdate(req.id)} disabled={saving} className="px-8 py-3 bg-[#0A3622] text-white text-[9px] uppercase tracking-[0.2em] font-bold hover:bg-[#062416] transition-colors rounded-sm shadow-md whitespace-nowrap">
+                    {saving ? "Saving..." : "Save Assignment"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* MIDDLE: Description & Measurements */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 border-b border-[#0A0A0A]/10">
+              
+              {/* Description */}
+              <div className="flex flex-col gap-4">
+                <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 border-b border-[#0A0A0A]/10 pb-2">Vision & Occasion</h4>
+                <p className="text-sm font-medium text-[#0A0A0A]"><span className="text-[#0A0A0A]/50">Occasion:</span> {req.occasion || "Not specified"}</p>
+                <div className="bg-[#FAFAFA] p-4 text-xs leading-relaxed text-[#0A0A0A]/80 border border-[#0A0A0A]/5 rounded-sm">
+                  {req.description}
+                </div>
+              </div>
+
+              {/* Measurements */}
+              <div className="flex flex-col gap-4">
+                <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 border-b border-[#0A0A0A]/10 pb-2 flex items-center gap-2">
+                  <Ruler size={14} /> Submitted Measurements
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {req.measurements ? Object.entries(req.measurements).map(([key, val]) => (
+                    <div key={key} className="flex flex-col gap-1 bg-[#FAFAFA] p-3 border border-[#0A0A0A]/5">
+                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">{key.replace(/([A-Z])/g, ' $1').trim()}</span>
+                      <span className="text-xs font-medium text-[#0A0A0A]">{val || "N/A"}</span>
+                    </div>
+                  )) : (
+                    <span className="text-xs text-[#0A0A0A]/40">No measurements provided.</span>
+                  )}
+                </div>
+              </div>
+
+            </div>
+
+            {/* BOTTOM: Media Gallery */}
+            <div className="p-8 flex flex-col gap-4">
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
+                <ImageIcon size={14} /> Inspiration Media
+              </h4>
+              
+              <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
+                {/* Images */}
+                {req.images?.map((img, i) => (
+                  <div key={i} className="flex-shrink-0 w-32 h-40 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm overflow-hidden group relative">
+                    {img.type === 'file' ? (
+                      <a href={img.url} target="_blank" rel="noreferrer">
+                        <img src={img.url} alt={`Inspiration ${i}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <ExternalLink size={16} className="text-white" />
+                        </div>
+                      </a>
+                    ) : (
+                      <a href={img.url} target="_blank" rel="noreferrer" className="w-full h-full flex flex-col items-center justify-center p-4 text-center hover:bg-[#0A0A0A]/5 transition-colors">
+                        <LinkIcon size={20} className="mb-2 text-[#0A0A0A]/40" />
+                        <span className="text-[8px] font-bold text-blue-600 uppercase tracking-widest truncate w-full">View Link</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+
+                {/* Video Slot */}
+                {req.video && (
+                  <div className="flex-shrink-0 w-48 h-40 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm overflow-hidden relative">
+                    {req.video.type === 'file' ? (
+                      <video src={req.video.url} controls className="w-full h-full object-cover" />
+                    ) : (
+                      <a href={req.video.url} target="_blank" rel="noreferrer" className="w-full h-full flex flex-col items-center justify-center p-4 text-center hover:bg-[#0A0A0A]/5 transition-colors">
+                        <Video size={24} className="mb-2 text-[#0A0A0A]/40" />
+                        <span className="text-[8px] font-bold text-blue-600 uppercase tracking-widest truncate w-full">Watch Video Ref</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {(!req.images || req.images.length === 0) && !req.video && (
+                  <span className="text-xs text-[#0A0A0A]/40 py-8">No inspiration media uploaded by the client.</span>
+                )}
+              </div>
+            </div>
+
+          </motion.div>
+        ))}
+
+        {requests.length === 0 && (
+          <div className="py-32 text-center text-sm font-medium uppercase tracking-widest text-[#0A0A0A]/40 border border-[#0A0A0A]/10 bg-white">
+            No atelier submissions received yet.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

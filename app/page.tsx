@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import HeroCarousel from "@/components/storefront/HeroCarousel";
 import CategoryStrip from "@/components/storefront/home/CategoryStrip";
 import LiveOffersBanner from "@/components/storefront/home/LiveOffersBanner";
+import ShopByPrice from "@/components/storefront/home/ShopByPrice";
 import WomensTrending from "@/components/storefront/home/WomensTrending";
 import MensBespoke from "@/components/storefront/home/MensBespoke";
 import RecentlyUpdated from "@/components/storefront/home/RecentlyUpdated";
@@ -30,6 +31,9 @@ export default function Home() {
 
       {/* SECTION 3: SALES DRIVER (Infinite Ticker) */}
       <LiveOffersBanner />
+
+      {/* NEW: The Shop By Price Section */}
+      <ShopByPrice />
 
       {/* SECTION 4: WOMEN'S TRENDING (Product Carousel) */}
       <WomensTrending />
