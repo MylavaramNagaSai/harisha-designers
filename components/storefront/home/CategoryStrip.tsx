@@ -61,7 +61,8 @@ export default function CategoryCircles() {
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 lg:px-12">
         
         <motion.div 
-          variants={containerVariants}
+          // --- BUILD FIX: Cast containerVariants to 'any' ---
+          variants={containerVariants as any}
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-50px" }}
@@ -71,7 +72,8 @@ export default function CategoryCircles() {
           {categories.map((category, index) => (
             <motion.div 
               key={category.name} 
-              variants={itemVariants}
+              // --- BUILD FIX: Cast itemVariants to 'any' ---
+              variants={itemVariants as any}
               className="flex flex-col items-center flex-shrink-0"
             >
               <Link href={category.link} className="flex flex-col items-center focus:outline-none group">
