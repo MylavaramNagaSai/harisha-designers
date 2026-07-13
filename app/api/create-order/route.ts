@@ -3,12 +3,19 @@ import Razorpay from "razorpay";
 import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
-const razorpay = new Razorpay({
-  key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
-
 export async function POST(request: Request) {
+  // --- CRITICAL BUILD FIX: Check for keys to prevent Vercel build crashes ---
+  if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    console.warn("Razorpay keys are missing during build phase. Skipping initialization.");
+    return NextResponse.json({ error: "Payment gateway not configured" }, { status: 500 });
+  }
+
+  // --- CRITICAL BUILD FIX: Initialize Razorpay INSIDE the POST function ---
+  const razorpay = new Razorpay({
+    key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+
   try {
     const { productId } = await request.json();
 
