@@ -127,7 +127,7 @@ export default function HeroCarousel() {
               initial={{ width: isAutoPlaying ? "0%" : "100%" }}
               animate={{ width: "100%" }}
               // The loading bar dynamically syncs with the 5-second interval
-              transition={{ duration: AUTO_PLAY_INTERVAL / 1000, ease: "linear" }}
+              transition={{ duration: AUTO_PLAY_INTERVAL / 1000, ease: "linear" } as any}
               className="absolute top-0 left-0 h-full bg-[#0A0A0A]"
             />
           </div>
@@ -169,7 +169,8 @@ export default function HeroCarousel() {
                 
                 <div className="overflow-hidden">
                   <motion.span 
-                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.05 }}
+                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} 
+                    transition={{ ...transitionSettings, delay: 0.05 } as any}
                     className="block text-[9px] font-bold uppercase tracking-[0.4em] text-[#0A0A0A]/40"
                   >
                     {slides[current].subtitle}
@@ -179,7 +180,8 @@ export default function HeroCarousel() {
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.05em] text-[#0A0A0A] leading-[1.1] uppercase">
                   <div className="overflow-hidden pb-1">
                     <motion.span 
-                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.1 }}
+                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} 
+                      transition={{ ...transitionSettings, delay: 0.1 } as any}
                       className="block"
                     >
                       {slides[current].title}
@@ -187,7 +189,8 @@ export default function HeroCarousel() {
                   </div>
                   <div className="overflow-hidden pb-1 text-[#0A0A0A]/40">
                     <motion.span 
-                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.15 }}
+                      initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} 
+                      transition={{ ...transitionSettings, delay: 0.15 } as any}
                       className="block"
                     >
                       {slides[current].titleLine2}
@@ -197,7 +200,8 @@ export default function HeroCarousel() {
 
                 <div className="overflow-hidden mt-2">
                   <motion.p 
-                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.2 }}
+                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.2 } }} 
+                    transition={{ ...transitionSettings, delay: 0.2 } as any}
                     className="text-xs md:text-sm font-medium text-[#0A0A0A]/60 leading-relaxed max-w-[420px]"
                   >
                     {slides[current].description}
@@ -205,7 +209,8 @@ export default function HeroCarousel() {
                 </div>
 
                 <motion.div 
-                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.25 }}
+                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} 
+                  transition={{ ...transitionSettings, delay: 0.25 } as any}
                   className="flex flex-wrap gap-2 mt-2"
                 >
                   {slides[current].features.map((feature, idx) => (
@@ -216,7 +221,8 @@ export default function HeroCarousel() {
                 </motion.div>
                 
                 <motion.div
-                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...transitionSettings, delay: 0.3 }}
+                  initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} 
+                  transition={{ ...transitionSettings, delay: 0.3 } as any}
                 >
                   <Link 
                     href={slides[current].link}
@@ -239,13 +245,13 @@ export default function HeroCarousel() {
                   initial={{ scale: 0.95, opacity: 0, borderRadius: "60px" }}
                   animate={{ scale: 1, opacity: 1, borderRadius: "24px" }}
                   exit={{ scale: 0.98, opacity: 0, borderRadius: "40px", transition: { duration: 0.5 } }}
-                  transition={transitionSettings}
+                  transition={transitionSettings as any}
                   className="absolute inset-0 w-full h-full overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.1)] border border-[#0A0A0A]/5 bg-[#0A0A0A]/5"
                 >
                   <motion.img 
                     initial={{ scale: 1.15 }}
                     animate={{ scale: 1 }}
-                    transition={{ duration: 1.5, ease: [0.25, 1, 0.5, 1] }}
+                    transition={{ duration: 1.5, ease: [0.25, 1, 0.5, 1] } as any}
                     src={slides[current].image} 
                     alt={slides[current].title}
                     className={`w-full h-full object-cover ${slides[current].position}`}
