@@ -7,7 +7,8 @@ import { auth, db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
 import { Loader2, Package, AlertTriangle, UploadCloud, X, Clock, CheckCircle2, ChevronRight, Info } from "lucide-react";
 
-// Helper function to convert images to Base64 strings for instant saving
+// --- HELPERS ---
+// Convert images to Base64 strings for instant saving
 const fileToBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -15,6 +16,13 @@ const fileToBase64 = (file: File): Promise<string> => {
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = error => reject(error);
   });
+};
+
+// Safe date parser to prevent TypeScript and toMillis crashes during build
+const getTime = (dateVal: any) => {
+  if (!dateVal) return 0;
+  if (typeof dateVal.toMillis === 'function') return dateVal.toMillis();
+  return new Date(dateVal).getTime();
 };
 
 export default function ReturnsPage() {
@@ -26,7 +34,7 @@ export default function ReturnsPage() {
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   
   const [returnReason, setReturnReason] = useState("");
-  const [customReason, setCustomReason] = useState(""); // NEW: For the "Other" text box
+  const [customReason, setCustomReason] = useState(""); // For the "Other" text box
   
   const [returnImages, setReturnImages] = useState<File[]>([]);
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
@@ -40,11 +48,16 @@ export default function ReturnsPage() {
       try {
         const ordersRef = collection(db, "users", user.uid, "orders");
         const ordersSnap = await getDocs(ordersRef);
+        
+        // --- CRITICAL BUILD FIX: Added 'as any' ---
         const fetchedOrders = ordersSnap.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
-        }));
-        fetchedOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        } as any));
+        
+        // --- CRITICAL BUILD FIX: Typed a and b, used getTime helper ---
+        fetchedOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
+        
         setOrders(fetchedOrders);
       } catch (error) {
         console.error("Error fetching orders:", error);
@@ -101,10 +114,10 @@ export default function ReturnsPage() {
       await updateDoc(orderRef, {
         status: "Return Requested",
         returnDetails: {
-          reason: finalReason, // Saves either the dropdown choice or the custom text
+          reason: finalReason, 
           requestedAt: new Date().toISOString(),
           imageCount: returnImages.length,
-          images: base64Images, // Saves the actual viewable images!
+          images: base64Images, 
           type: "Replacement Only"
         }
       });
@@ -164,7 +177,7 @@ export default function ReturnsPage() {
               <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex gap-4 items-center">
                   <div className="w-16 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0">
-                    <img src={order.image} alt={order.productTitle} className="w-full h-full object-cover" />
+                    <img src={order.image || "https://placehold.co/400x600/eeeeee/cccccc?text=No+Image"} alt={order.productTitle || "Product Image"} className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <h4 className="text-xs font-medium text-[#0A0A0A] uppercase tracking-wide mb-1">{order.productTitle}</h4>
@@ -204,12 +217,12 @@ export default function ReturnsPage() {
               <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex gap-4 items-center">
                   <div className="w-16 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0">
-                    <img src={order.image} alt={order.productTitle} className="w-full h-full object-cover" />
+                    <img src={order.image || "https://placehold.co/400x600/eeeeee/cccccc?text=No+Image"} alt={order.productTitle || "Product Image"} className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <h4 className="text-xs font-medium text-[#0A0A0A] uppercase tracking-wide mb-1">{order.productTitle}</h4>
                     <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">ID: {order.id}</p>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622]">Delivered: {new Date(order.expectedDelivery || order.createdAt).toLocaleDateString()}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622]">Delivered: {new Date(getTime(order.expectedDelivery) || getTime(order.createdAt)).toLocaleDateString()}</p>
                   </div>
                 </div>
                 <button 
@@ -269,7 +282,7 @@ export default function ReturnsPage() {
                     </select>
                   </div>
 
-                  {/* NEW: DYNAMIC TEXT AREA FOR 'OTHER' */}
+                  {/* DYNAMIC TEXT AREA FOR 'OTHER' */}
                   <AnimatePresence>
                     {returnReason === "Other" && (
                       <motion.div 
@@ -278,7 +291,7 @@ export default function ReturnsPage() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                       >
-                        <label className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3">Additional Details</label>
+                        <label className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3 mt-4">Additional Details</label>
                         <textarea
                           required
                           value={customReason}
@@ -292,7 +305,7 @@ export default function ReturnsPage() {
                   </AnimatePresence>
 
                   <div>
-                    <label className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3">Evidence Upload (Images)</label>
+                    <label className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3 mt-4">Evidence Upload (Images)</label>
                     <div className="border-2 border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] p-8 flex flex-col items-center justify-center text-center group hover:border-[#0A3622]/50 transition-colors relative cursor-pointer">
                       <input 
                         type="file" 
