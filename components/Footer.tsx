@@ -37,6 +37,10 @@ export default function Footer() {
     ],
     "Access": [
       "Collab Login", "Admin Login", "Developer Login", "Collab Registration" 
+    ],
+    // --- ADDED: Service Areas to trigger Google indexing for the 50 cities ---
+    "Service Areas": [
+      "Hyderabad", "Vijayawada", "Visakhapatnam", "Nellore", "Tirupati"
     ]
   };
 
@@ -101,7 +105,6 @@ export default function Footer() {
     }
   };
 
-  // Helper function to map names to actual URLs
   const getLinkUrl = (name: string) => {
     if (name === "Admin Login") return "/admin/login";
     if (name === "Developer Login") return "/developer/login"; 
@@ -133,6 +136,14 @@ export default function Footer() {
     if (name === "Bridal Archive") return "/collections/bridal-archive";
     if (name === "Autumn/Winter '26") return "/collections/autumn-winter-26";
     if (name === "Spring/Summer '26") return "/collections/spring-summer-26";
+    
+    // --- ADDED: Route handler for the new location links ---
+    if (name === "Hyderabad") return "/locations/hyderabad";
+    if (name === "Vijayawada") return "/locations/vijayawada";
+    if (name === "Visakhapatnam") return "/locations/visakhapatnam";
+    if (name === "Nellore") return "/locations/nellore";
+    if (name === "Tirupati") return "/locations/tirupati";
+
     return "#"; 
   };
 
@@ -168,7 +179,8 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-x-10 gap-y-16 xl:gap-x-16 2xl:gap-x-20 mb-12">
+        {/* --- MODIFIED GRID: Adjusted to xl:grid-cols-8 to fit the new Service Areas column --- */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-x-10 gap-y-16 xl:gap-x-10 mb-12">
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title} className="flex flex-col">
               <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-8 border-b border-[#0A0A0A]/10 pb-3 whitespace-nowrap">
