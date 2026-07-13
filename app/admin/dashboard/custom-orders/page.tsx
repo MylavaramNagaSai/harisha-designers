@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { db } from "@/lib/firebase";
 import { collection, query, orderBy, getDocs, doc, updateDoc } from "firebase/firestore";
-import { Loader2, PenTool, User, Calendar, Ruler, Image as ImageIcon, Video, ExternalLink } from "lucide-react";
+// --- BUILD FIX: Added 'Link as LinkIcon' to the imports ---
+import { Loader2, PenTool, User, Calendar, Ruler, Image as ImageIcon, Video, ExternalLink, Link as LinkIcon } from "lucide-react";
 
 interface BespokeRequest {
   id: string;
