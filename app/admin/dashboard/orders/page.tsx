@@ -9,6 +9,13 @@ import { Loader2, CheckCircle2, Clock, Archive, AlertTriangle, Image as ImageIco
 // Centralized WhatsApp engine
 import { sendWhatsAppNotification } from "@/lib/whatsapp";
 
+// --- SMART DATE HELPER (Fixes the toMillis & TypeScript Errors) ---
+const getTime = (dateVal: any) => {
+  if (!dateVal) return 0;
+  if (typeof dateVal.toMillis === 'function') return dateVal.toMillis();
+  return new Date(dateVal).getTime();
+};
+
 // --- NEW: INTERACTIVE ITEM DISPLAY COMPONENT ---
 // This handles the massive images and gallery view for each individual item in an order
 function OrderedItemDisplay({ item }: { item: any }) {
@@ -138,7 +145,6 @@ function OrderCard({
   const [showEvidence, setShowEvidence] = useState(false);
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   
-  // --- STATE FOR THE NEW PRODUCT VIEWER ---
   const [showProducts, setShowProducts] = useState(false);
 
   const handleUpdate = async () => {
@@ -172,7 +178,6 @@ function OrderCard({
               <h4 className="text-sm font-medium tracking-widest text-[#0A0A0A] uppercase">
                 {order.id}
               </h4>
-              {/* --- VIEW PRODUCTS BUTTON --- */}
               <button 
                 onClick={() => setShowProducts(true)}
                 className="flex items-center gap-2 px-3 py-1.5 bg-[#0A0A0A] border border-[#0A0A0A] text-white text-[8px] font-bold uppercase tracking-widest hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-sm"
@@ -181,7 +186,7 @@ function OrderCard({
               </button>
             </div>
             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
-              PLACED: {new Date(order.createdAt).toLocaleDateString('en-IN')} • {itemsString}
+              PLACED: {new Date(getTime(order.createdAt)).toLocaleDateString('en-IN')} • {itemsString}
             </p>
           </div>
 
@@ -531,9 +536,9 @@ export default function AdminOrdersDashboard() {
         id: docSnap.id,
         userId: docSnap.ref.parent.parent?.id, 
         ...docSnap.data()
-      }));
+      } as any));
 
-      fetchedOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      fetchedOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
       setOrders(fetchedOrders);
     } catch (error) {
       console.error("Error fetching orders:", error);
