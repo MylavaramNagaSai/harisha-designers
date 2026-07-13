@@ -65,7 +65,6 @@ export default function AdminDashboardOverview() {
         let w = 0, m = 0, k = 0, d = 0;
 
         productsSnap.forEach(doc => {
-          // --- BUILD FIX: Added 'as any' ---
           const data = { id: doc.id, ...doc.data() } as any;
           allProducts.push(data);
 
@@ -87,7 +86,6 @@ export default function AdminDashboardOverview() {
         let pendingCollabs = 0;
         
         collabsSnap.forEach(doc => {
-          // --- BUILD FIX: Added 'as any' ---
           const data = { id: doc.id, ...doc.data() } as any;
           allCollabs.push(data);
           if (data.status === "approved") activeCollabs++;
@@ -104,7 +102,6 @@ export default function AdminDashboardOverview() {
         const todayString = today.toDateString();
 
         ordersSnap.forEach((doc) => {
-          // --- BUILD FIX: Added 'as any' ---
           const data = { id: doc.id, ...doc.data() } as any;
           allOrders.push(data);
           const status = (data.status || "pending").toLowerCase();
@@ -280,7 +277,8 @@ export default function AdminDashboardOverview() {
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Priority Delivery <Eye size={8} className="opacity-0 group-hover:opacity-100" /></span>
             </div>
             <div className="flex flex-col pl-6">
-              <span className="text-3xl font-light text-[#0A0A0A] mb-2">{ordersSummary.fittedToday}</span>
+              {/* --- CRITICAL FIX: Changed from fittedToday to fitted --- */}
+              <span className="text-3xl font-light text-[#0A0A0A] mb-2">{ordersSummary.fitted}</span>
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Fitted Today</span>
             </div>
           </div>
