@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+// --- FIX: Removed Footer import since it's already in the global layout ---
 import { MapPin, ArrowRight } from "lucide-react";
 
 // --- YOUR 50 TARGET CITIES ---
@@ -26,7 +26,6 @@ export function generateStaticParams() {
 }
 
 // 2. Generate perfect, city-specific SEO Metadata for Google
-// --- CRITICAL BUILD FIX: Await the params Promise ---
 export async function generateMetadata({ params }: { params: Promise<{ city: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
   const formattedCity = resolvedParams.city.charAt(0).toUpperCase() + resolvedParams.city.slice(1).replace(/-/g, " ");
@@ -44,7 +43,6 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
 }
 
 // 3. The actual page UI that customers see
-// --- CRITICAL BUILD FIX: Make component async and await params ---
 export default async function LocationPage({ params }: { params: Promise<{ city: string }> }) {
   const resolvedParams = await params;
   const formattedCity = resolvedParams.city.charAt(0).toUpperCase() + resolvedParams.city.slice(1).replace(/-/g, " ");
@@ -86,7 +84,7 @@ export default async function LocationPage({ params }: { params: Promise<{ city:
         </div>
       </div>
 
-      <Footer />
+      {/* --- FIX: <Footer /> component removed from here --- */}
     </main>
   );
 }
