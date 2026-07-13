@@ -5,7 +5,6 @@ import Footer from "@/components/Footer";
 import { MapPin, ArrowRight } from "lucide-react";
 
 // --- YOUR 50 TARGET CITIES ---
-// Add or remove cities here. Keep the names lowercase and hyphenated for clean URLs.
 export const targetCities = [
   "hyderabad", "vijayawada", "visakhapatnam", "guntur", "nellore", 
   "kurnool", "kakinada", "rajahmundry", "tirupati", "kadapa", 
@@ -27,9 +26,10 @@ export function generateStaticParams() {
 }
 
 // 2. Generate perfect, city-specific SEO Metadata for Google
-export function generateMetadata({ params }: { params: { city: string } }): Metadata {
-  // Format "vijayawada" to "Vijayawada"
-  const formattedCity = params.city.charAt(0).toUpperCase() + params.city.slice(1).replace(/-/g, " ");
+// --- CRITICAL BUILD FIX: Await the params Promise ---
+export async function generateMetadata({ params }: { params: Promise<{ city: string }> }): Promise<Metadata> {
+  const resolvedParams = await params;
+  const formattedCity = resolvedParams.city.charAt(0).toUpperCase() + resolvedParams.city.slice(1).replace(/-/g, " ");
 
   return {
     title: `Premium Designer Boutiques in ${formattedCity} | Harisha Designers`,
@@ -38,14 +38,16 @@ export function generateMetadata({ params }: { params: { city: string } }): Meta
     openGraph: {
       title: `Luxury Ethnic Fashion in ${formattedCity}`,
       description: `Harisha Designers brings premium couture and bespoke tailoring to ${formattedCity}.`,
-      url: `https://www.harishadesigners.com/locations/${params.city}`,
+      url: `https://www.harishadesigners.com/locations/${resolvedParams.city}`,
     }
   };
 }
 
 // 3. The actual page UI that customers see
-export default function LocationPage({ params }: { params: { city: string } }) {
-  const formattedCity = params.city.charAt(0).toUpperCase() + params.city.slice(1).replace(/-/g, " ");
+// --- CRITICAL BUILD FIX: Make component async and await params ---
+export default async function LocationPage({ params }: { params: Promise<{ city: string }> }) {
+  const resolvedParams = await params;
+  const formattedCity = resolvedParams.city.charAt(0).toUpperCase() + resolvedParams.city.slice(1).replace(/-/g, " ");
 
   return (
     <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
