@@ -32,17 +32,18 @@ export default function CorporateGiftingPage() {
   const services = [
     {
       title: "Bespoke Monogramming",
-      desc: "Personalize pure silk ties, pocket squares, and leather accessories with hand-stitched or debossed initials, adding an intimate touch to corporate appreciation.",
+      // --- BUILD FIX: Changed 'desc' to 'description' to match the mapping ---
+      description: "Personalize pure silk ties, pocket squares, and leather accessories with hand-stitched or debossed initials, adding an intimate touch to corporate appreciation.",
       icon: <PenTool size={20} strokeWidth={1.5} className="text-[#0A0A0A]" />
     },
     {
       title: "Signature Packaging",
-      desc: "Every corporate gift is encased in our iconic Harisha Designers hard-shell boxes, finished with heavy satin ribbon and a personalized wax-sealed note.",
+      description: "Every corporate gift is encased in our iconic Harisha Designers hard-shell boxes, finished with heavy satin ribbon and a personalized wax-sealed note.",
       icon: <Gift size={20} strokeWidth={1.5} className="text-[#0A0A0A]" />
     },
     {
       title: "Dedicated Concierge",
-      desc: "A singular point of contact to manage your entire gifting pipeline—from initial curation and customization to global multi-address fulfillment.",
+      description: "A singular point of contact to manage your entire gifting pipeline—from initial curation and customization to global multi-address fulfillment.",
       icon: <Briefcase size={20} strokeWidth={1.5} className="text-[#0A0A0A]" />
     }
   ];
