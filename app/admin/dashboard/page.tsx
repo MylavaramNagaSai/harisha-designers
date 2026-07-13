@@ -65,7 +65,8 @@ export default function AdminDashboardOverview() {
         let w = 0, m = 0, k = 0, d = 0;
 
         productsSnap.forEach(doc => {
-          const data = { id: doc.id, ...doc.data() };
+          // --- BUILD FIX: Added 'as any' ---
+          const data = { id: doc.id, ...doc.data() } as any;
           allProducts.push(data);
 
           const category = (data.category || "").toLowerCase();
@@ -86,7 +87,8 @@ export default function AdminDashboardOverview() {
         let pendingCollabs = 0;
         
         collabsSnap.forEach(doc => {
-          const data = { id: doc.id, ...doc.data() };
+          // --- BUILD FIX: Added 'as any' ---
+          const data = { id: doc.id, ...doc.data() } as any;
           allCollabs.push(data);
           if (data.status === "approved") activeCollabs++;
           if (data.status === "pending" || data.status === "pending_review") pendingCollabs++;
@@ -102,7 +104,8 @@ export default function AdminDashboardOverview() {
         const todayString = today.toDateString();
 
         ordersSnap.forEach((doc) => {
-          const data = { id: doc.id, ...doc.data() };
+          // --- BUILD FIX: Added 'as any' ---
+          const data = { id: doc.id, ...doc.data() } as any;
           allOrders.push(data);
           const status = (data.status || "pending").toLowerCase();
           
@@ -319,18 +322,21 @@ export default function AdminDashboardOverview() {
             <div onClick={() => openDetail("Pending Dispatch", "Orders queued for waybill generation.", "orders", o => o.status === "pending" || o.status === "processing" || o.status === "Confirmed")} className="flex flex-col cursor-pointer group pr-4">
               <div className="flex items-center gap-2 mb-2">
                  <span className="text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.pendingDispatch}</span>
+                 <Clock size={12} className="text-[#0A0A0A]/20" />
               </div>
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Pending Dispatch <Eye size={8} className="opacity-0 group-hover:opacity-100" /></span>
             </div>
             <div onClick={() => openDetail("Dispatched Today", "Packages handed over to carrier today.", "orders", o => o.status === "dispatched" && new Date(o.dispatchedAt).toDateString() === new Date().toDateString())} className="flex flex-col pl-6 cursor-pointer group pr-4">
               <div className="flex items-center gap-2 mb-2">
                  <span className="text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.dispatched}</span>
+                 <CheckCircle2 size={12} className="text-[#0A0A0A]/20" />
               </div>
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Dispatched Today <Eye size={8} className="opacity-0 group-hover:opacity-100" /></span>
             </div>
             <div onClick={() => openDetail("In Transit", "Packages currently out for delivery.", "orders", o => o.status === "dispatched")} className="flex flex-col pl-6 cursor-pointer group">
               <div className="flex items-center gap-2 mb-2">
                  <span className="text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.inTransit}</span>
+                 <Package size={12} className="text-[#0A0A0A]/20" />
               </div>
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">In Transit <Eye size={8} className="opacity-0 group-hover:opacity-100" /></span>
             </div>
