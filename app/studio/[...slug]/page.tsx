@@ -6,8 +6,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 
 // --- GLOBAL COMPONENTS ---
-import Navbar from "@/components/navbar";
-import Footer from "@/components/footer";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 export default function DynamicStudioPage() {
   const params = useParams();
