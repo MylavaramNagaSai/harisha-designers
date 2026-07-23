@@ -1,114 +1,237 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 
-// 1. IMPORT FIREBASE 
-// Adjust this path to wherever your Firebase initialization file is located!
-import { db } from "@/lib/firebase"; 
-import { collection, getDocs, query, limit } from "firebase/firestore";
+// --- FIREBASE IMPORTS ---
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, where, limit, orderBy } from "firebase/firestore";
 
-// Define the TypeScript interface for your category/offering data
-interface Offering {
+interface Product {
   id: string;
   title: string;
-  image: string;
-  link: string;
+  brandName?: string;
+  brand?: string;
+  pricing?: {
+    offerPrice: number;
+    mrp?: number;
+  };
+  offerPrice?: number;
+  mrp?: number;
+  images?: string[];
+  variants?: { colorHex: string; colorName: string; images?: string[] }[];
 }
 
-export default function AtelierSection() {
-  // 2. SETUP STATE FOR FIREBASE DATA
-  const [offerings, setOfferings] = useState<Offering[]>([]);
+export default function MensBespoke() {
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Ref for the scrolling container
+  const carouselRef = useRef<HTMLDivElement>(null);
 
-  // 3. FETCH DATA FROM FIREBASE ON MOUNT
   useEffect(() => {
-    const fetchOfferings = async () => {
+    const fetchMensProducts = async () => {
       try {
-        // Change "mens_offerings" to whatever your collection is named in Firebase!
-        // We limit to 6 to perfectly fill the 6-column grid on desktop.
-        const offeringsRef = collection(db, "mens_offerings");
-        const q = query(offeringsRef, limit(6)); 
-        const querySnapshot = await getDocs(q);
+        const productsRef = collection(db, "products");
         
-        const fetchedOfferings = querySnapshot.docs.map(doc => ({
+        // Fetching real products from the "men" department.
+        // If you want to sort by latest, you can add: orderBy("createdAt", "desc")
+        // Note: Firebase requires an index when combining 'where' and 'orderBy'.
+        const q = query(
+          productsRef,
+          where("department", "==", "men"),
+          limit(12) 
+        );
+
+        const snapshot = await getDocs(q);
+        const fetchedProducts = snapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
-        })) as Offering[];
+        })) as Product[];
 
-        setOfferings(fetchedOfferings);
+        setProducts(fetchedProducts);
       } catch (error) {
-        console.error("Error fetching offerings from Firebase:", error);
+        console.error("Error fetching men's products:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchOfferings();
+    fetchMensProducts();
   }, []);
 
+  // --- SMOOTH SCROLL LOGIC ---
+  const scroll = (direction: "left" | "right") => {
+    if (carouselRef.current) {
+      // Scrolls exactly one card width + gap to keep it perfectly aligned
+      const scrollAmount = direction === "left" ? -340 : 340;
+      carouselRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
+  // --- PHYSICS VARIANTS ---
+  const cardSpring = {
+    initial: { opacity: 0, y: 30 },
+    whileInView: { 
+      opacity: 1, 
+      y: 0, 
+      transition: { type: "spring", mass: 0.8, stiffness: 80, damping: 20 } 
+    },
+    viewport: { once: true, margin: "-50px" }
+  };
+
   return (
-    <section className="bg-white py-20">
+    <section className="py-20 px-6 lg:px-12 max-w-[1600px] mx-auto w-full border-b border-[#0A0A0A]/5">
       
-      {/* BASIC HEADER */}
-      <div className="max-w-[1200px] mx-auto px-6 text-center mb-12">
-        <h2 className="text-2xl md:text-3xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase">
-          Men's Offerings
-        </h2>
-        <div className="w-12 h-[1px] bg-[#0A0A0A]/20 mx-auto mt-4" />
-      </div>
+      {/* --- SECTION HEADER --- */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div>
+          <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase text-[#0A0A0A] mb-2">
+            Men's Offerings
+          </h2>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+            Gents Exclusive
+          </p>
+        </div>
 
-      {/* SIMPLE, SMALL TILE GRID */}
-      <div className="max-w-[1200px] mx-auto px-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
+        {/* --- NAVIGATION ARROWS & VIEW ALL --- */}
+        <div className="flex items-center gap-6">
+          <Link 
+            href="/shop/men" 
+            className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A3622] transition-colors flex items-center gap-2 group"
+          >
+            View All 
+            <motion.span 
+              initial={{ x: 0 }} 
+              whileHover={{ x: 4 }} 
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            >→</motion.span>
+          </Link>
           
-          {/* 4. SKELETON LOADING STATE */}
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex flex-col items-center">
-                {/* Image placeholder */}
-                <div className="w-full aspect-[3/4] bg-gray-200 animate-pulse rounded-sm mb-4" />
-                {/* Title placeholder */}
-                <div className="h-3 bg-gray-200 animate-pulse w-2/3 rounded-sm" />
-              </div>
-            ))
-          ) : (
-            /* 5. RENDER REAL FIREBASE DATA */
-            offerings.map((item, index) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                {/* Fallback link just in case one is missing in the database */}
-                <Link href={item.link || "#"} className="flex flex-col items-center group">
-                  
-                  {/* SMALL CONSISTENT IMAGE CONTAINER */}
-                  <div className="w-full aspect-[3/4] bg-[#FAFAFA] overflow-hidden rounded-sm mb-4 relative">
-                    <img 
-                      // Fallback image to prevent broken UI
-                      src={item.image || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image"} 
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
-                  </div>
-
-                  {/* JUST THE TITLE */}
-                  <span className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] text-center">
-                    {item.title}
-                  </span>
-
-                </Link>
-              </motion.div>
-            ))
-          )}
-
+          <div className="hidden md:flex items-center gap-2">
+            <motion.button 
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => scroll("left")}
+              className="w-10 h-10 border border-[#0A0A0A]/10 rounded-full flex items-center justify-center text-[#0A0A0A]/40 hover:border-[#0A0A0A] hover:text-[#0A0A0A] transition-colors"
+            >
+              <ChevronLeft size={16} strokeWidth={2} />
+            </motion.button>
+            <motion.button 
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => scroll("right")}
+              className="w-10 h-10 border border-[#0A0A0A]/10 rounded-full flex items-center justify-center text-[#0A0A0A]/40 hover:border-[#0A0A0A] hover:text-[#0A0A0A] transition-colors"
+            >
+              <ChevronRight size={16} strokeWidth={2} />
+            </motion.button>
+          </div>
         </div>
       </div>
 
+      {/* --- DYNAMIC CAROUSEL --- */}
+      <div className="relative w-full">
+        <div 
+          ref={carouselRef}
+          className="flex overflow-x-auto gap-6 lg:gap-8 snap-x snap-mandatory hide-scrollbar pb-8 pt-4"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          {loading ? (
+            // LOADING SKELETONS - Locked to exact shop card dimensions
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="w-[280px] md:w-[300px] xl:w-[320px] flex-shrink-0 flex flex-col">
+                <div className="aspect-[3/4] bg-[#F5F5F5] animate-pulse mb-4 rounded-sm" />
+                <div className="h-3 bg-[#F5F5F5] animate-pulse w-2/3 mb-2 rounded-sm" />
+                <div className="h-3 bg-[#F5F5F5] animate-pulse w-1/3 rounded-sm" />
+              </div>
+            ))
+          ) : products.length === 0 ? (
+            <div className="w-full py-20 flex flex-col items-center justify-center border border-dashed border-[#0A0A0A]/10 rounded-sm text-center">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+                Men's collections are currently being updated.
+              </p>
+            </div>
+          ) : (
+            // REAL PRODUCTS RENDER
+            products.map((product) => {
+              const finalMrp = Number(product.pricing?.mrp || product.mrp || 0);
+              const finalOffer = Number(product.pricing?.offerPrice || product.offerPrice || finalMrp);
+              const brand = product.brandName || product.brand || "Harisha Designers";
+              const displayImage = product.variants?.[0]?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
+
+              return (
+                <motion.div 
+                  key={product.id}
+                  variants={cardSpring}
+                  initial="initial"
+                  whileInView="whileInView"
+                  viewport={cardSpring.viewport}
+                  // STRICT WIDTH APPLIED HERE: Locks the card size perfectly so it never stretches!
+                  className="w-[280px] md:w-[300px] xl:w-[320px] flex-shrink-0 snap-start group"
+                >
+                  <Link href={`/product/${product.id}`} className="flex flex-col h-full focus:outline-none">
+                    
+                    {/* IMAGE CONTAINER WITH PHYSICS HOVER */}
+                    <div className="relative aspect-[3/4] bg-[#EFEBE4] mb-4 overflow-hidden border border-[#0A0A0A]/5 rounded-sm">
+                      <img 
+                        src={displayImage} 
+                        alt={product.title} 
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[800ms] ease-[0.16,1,0.3,1] mix-blend-multiply"
+                      />
+                      
+                      {/* Dark overlay on hover */}
+                      <div className="absolute inset-0 bg-[#0A0A0A]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                      
+                      {/* Spring-animated Quick View Button */}
+                      <motion.div 
+                        initial={{ y: "100%", opacity: 0 }}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="absolute inset-x-0 bottom-0 p-4 opacity-0 group-hover:opacity-100 group-hover:y-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 ease-[0.16,1,0.3,1]"
+                      >
+                        <button className="w-full bg-white/95 backdrop-blur-sm text-[#0A0A0A] py-3 text-[10px] font-bold uppercase tracking-[0.2em] shadow-xl flex items-center justify-center gap-2 hover:bg-[#0A0A0A] hover:text-white transition-colors rounded-sm">
+                          <ShoppingBag size={14} /> Quick View
+                        </button>
+                      </motion.div>
+                    </div>
+                    
+                    {/* PRODUCT DETAILS (Aligned left exactly like the screenshot design) */}
+                    <div className="flex flex-col items-start gap-1.5 px-1">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 truncate w-full">
+                        {brand}
+                      </span>
+                      <h3 className="text-[13px] font-medium text-[#0A0A0A] truncate w-full">
+                        {product.title}
+                      </h3>
+                      
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span className="text-[13px] font-bold text-[#0A0A0A]">
+                          ₹{finalOffer > 0 ? finalOffer.toLocaleString('en-IN') : "Price on Request"}
+                        </span>
+                        {finalMrp > finalOffer && (
+                          <span className="text-[10px] text-[#0A0A0A]/40 line-through">
+                            ₹{finalMrp.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    
+                  </Link>
+                </motion.div>
+              );
+            })
+          )}
+        </div>
+      </div>
+      
+      {/* Quick style to hide scrollbars globally for this specific div */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+      `}} />
     </section>
   );
 }

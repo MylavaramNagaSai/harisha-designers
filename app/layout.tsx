@@ -3,7 +3,8 @@ import "./globals.css";
 import Footer from "@/components/Footer";
 
 // --- IMPORT THE GLOBAL CONTEXT ENGINES ---
-import { CartProvider } from "@/app/context/CartContext";
+// Cart points to the new root folder, Wishlist points to the original app folder
+import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/app/context/WishlistContext";
 
 // --- ADVANCED SEO METADATA ---
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
   description: "Discover premium Indian ethnic wear, bridal lehengas, bespoke tailoring, and luxury accessories at Harisha Designers in Andhra Pradesh.",
   keywords: ["Designer Sarees", "Bespoke Tailoring", "Ethnic Wear", "Bridal Lehengas", "Vijayawada Boutiques", "Harisha Designers"],
   
-  // --- UPDATED: Matches your exact filenames ---
   icons: {
     icon: '/icon.jpg', 
     shortcut: '/icon.jpg',
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     siteName: "Harisha Designers",
     images: [
       {
-        url: "/og-image.jpg", // Create your 1200x630 banner and name it this
+        url: "/og-image.jpg", 
         width: 1200,
         height: 630,
         alt: "Harisha Designers Storefront",
@@ -64,7 +64,7 @@ export default function RootLayout({
     "@type": "Organization",
     "name": "Harisha Designers",
     "url": "https://www.harishadesigners.com", 
-    "logo": "https://www.harishadesigners.com/icon.jpg", // Updated to use your new icon
+    "logo": "https://www.harishadesigners.com/icon.jpg", 
     "description": "Premium ethnic fashion and bespoke atelier.",
     "address": {
       "@type": "PostalAddress",
@@ -86,8 +86,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen">
+      {/* ADDED 'overflow-y-scroll' TO THE BODY TAG BELOW */}
+      <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen overflow-y-scroll">
         
+        {/* GLOBAL CONTEXT PROVIDERS */}
         <CartProvider>
           <WishlistProvider>
             

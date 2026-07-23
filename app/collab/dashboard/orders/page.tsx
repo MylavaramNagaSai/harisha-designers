@@ -3,107 +3,153 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db } from "@/lib/firebase";
-import { collectionGroup, getDocs, doc, updateDoc, query } from "firebase/firestore";
-import { Loader2, CheckCircle2, Clock, Archive, AlertTriangle, Image as ImageIcon, X, Check, Eye, Package, XCircle } from "lucide-react";
+import { collectionGroup, getDocs, getDoc, doc, setDoc, query } from "firebase/firestore";
+import { Loader2, CheckCircle2, Clock, AlertTriangle, Image as ImageIcon, X, Check, Eye, Package, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
-// --- SMART DATE HELPER ---
 const getTime = (dateVal: any) => {
   if (!dateVal) return 0;
   if (typeof dateVal.toMillis === 'function') return dateVal.toMillis();
   return new Date(dateVal).getTime();
 };
 
-// --- INTERACTIVE ITEM DISPLAY COMPONENT ---
-function OrderedItemDisplay({ item }: { item: any }) {
-  const getAllImages = () => {
-    let imgs: string[] = [];
-    if (item.image && typeof item.image === 'string') imgs.push(item.image);
-    if (item.productImage && typeof item.productImage === 'string') imgs.push(item.productImage);
-    if (item.images && Array.isArray(item.images)) imgs = [...imgs, ...item.images];
-    
-    if (item.variants && Array.isArray(item.variants)) {
-      item.variants.forEach((v: any) => {
-        if (v.images && Array.isArray(v.images)) {
-          imgs = [...imgs, ...v.images];
-        }
-      });
-    }
-    return Array.from(new Set(imgs)).filter(Boolean);
-  };
+// --- ADVANCED INTERACTIVE ITEM DISPLAY (WITH SLIDER) ---
+function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (imgUrl: string) => void }) {
+  const [allImages, setAllImages] = useState<string[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoadingImages, setIsLoadingImages] = useState(true);
 
-  const allImages = getAllImages();
-  const [mainImage, setMainImage] = useState<string | null>(allImages.length > 0 ? allImages[0] : null);
+  useEffect(() => {
+    const fetchFullProductGallery = async () => {
+      let imgs: string[] = [];
+      if (item.image) imgs.push(item.image);
+
+      if (item.productId && item.productId !== "CART_ORDER") {
+        try {
+          const productRef = doc(db, "products", item.productId);
+          const productSnap = await getDoc(productRef);
+          
+          if (productSnap.exists()) {
+            const productData = productSnap.data();
+            if (productData.images && Array.isArray(productData.images)) {
+              imgs = [...imgs, ...productData.images];
+            }
+            if (productData.variants && Array.isArray(productData.variants)) {
+              productData.variants.forEach((v: any) => {
+                if (v.images && Array.isArray(v.images)) {
+                  imgs = [...imgs, ...v.images];
+                }
+              });
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch extra product images", error);
+        }
+      }
+      setAllImages(Array.from(new Set(imgs)).filter(Boolean));
+      setIsLoadingImages(false);
+    };
+
+    fetchFullProductGallery();
+  }, [item]);
+
+  const mainImage = allImages.length > 0 ? allImages[currentIndex] : null;
 
   const title = item.title || item.productTitle || "Untitled Product";
   const brand = item.brandName || item.brand || "Harisha Designers";
   const size = item.size || "STD";
   const quantity = item.quantity || 1;
   const price = item.price || item.pricing?.offerPrice || 0;
-  const color = item.color || item.colorName || (item.variants && item.variants.length > 0 ? item.variants[0].colorName : "Standard");
+  const color = item.color || item.colorName || "Standard";
+
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev === 0 ? allImages.length - 1 : prev - 1));
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev === allImages.length - 1 ? 0 : prev + 1));
+  };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-8 p-8 border border-[#0A0A0A]/10 bg-white shadow-sm mb-8 last:mb-0">
-      <div className="w-full lg:w-1/2 flex flex-col gap-4">
-        <div className="w-full aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm">
-          {mainImage ? (
-            <img src={mainImage} alt={title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" />
+    <div className="flex flex-col md:flex-row gap-8 p-6 md:p-8 border-b border-[#0A0A0A]/10 bg-white last:border-b-0 rounded-sm">
+      <div className="w-full md:w-[200px] shrink-0 flex flex-col gap-3">
+        <div 
+          onClick={() => mainImage && onImageClick(mainImage)}
+          className="w-full aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm relative group cursor-zoom-in shadow-sm"
+        >
+          {isLoadingImages ? (
+            <Loader2 className="animate-spin text-[#0A0A0A]/20" size={24} />
+          ) : mainImage ? (
+            <>
+              <img src={mainImage} alt={title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-[#0A0A0A]/0 group-hover:bg-[#0A0A0A]/10 transition-colors flex items-center justify-center">
+                <Eye className="text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md" size={32} />
+              </div>
+              {allImages.length > 1 && (
+                <>
+                  <button onClick={handlePrev} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 hover:bg-white text-[#0A0A0A] flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-md z-10">
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button onClick={handleNext} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 hover:bg-white text-[#0A0A0A] flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-md z-10">
+                    <ChevronRight size={16} />
+                  </button>
+                </>
+              )}
+            </>
           ) : (
-            <div className="flex flex-col items-center gap-4 text-[#0A0A0A]/20">
-              <ImageIcon size={64} strokeWidth={1} />
-              <span className="text-xs font-bold uppercase tracking-[0.2em]">No Assets Found</span>
-            </div>
+            <ImageIcon size={32} className="text-[#0A0A0A]/20" strokeWidth={1} />
           )}
         </div>
-        
         {allImages.length > 1 && (
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             {allImages.map((img, idx) => (
-              <button 
-                key={idx} 
-                onClick={() => setMainImage(img)} 
-                className={`shrink-0 w-24 h-32 border-2 transition-all rounded-sm overflow-hidden ${
-                  mainImage === img ? 'border-[#0A0A0A]' : 'border-transparent opacity-50 hover:opacity-100'
+              <button
+                key={idx}
+                onClick={(e) => { e.stopPropagation(); setCurrentIndex(idx); }}
+                className={`shrink-0 w-12 aspect-[3/4] border transition-all rounded-sm overflow-hidden ${
+                  currentIndex === idx ? 'border-[#0A0A0A] shadow-sm scale-105' : 'border-[#0A0A0A]/10 opacity-60 hover:opacity-100'
                 }`}
               >
-                <img src={img} className="w-full h-full object-cover" alt={`${title} variant ${idx}`} />
+                <img src={img} className="w-full h-full object-cover" alt={`Thumbnail ${idx}`} />
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <div className="w-full lg:w-1/2 flex flex-col">
-        <div className="border-b border-[#0A0A0A]/10 pb-6 mb-6">
-          <h3 className="text-2xl sm:text-3xl font-medium tracking-[0.1em] text-[#0A0A0A] uppercase mb-2 leading-tight">
-            {title}
-          </h3>
-          <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 bg-[#0A0A0A]/5 px-3 py-1.5 rounded-sm inline-block">
+      <div className="flex-1 flex flex-col justify-start">
+        <div className="mb-6">
+          <span className="inline-block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2 border border-[#0A0A0A]/10 px-2 py-1 rounded-sm bg-[#FAFAFA]">
             {brand}
           </span>
+          <h3 className="text-lg font-medium tracking-[0.1em] text-[#0A0A0A] uppercase mb-6 leading-snug">
+            {title}
+          </h3>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-6 bg-[#FAFAFA] p-4 border border-[#0A0A0A]/5 rounded-sm">
+            <div>
+              <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Color Shade</span>
+              <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] uppercase">{color}</span>
+            </div>
+            <div>
+              <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Size</span>
+              <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] uppercase">{size}</span>
+            </div>
+            <div>
+              <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Quantity Required</span>
+              <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] uppercase">{quantity} Units</span>
+            </div>
+            <div>
+              <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Unit Price</span>
+              <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] uppercase">₹{Number(price).toLocaleString('en-IN')}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-y-8 gap-x-6">
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Variant / Color</span>
-            <span className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase">{color}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Selected Size</span>
-            <span className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase">{size}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Quantity Ordered</span>
-            <span className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase">{quantity} Units</span>
-          </div>
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Unit Price</span>
-            <span className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase">₹{Number(price).toLocaleString('en-IN')}</span>
-          </div>
-        </div>
-
-        <div className="mt-auto pt-8 border-t border-[#0A0A0A]/10 flex justify-between items-end">
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Item Subtotal</span>
-          <span className="text-3xl sm:text-4xl font-medium tracking-wider text-[#0A0A0A]">
+        <div className="mt-auto flex justify-between items-end pt-5 border-t border-[#0A0A0A]/10">
+          <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50">Item Subtotal</span>
+          <span className="text-xl font-light tracking-wider text-[#0A0A0A]">
             ₹{Number(price * quantity).toLocaleString('en-IN')}
           </span>
         </div>
@@ -112,8 +158,7 @@ function OrderedItemDisplay({ item }: { item: any }) {
   );
 }
 
-
-// --- INDIVIDUAL ORDER CARD COMPONENT ---
+// --- ORDER CARD COMPONENT ---
 function OrderCard({ 
   order, 
   onDispatch, 
@@ -123,9 +168,9 @@ function OrderCard({
   collabName
 }: { 
   order: any, 
-  onDispatch: (id: string, uid: string, awb: string, date: string) => void,
-  onProcessReturn: (id: string, uid: string, action: "APPROVE" | "REJECT") => void,
-  onMarkDelivered: (id: string, uid: string) => void,
+  onDispatch: (id: string, userId: string, awb: string, date: string) => void,
+  onProcessReturn: (id: string, userId: string, action: "APPROVE" | "REJECT") => void,
+  onMarkDelivered: (id: string, userId: string) => void,
   activeTab: string,
   collabName: string
 }) {
@@ -136,8 +181,14 @@ function OrderCard({
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const [showProducts, setShowProducts] = useState(false);
 
-  const myItems = order.items ? order.items.filter((i: any) => i.brandName === collabName) : [order];
-  const itemsString = `${myItems.length} ITEM(S) TO FULFILL`;
+  const targetBrand = collabName.trim().toUpperCase();
+
+  const myItems = order.items ? order.items.filter((i: any) => {
+    const itemBrand = (i.brandName || i.brand || "HARISHA DESIGNERS").trim().toUpperCase();
+    return itemBrand === targetBrand;
+  }) : [order];
+  
+  const itemsString = `${myItems.length} ITEM(S)`;
 
   const handleUpdate = async () => {
     if (!awbInput || !dateInput) {
@@ -149,63 +200,64 @@ function OrderCard({
     setIsUpdating(false);
   }
 
-  const isDelivered = order.status === "Delivered" || order.status === "delivered";
-  const isReturnRequested = order.status === "Return Requested" || order.status === "return_requested";
-  const isReturnApproved = order.status === "Return Approved" || order.status === "return_approved";
-  const isReturnRejected = order.status === "Return Rejected" || order.status === "return_rejected";
+  const statusLower = (order.status || "").toLowerCase();
+  const isDelivered = statusLower === "delivered";
+  const isReturnRequested = statusLower === "return requested" || statusLower === "return_requested";
+  const isReturnApproved = statusLower === "return approved" || statusLower === "return_approved";
+  const isReturnRejected = statusLower === "return rejected" || statusLower === "return_rejected";
 
   return (
     <>
-      <div className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col mb-6 transition-all hover:shadow-md">
+      <div className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col mb-4 transition-all hover:shadow-md rounded-sm">
         
         {/* Card Header */}
-        <div className="flex justify-between items-start p-6 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
+        <div className="flex justify-between items-center p-5 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
           <div>
-            <div className="flex items-center gap-4 mb-2">
-              <h4 className="text-base font-bold tracking-widest text-[#0A0A0A] uppercase">
+            <div className="flex items-center gap-4 mb-1.5">
+              <h4 className="text-sm font-bold tracking-[0.15em] text-[#0A0A0A] uppercase">
                 {order.id}
               </h4>
               <button 
                 onClick={() => setShowProducts(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#0A0A0A] border border-[#0A0A0A] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-sm"
+                className="flex items-center gap-1.5 px-3 py-1 bg-[#0A0A0A] border border-[#0A0A0A] text-white text-[8px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-sm"
               >
-                <Eye size={14} strokeWidth={2} /> View Products
+                <Eye size={10} strokeWidth={2} /> View Details
               </button>
             </div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
-              PLACED: {new Date(getTime(order.createdAt)).toLocaleDateString('en-IN')} • {itemsString}
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+              {new Date(getTime(order.createdAt)).toLocaleDateString('en-GB')} • {itemsString}
             </p>
           </div>
 
           <div className="shrink-0">
             {isReturnRejected && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-red-50/50 border border-red-100 text-red-600 rounded-sm">
-                <XCircle size={14} strokeWidth={2.5} />
-                <span className="text-xs font-bold uppercase tracking-[0.15em]">RETURN REJECTED</span>
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50/50 border border-red-100 text-red-600 rounded-sm">
+                <XCircle size={10} strokeWidth={2.5} />
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em]">Rejected</span>
               </div>
             )}
             {isDelivered && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm">
-                <CheckCircle2 size={14} strokeWidth={2.5} />
-                <span className="text-xs font-bold uppercase tracking-[0.15em]">DELIVERED</span>
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm">
+                <CheckCircle2 size={10} strokeWidth={2.5} />
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em]">Delivered</span>
               </div>
             )}
             {isReturnApproved && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm">
-                <CheckCircle2 size={14} strokeWidth={2.5} />
-                <span className="text-xs font-bold uppercase tracking-[0.15em]">RETURN APPROVED</span>
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm">
+                <CheckCircle2 size={10} strokeWidth={2.5} />
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em]">Approved</span>
               </div>
             )}
             {isReturnRequested && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-[#F2A900]/5 border border-[#F2A900]/20 text-[#F2A900] rounded-sm">
-                <AlertTriangle size={14} strokeWidth={2.5} />
-                <span className="text-xs font-bold uppercase tracking-[0.15em]">RETURN REQUESTED</span>
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-[#F2A900]/5 border border-[#F2A900]/20 text-[#F2A900] rounded-sm">
+                <AlertTriangle size={10} strokeWidth={2.5} />
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em]">Return Req.</span>
               </div>
             )}
             {(!isReturnRejected && !isDelivered && !isReturnApproved && !isReturnRequested) && (
-               <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 text-gray-600 rounded-sm">
-                 <Clock size={14} strokeWidth={2.5} />
-                 <span className="text-xs font-bold uppercase tracking-[0.15em]">{order.status || 'PENDING'}</span>
+               <div className="flex items-center gap-1.5 px-3 py-1 bg-gray-50 border border-gray-200 text-gray-600 rounded-sm">
+                 <Clock size={10} strokeWidth={2.5} />
+                 <span className="text-[8px] font-bold uppercase tracking-[0.2em]">{order.status || 'Pending'}</span>
                </div>
             )}
           </div>
@@ -213,124 +265,122 @@ function OrderCard({
 
         {/* Card Body Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3">
-          
-          <div className="p-6 md:p-8 border-b lg:border-b-0 lg:border-r border-[#0A0A0A]/5 flex flex-col justify-center">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Customer Details</span>
-            <span className="text-sm font-bold tracking-[0.1em] text-[#0A0A0A] uppercase mb-1">{order.deliveryAddress?.fullName || order.customerName}</span>
-            <span className="text-xs tracking-wider text-[#0A0A0A]/60">+91 {order.deliveryAddress?.mobileNumber || order.customerPhone}</span>
+          <div className="p-5 border-b lg:border-b-0 lg:border-r border-[#0A0A0A]/5 flex flex-col justify-center">
+            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Customer</span>
+            <span className="text-[10px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase mb-0.5">{order.deliveryAddress?.fullName || order.customerName || "No Name Provided"}</span>
+            <span className="text-[9px] font-medium tracking-[0.2em] text-[#0A0A0A]/60">+91 {order.deliveryAddress?.mobileNumber || order.customerPhone || "N/A"}</span>
           </div>
 
-          <div className="p-6 md:p-8 border-b lg:border-b-0 lg:border-r border-[#0A0A0A]/5 flex flex-col justify-center">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Delivery Address</span>
-            <span className="text-xs tracking-wide text-[#0A0A0A] uppercase leading-relaxed mb-1 truncate">
+          <div className="p-5 border-b lg:border-b-0 lg:border-r border-[#0A0A0A]/5 flex flex-col justify-center">
+            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Destination</span>
+            <span className="text-[9px] font-medium tracking-[0.2em] text-[#0A0A0A] uppercase leading-relaxed mb-0.5 truncate">
               {order.deliveryAddress?.houseNumber || order.shippingAddress?.addressLine1}, {order.deliveryAddress?.street}
             </span>
-            <span className="text-xs tracking-wide text-[#0A0A0A] uppercase">
+            <span className="text-[9px] font-medium tracking-[0.2em] text-[#0A0A0A] uppercase">
               {order.deliveryAddress?.district || order.shippingAddress?.city}, {order.deliveryAddress?.pincode || order.shippingAddress?.pincode}
             </span>
           </div>
 
-          <div className="p-6 md:p-8 bg-[#0F1C16]/[0.02] flex items-center justify-center">
-            
-            {activeTab === "CURRENT" && (
-              <div className="w-full flex flex-col gap-4">
-                <div className="w-full bg-white border border-[#0A0A0A]/10 p-5 flex gap-4 shadow-sm">
+          <div className="p-5 bg-[#0F1C16]/[0.02] flex items-center justify-center">
+            {activeTab === "CURRENT ORDERS" && (
+              <div className="w-full flex flex-col gap-3">
+                <div className="w-full bg-white border border-[#0A0A0A]/10 p-3 flex gap-4 shadow-sm rounded-sm">
                   <div className="w-1/2">
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Manual AWB / Tracking</label>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1">Manual AWB</label>
                     <input 
                       type="text" 
                       value={awbInput}
                       onChange={(e) => setAwbInput(e.target.value)}
-                      className="w-full border-b border-[#0A0A0A]/20 pb-2 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent uppercase"
+                      className="w-full border-b border-[#0A0A0A]/20 pb-1 text-[10px] font-bold tracking-[0.2em] text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent uppercase"
                     />
                   </div>
                   <div className="w-1/2">
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Expected Date</label>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1">Date</label>
                     <input 
                       type="date" 
                       value={dateInput}
                       onChange={(e) => setDateInput(e.target.value)}
-                      className="w-full border-b border-[#0A0A0A]/20 pb-2 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent uppercase"
+                      className="w-full border-b border-[#0A0A0A]/20 pb-1 text-[10px] font-bold tracking-[0.2em] text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent uppercase"
                     />
                   </div>
                 </div>
                 <button 
                   onClick={handleUpdate}
                   disabled={isUpdating}
-                  className="w-full bg-[#0A0A0A] text-white py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors disabled:opacity-50 rounded-sm"
+                  className="w-full bg-[#0A0A0A] text-white py-2.5 text-[9px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A3622] transition-colors disabled:opacity-50 rounded-sm shadow-sm"
                 >
-                  {isUpdating ? "Transmitting..." : "Dispatch Protocol"}
+                  {isUpdating ? "Syncing..." : "Dispatch Protocol"}
                 </button>
               </div>
             )}
 
-            {activeTab === "DISPATCHED" && !isDelivered && (
-              <div className="w-full flex flex-col gap-6">
-                <div className="w-full bg-white/50 border border-[#0A0A0A]/10 p-5 flex gap-4">
+            {activeTab === "DISPATCHED ORDERS" && !isDelivered && (
+              <div className="w-full flex flex-col gap-3">
+                <div className="w-full bg-white/50 border border-[#0A0A0A]/10 p-3 flex gap-4 rounded-sm">
                   <div className="w-1/2">
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 mb-2">Tracking AWB</label>
-                    <input type="text" disabled value={order.awb || order.trackingAWB} className="w-full border-b border-[#0A0A0A]/10 pb-2 text-sm text-[#0A0A0A]/60 bg-transparent uppercase" />
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Tracking AWB</label>
+                    <input type="text" disabled value={order.awb || order.trackingAWB} className="w-full border-b border-[#0A0A0A]/10 pb-1 text-[9px] font-medium tracking-[0.2em] text-[#0A0A0A]/60 bg-transparent uppercase" />
                   </div>
                   <div className="w-1/2">
-                    <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 mb-2">Expected Delivery</label>
-                    <input type="text" disabled value={order.expectedDelivery ? new Date(order.expectedDelivery).toLocaleDateString() : 'N/A'} className="w-full border-b border-[#0A0A0A]/10 pb-2 text-sm text-[#0A0A0A]/60 bg-transparent uppercase" />
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Expected</label>
+                    <input type="text" disabled value={order.expectedDelivery ? new Date(order.expectedDelivery).toLocaleDateString() : 'N/A'} className="w-full border-b border-[#0A0A0A]/10 pb-1 text-[9px] font-medium tracking-[0.2em] text-[#0A0A0A]/60 bg-transparent uppercase" />
                   </div>
                 </div>
                 <button 
                   onClick={() => onMarkDelivered(order.id, order.userId)}
-                  className="w-full bg-[#0A3622] text-white py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-md"
+                  className="w-full bg-[#0A3622] text-white py-2.5 text-[9px] font-bold uppercase tracking-[0.3em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-sm"
                 >
-                  <CheckCircle2 size={16} /> Mark as Delivered
+                  <CheckCircle2 size={12} /> Mark Delivered
                 </button>
               </div>
             )}
 
-            {activeTab === "DISPATCHED" && isDelivered && (
-              <div className="w-full h-full min-h-[60px] border border-[#0A0A0A]/5 bg-white/50 flex items-center justify-center py-4">
-                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A3622]">Package Delivered Successfully</span>
+            {activeTab === "DISPATCHED ORDERS" && isDelivered && (
+              <div className="w-full h-full min-h-[40px] border border-[#0A3622]/10 bg-[#0A3622]/5 flex items-center justify-center py-2.5 rounded-sm">
+                 <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A3622]">Package Delivered</span>
               </div>
             )}
 
-            {activeTab === "RETURNS" && isReturnRequested && (
-              <div className="w-full flex flex-col gap-4">
-                <div className="w-full bg-white border border-[#0A0A0A]/10 p-5 shadow-sm">
+            {activeTab === "RETURN REQUESTS" && isReturnRequested && (
+              <div className="w-full flex flex-col gap-3">
+                <div className="w-full bg-white border border-[#0A0A0A]/10 p-3 shadow-sm rounded-sm">
                   <div className="flex justify-between items-end">
                     <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#F2A900] mb-2">Replacement Reason</span>
-                      <span className="block text-sm font-bold text-[#0A0A0A] uppercase tracking-wide">
-                        {order.returnDetails?.reason || "Reason Not Specified"}
+                      <span className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#F2A900] mb-1">Reason</span>
+                      <span className="block text-[10px] font-bold text-[#0A0A0A] uppercase tracking-[0.2em]">
+                        {order.returnDetails?.reason || "Not Specified"}
                       </span>
                     </div>
                     <button 
                       onClick={() => setShowEvidence(true)}
-                      className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A3622] transition-colors pb-0.5"
+                      className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] hover:text-[#0A3622] transition-colors"
                     >
-                      <Eye size={16} /> Review
+                      <Eye size={12} /> Review
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4 mt-2">
+                <div className="grid grid-cols-2 gap-3 mt-1">
                   <button 
                     onClick={() => onProcessReturn(order.id, order.userId, "REJECT")}
-                    className="w-full bg-white border border-[#0A0A0A]/10 text-[#0A0A0A] py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors flex items-center justify-center gap-2 rounded-sm"
+                    className="w-full bg-white border border-[#0A0A0A]/10 text-[#0A0A0A] py-2.5 text-[9px] font-bold uppercase tracking-[0.3em] hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors flex items-center justify-center gap-2 rounded-sm"
                   >
-                    <X size={16} /> Reject
+                    <X size={12} /> Reject
                   </button>
                   <button 
                     onClick={() => onProcessReturn(order.id, order.userId, "APPROVE")}
-                    className="w-full bg-[#0A0A0A] text-white py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-md"
+                    className="w-full bg-[#0A0A0A] text-white py-2.5 text-[9px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-md"
                   >
-                    <Check size={16} /> Approve
+                    <Check size={12} /> Approve
                   </button>
                 </div>
               </div>
             )}
 
-            {activeTab === "APPROVED_RETURNS" && (
-              <div className="w-full h-full bg-white border border-[#0A0A0A]/10 py-6 px-4 flex flex-col items-center justify-center text-center shadow-sm">
-                <CheckCircle2 size={24} className="text-[#0A3622] mb-3" />
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2">Replacement Approved</span>
-                <span className="text-[10px] text-[#0A0A0A]/50 uppercase tracking-widest">Awaiting warehouse receipt of original item.</span>
+            {activeTab === "APPROVED RETURNS" && (
+              <div className="w-full h-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 flex flex-col items-center justify-center text-center shadow-sm rounded-sm">
+                <CheckCircle2 size={16} className="text-[#0A3622] mb-1.5" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">Approved</span>
+                <span className="text-[8px] text-[#0A0A0A]/50 uppercase tracking-[0.2em]">Awaiting original item.</span>
               </div>
             )}
 
@@ -338,30 +388,35 @@ function OrderCard({
         </div>
       </div>
 
+      {/* --- EXPANDED PRODUCT VIEWER MODAL --- */}
       <AnimatePresence>
         {showProducts && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 bg-[#0A0A0A]/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#0A0A0A]/80 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-[#FAFAFA] w-full max-w-5xl shadow-2xl flex flex-col max-h-full overflow-hidden border border-white/10 rounded-sm"
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-[#FAFAFA] w-full max-w-4xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden rounded-sm"
             >
-              <div className="bg-[#0A0A0A] text-white px-8 py-6 flex justify-between items-center shrink-0">
+              <div className="bg-[#0A0A0A] text-white px-6 py-5 flex justify-between items-center shrink-0">
                 <div>
-                  <h2 className="text-lg font-light tracking-[0.2em] uppercase flex items-center gap-3">
-                    <Package size={20} /> Required Fulfillment Items
+                  <h2 className="text-sm font-light tracking-[0.2em] uppercase flex items-center gap-2">
+                    <Package size={16} /> Required Fulfillment Items
                   </h2>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-white/50 mt-1 uppercase">Order ID: {order.id}</p>
+                  <p className="text-[9px] font-bold tracking-[0.2em] text-white/50 mt-1 uppercase">Order ID: {order.id}</p>
                 </div>
-                <button onClick={() => setShowProducts(false)} className="text-white/50 hover:text-white transition-colors bg-white/5 p-2 rounded-full">
-                  <X size={24} />
+                <button onClick={() => setShowProducts(false)} className="text-white/50 hover:text-white transition-colors bg-white/5 p-1.5 rounded-sm">
+                  <X size={18} />
                 </button>
               </div>
 
-              <div className="overflow-y-auto custom-scrollbar p-6 md:p-8 flex flex-col bg-[#FAFAFA]">
+              <div className="overflow-y-auto custom-scrollbar p-6 md:p-8 flex flex-col bg-[#FAFAFA] gap-4">
                 {myItems.map((item: any, idx: number) => (
-                  <OrderedItemDisplay key={idx} item={item} />
+                  <OrderedItemDisplay 
+                    key={idx} 
+                    item={item} 
+                    onImageClick={setExpandedImage} 
+                  />
                 ))}
               </div>
             </motion.div>
@@ -369,93 +424,94 @@ function OrderCard({
         )}
       </AnimatePresence>
 
+      {/* --- EVIDENCE VIEWER MODAL --- */}
       <AnimatePresence>
         {showEvidence && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/80 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#0A0A0A]/80 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-[#FDFDFB] w-full max-w-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden relative border border-white/10 rounded-sm"
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-[#FDFDFB] w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden rounded-sm border border-white/10"
             >
-              <div className="bg-[#0A0A0A] text-white p-6 flex justify-between items-center shrink-0">
+              <div className="bg-[#0A0A0A] text-white p-5 flex justify-between items-center shrink-0">
                 <div>
-                  <h2 className="text-base font-light tracking-[0.2em] uppercase flex items-center gap-3">
-                    <Eye size={18} /> Evidence Review
+                  <h2 className="text-sm font-light tracking-[0.2em] uppercase flex items-center gap-2">
+                    <Eye size={16} /> Evidence Review
                   </h2>
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-white/50 mt-1 uppercase">Order ID: {order.id}</p>
+                  <p className="text-[9px] font-bold tracking-[0.2em] text-white/50 mt-1 uppercase">Order ID: {order.id}</p>
                 </div>
                 <button onClick={() => setShowEvidence(false)} className="text-white/50 hover:text-white transition-colors">
-                  <X size={24} />
+                  <X size={20} />
                 </button>
               </div>
 
-              <div className="p-6 md:p-8 overflow-y-auto flex flex-col gap-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pb-8 border-b border-[#0A0A0A]/10">
+              <div className="p-6 overflow-y-auto flex flex-col gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-[#0A0A0A]/10">
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Stated Reason</span>
-                    <span className="text-base font-bold text-[#0A0A0A] uppercase tracking-wide">
+                    <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Stated Reason</span>
+                    <span className="text-xs font-bold text-[#0A0A0A] uppercase tracking-wide">
                       {order.returnDetails?.reason || "N/A"}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">Customer Message</span>
-                    <span className="text-sm text-[#0A0A0A]/80 uppercase tracking-wide leading-relaxed">
+                    <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Customer Message</span>
+                    <span className="text-[10px] font-medium text-[#0A0A0A]/80 uppercase tracking-wide leading-relaxed">
                       {order.returnDetails?.message || "No additional comments provided."}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-3 mb-6">
-                    <ImageIcon size={18} className="text-[#0A0A0A]" />
-                    <span className="block text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">
+                  <div className="flex items-center gap-2 mb-4">
+                    <ImageIcon size={14} className="text-[#0A0A0A]" />
+                    <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">
                       Photography ({order.returnDetails?.imageCount || 0})
                     </span>
                   </div>
                   
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-3 gap-4">
                     {order.returnDetails?.images && order.returnDetails.images.length > 0 ? (
                       order.returnDetails.images.map((imgStr: string, i: number) => (
                         <div 
                           key={i} 
                           onClick={() => setExpandedImage(imgStr)}
-                          className="aspect-square bg-[#FAFAFA] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-lg transition-all relative group rounded-sm"
+                          className="aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-sm transition-all relative group rounded-sm"
                         >
                           <img src={imgStr} alt={`Evidence ${i+1}`} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-[#0A0A0A]/0 group-hover:bg-[#0A0A0A]/20 transition-colors flex items-center justify-center">
-                             <Eye className="text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md" size={32} />
+                             <Eye className="text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md" size={24} />
                           </div>
                         </div>
                       ))
                     ) : (
-                      <div className="col-span-full py-12 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center text-[#0A0A0A]/30 bg-white">
-                        <ImageIcon size={32} className="mb-3" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">No Evidence Uploaded</span>
+                      <div className="col-span-full py-10 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center text-[#0A0A0A]/30 bg-white">
+                        <ImageIcon size={20} className="mb-2" />
+                        <span className="text-[8px] font-bold uppercase tracking-[0.2em]">No Photos Uploaded</span>
                       </div>
                     )}
                   </div>
                 </div>
               </div>
 
-              <div className="p-6 md:p-8 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0 grid grid-cols-2 gap-6">
+              <div className="p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0 grid grid-cols-2 gap-4">
                 <button
                   onClick={() => {
                     onProcessReturn(order.id, order.userId, "REJECT");
                     setShowEvidence(false);
                   }}
-                  className="w-full bg-white border border-[#0A0A0A]/20 text-[#0A0A0A] py-5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors flex items-center justify-center gap-3 shadow-sm rounded-sm"
+                  className="w-full bg-white border border-[#0A0A0A]/20 text-[#0A0A0A] py-3 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors flex items-center justify-center gap-2 shadow-sm rounded-sm"
                 >
-                  <X size={16} /> Reject Replacement
+                  <X size={14} /> Reject
                 </button>
                 <button
                   onClick={() => {
                     onProcessReturn(order.id, order.userId, "APPROVE");
                     setShowEvidence(false);
                   }}
-                  className="w-full bg-[#0A0A0A] text-white py-5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-3 shadow-xl rounded-sm"
+                  className="w-full bg-[#0A0A0A] text-white py-3 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-2 shadow-sm rounded-sm"
                 >
-                  <Check size={16} /> Approve Replacement
+                  <Check size={14} /> Approve
                 </button>
               </div>
             </motion.div>
@@ -463,32 +519,33 @@ function OrderCard({
         )}
       </AnimatePresence>
 
+      {/* --- FULL SCREEN LIGHTBOX --- */}
       <AnimatePresence>
         {expandedImage && (
           <div 
-            className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0A0A0A]/95 backdrop-blur-md cursor-zoom-out"
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0A0A0A]/95 backdrop-blur-sm cursor-zoom-out"
             onClick={() => setExpandedImage(null)}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full h-full max-w-6xl max-h-[90vh] flex flex-col items-center justify-center"
+              className="relative w-full h-full max-w-5xl max-h-[90vh] flex flex-col items-center justify-center"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-full flex justify-end mb-4">
                 <button 
                   onClick={() => setExpandedImage(null)} 
-                  className="text-white/50 hover:text-white transition-colors bg-[#0A0A0A]/50 p-3 rounded-full backdrop-blur-sm"
+                  className="text-white/50 hover:text-white transition-colors bg-[#0A0A0A]/50 p-2 rounded-full backdrop-blur-sm"
                 >
-                  <X size={24} />
+                  <X size={20} />
                 </button>
               </div>
               <div className="w-full h-full overflow-hidden flex items-center justify-center">
                 <img 
                   src={expandedImage} 
-                  alt="Expanded Image" 
-                  className="max-w-full max-h-full object-contain shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-sm" 
+                  alt="Expanded" 
+                  className="max-w-full max-h-full object-contain shadow-2xl rounded-sm" 
                 />
               </div>
             </motion.div>
@@ -499,10 +556,11 @@ function OrderCard({
   );
 }
 
+// --- MAIN PAGE COMPONENT ---
 export default function CollabOrdersDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"CURRENT" | "DISPATCHED" | "RETURNS" | "APPROVED_RETURNS">("CURRENT");
+  const [activeTab, setActiveTab] = useState<"CURRENT ORDERS" | "DISPATCHED ORDERS" | "RETURN REQUESTS" | "APPROVED RETURNS">("CURRENT ORDERS");
   const [collabName, setCollabName] = useState("");
 
   const fetchOrders = async () => {
@@ -517,18 +575,41 @@ export default function CollabOrdersDashboard() {
       const ordersQuery = query(collectionGroup(db, "orders"));
       const querySnapshot = await getDocs(ordersQuery);
       
-      // --- BULLETPROOF FIX: Explicitly typed 'allOrders' as an array of 'any' ---
-      const allOrders: any[] = querySnapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        userId: docSnap.ref.parent.parent?.id, 
-        ...docSnap.data()
-      }));
+      const uniqueOrdersMap = new Map();
+
+      querySnapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        // FORCE EXTRACT USER ID FROM THE ACTUAL DATABASE PATH
+        const pathUserId = docSnap.ref.parent.parent?.id;
+        const finalUserId = pathUserId || data.userId || "UNKNOWN_USER";
+        
+        if (!uniqueOrdersMap.has(docSnap.id)) {
+          uniqueOrdersMap.set(docSnap.id, {
+            id: docSnap.id,
+            ...data,
+            userId: finalUserId
+          });
+        } else {
+          const existing = uniqueOrdersMap.get(docSnap.id);
+          if (existing.userId === "UNKNOWN_USER" && finalUserId !== "UNKNOWN_USER") {
+             existing.userId = finalUserId;
+          }
+        }
+      });
+
+      const allOrders = Array.from(uniqueOrdersMap.values());
+      const targetBrand = storedBrand.trim().toUpperCase();
 
       const myOrders = allOrders.filter((order: any) => {
         if (order.items && Array.isArray(order.items)) {
-          return order.items.some((item: any) => item.brandName === storedBrand);
+          return order.items.some((item: any) => {
+            const iBrand = (item.brandName || item.brand || "HARISHA DESIGNERS").trim().toUpperCase();
+            return iBrand === targetBrand;
+          });
         }
-        return order.brandName === storedBrand || order.brand === storedBrand;
+        
+        const oBrand = (order.brandName || order.brand || "HARISHA DESIGNERS").trim().toUpperCase();
+        return oBrand === targetBrand;
       });
 
       myOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
@@ -544,129 +625,124 @@ export default function CollabOrdersDashboard() {
     fetchOrders();
   }, []);
 
-  const handleManualDispatch = async (orderId: string, userId: string, awb: string, dateStr: string) => {
+  // --- BULLETPROOF DUAL SYNC LOGIC ---
+  const updateOrderDualSync = async (orderId: string, userId: string, updates: any) => {
     try {
-      const orderRef = doc(db, "users", userId, "orders", orderId);
-      const isoDate = new Date(dateStr).toISOString();
-
-      await updateDoc(orderRef, {
-        awb: awb,
-        expectedDelivery: isoDate,
-        status: "Dispatched" 
-      });
-
-      await fetchOrders();
-      setActiveTab("DISPATCHED");
-      
+      if (userId && userId !== "UNKNOWN_USER") {
+        await setDoc(doc(db, "users", userId, "orders", orderId), updates, { merge: true });
+      }
+      await setDoc(doc(db, "orders", orderId), updates, { merge: true });
     } catch (error) {
-      console.error("Error updating order:", error);
-      alert("Failed to execute dispatch update.");
+      console.error("Dual-sync error:", error);
     }
+  };
+
+  const handleManualDispatch = async (orderId: string, userId: string, awb: string, dateStr: string) => {
+    const isoDate = new Date(dateStr).toISOString();
+    await updateOrderDualSync(orderId, userId, { awb, expectedDelivery: isoDate, status: "Dispatched" });
+    await fetchOrders();
+    setActiveTab("DISPATCHED ORDERS");
   };
 
   const handleMarkDelivered = async (orderId: string, userId: string) => {
-    try {
-      const orderRef = doc(db, "users", userId, "orders", orderId);
-      await updateDoc(orderRef, { status: "Delivered" });
-      fetchOrders();
-    } catch (error) {
-      console.error("Error marking as delivered:", error);
-      alert("Failed to update status.");
-    }
+    await updateOrderDualSync(orderId, userId, { status: "Delivered" });
+    fetchOrders();
   };
 
   const handleProcessReturn = async (orderId: string, userId: string, action: "APPROVE" | "REJECT") => {
-    try {
-      const orderRef = doc(db, "users", userId, "orders", orderId);
-      const newStatus = action === "APPROVE" ? "Return Approved" : "Return Rejected";
-
-      await updateDoc(orderRef, {
-        status: newStatus,
-        "returnDetails.processedAt": new Date().toISOString(),
-        "returnDetails.status": action
-      });
-
-      fetchOrders();
-    } catch (error) {
-      console.error("Error processing return:", error);
-      alert("Failed to process return protocol.");
-    }
+    const newStatus = action === "APPROVE" ? "Return Approved" : "Return Rejected";
+    await updateOrderDualSync(orderId, userId, {
+      status: newStatus,
+      "returnDetails.processedAt": new Date().toISOString(),
+      "returnDetails.status": action
+    });
+    fetchOrders();
   };
 
   const filteredOrders = orders.filter(order => {
+    const statusLower = (order.status || "").trim().toLowerCase();
     switch (activeTab) {
-      case "CURRENT":
-        return order.status === "Confirmed" || order.status === "Processing" || order.status === "Return Rejected" || order.status === "pending" || !order.status;
-      case "DISPATCHED":
-        return order.status === "Dispatched" || order.status === "dispatched" || order.status === "Delivered" || order.status === "delivered";
-      case "RETURNS":
-        return order.status === "Return Requested" || order.status === "return_requested";
-      case "APPROVED_RETURNS":
-        return order.status === "Return Approved" || order.status === "return_approved";
+      case "CURRENT ORDERS":
+        return statusLower === "confirmed" || statusLower === "processing" || statusLower === "return rejected" || statusLower === "return_rejected" || statusLower === "pending" || !order.status;
+      case "DISPATCHED ORDERS":
+        return statusLower === "dispatched" || statusLower === "delivered";
+      case "RETURN REQUESTS":
+        return statusLower === "return requested" || statusLower === "return_requested";
+      case "APPROVED RETURNS":
+        return statusLower === "return approved" || statusLower === "return_approved";
       default:
         return false;
     }
   });
 
-  const pendingCount = orders.filter(o => o.status === "Confirmed" || o.status === "Processing" || o.status === "Return Rejected" || o.status === "pending" || !o.status).length;
-  const dispatchedCount = orders.filter(o => o.status === "Dispatched" || o.status === "dispatched" || o.status === "Delivered" || o.status === "delivered").length;
+  const pendingCount = orders.filter(o => {
+    const s = (o.status || "").trim().toLowerCase();
+    return s === "confirmed" || s === "processing" || s === "return rejected" || s === "return_rejected" || s === "pending" || !o.status;
+  }).length;
+  
+  const dispatchedCount = orders.filter(o => {
+    const s = (o.status || "").trim().toLowerCase();
+    return s === "dispatched" || s === "delivered";
+  }).length;
 
   if (loading) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center text-[#0A0A0A]/40 pb-32">
-        <Loader2 size={32} className="animate-spin mb-4" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Syncing Vendor Logistics...</span>
+        <Loader2 size={24} className="animate-spin mb-4" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Syncing Logistics...</span>
       </div>
     );
   }
 
   return (
     <motion.div 
-      initial={{ opacity: 0, y: 15 }} 
+      initial={{ opacity: 0, y: 10 }} 
       animate={{ opacity: 1, y: 0 }} 
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} 
-      className="max-w-[1400px] w-full"
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} 
+      className="max-w-[1200px] w-full"
     >
-      <header className="mb-12 flex justify-between items-end">
+      {/* 1. PAGE HEADER */}
+      <header className="mb-10 flex flex-col md:flex-row md:justify-between md:items-end gap-6 border-b border-[#0A0A0A]/10 pb-6">
         <div>
-          <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+          <h2 className="text-2xl font-light tracking-[0.2em] uppercase mb-2 text-[#0A0A0A]">
             Order Operations
           </h2>
-          <p className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
-            Manage Live Orders & Logistics for {collabName}
+          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+            Logistics Dashboard: {collabName}
           </p>
         </div>
-        <div className="flex gap-12 text-right">
+        <div className="flex gap-8 text-right">
           <div className="flex flex-col items-end">
-            <span className="text-3xl font-medium text-[#0A0A0A] mb-1">{pendingCount}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pending Dispatch</span>
+            <span className="text-xl font-light text-[#0A0A0A] mb-0.5">{pendingCount}</span>
+            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Pending Dispatch</span>
           </div>
-          <div className="flex flex-col items-end border-l border-[#0A0A0A]/10 pl-12">
-            <span className="text-3xl font-medium text-[#0A0A0A] mb-1">{dispatchedCount}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Total Dispatched</span>
+          <div className="flex flex-col items-end border-l border-[#0A0A0A]/10 pl-8">
+            <span className="text-xl font-light text-[#0A0A0A] mb-0.5">{dispatchedCount}</span>
+            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Total Dispatched</span>
           </div>
         </div>
       </header>
 
-      <div className="flex gap-8 border-b border-[#0A0A0A]/10 mb-8 overflow-x-auto no-scrollbar">
+      {/* 2. NAVIGATION TABS */}
+      <div className="flex gap-8 border-b border-[#0A0A0A]/5 mb-8 overflow-x-auto no-scrollbar">
         {[
-          { id: "CURRENT", label: "CURRENT ORDERS" },
-          { id: "DISPATCHED", label: "DISPATCHED ORDERS" },
-          { id: "RETURNS", label: "RETURN REQUESTS" },
-          { id: "APPROVED_RETURNS", label: "APPROVED RETURNS" },
+          "CURRENT ORDERS",
+          "DISPATCHED ORDERS",
+          "RETURN REQUESTS",
+          "APPROVED RETURNS",
         ].map((tab) => (
           <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`pb-4 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors relative whitespace-nowrap ${
-              activeTab === tab.id ? "text-[#0A0A0A]" : "text-[#0A0A0A]/30 hover:text-[#0A0A0A]/60"
+            key={tab}
+            onClick={() => setActiveTab(tab as any)}
+            className={`pb-3 text-[9px] font-bold uppercase tracking-[0.3em] transition-colors relative whitespace-nowrap ${
+              activeTab === tab ? "text-[#0A0A0A]" : "text-[#0A0A0A]/30 hover:text-[#0A0A0A]/60"
             }`}
           >
-            {tab.label}
-            {activeTab === tab.id && (
+            {tab}
+            {activeTab === tab && (
               <motion.div 
                 layoutId="activeTabIndicator"
-                className="absolute bottom-0 left-0 w-full h-[1px] bg-[#0A0A0A]"
+                className="absolute bottom-0 left-0 w-full h-[1.5px] bg-[#0A0A0A]"
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
               />
             )}
@@ -674,22 +750,25 @@ export default function CollabOrdersDashboard() {
         ))}
       </div>
 
+      {/* 3. ORDER LIST RENDERING */}
       <div className="min-h-[400px]">
         <AnimatePresence mode="wait">
           {filteredOrders.length === 0 ? (
+            /* EMPTY STATE */
             <motion.div 
               key="empty"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="w-full py-32 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center bg-white/50 rounded-sm"
+              className="w-full py-20 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center bg-white/30 rounded-sm"
             >
-              <Package size={24} strokeWidth={1} className="text-[#0A0A0A]/30 mb-4" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
-                {activeTab === "RETURNS" || activeTab === "APPROVED_RETURNS" 
+              <Package size={20} strokeWidth={1} className="text-[#0A0A0A]/20 mb-3" />
+              <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">
+                {activeTab === "RETURN REQUESTS" || activeTab === "APPROVED RETURNS" 
                   ? "No Return Protocols Initiated." 
-                  : "No Orders in this Category."}
+                  : "No Orders Found."}
               </span>
             </motion.div>
           ) : (
+            /* ORDER CARDS */
             <motion.div 
               key="list"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

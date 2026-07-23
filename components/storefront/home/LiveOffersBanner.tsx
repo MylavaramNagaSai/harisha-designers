@@ -1,30 +1,70 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
+// --- FIREBASE IMPORTS ---
+import { db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+
 export default function LiveOffersBanner() {
-  // The message you want to infinitely scroll
-  const offerMessage = "COMPLIMENTARY SHIPPING ON BESPOKE ORDERS OVER ₹20,000 • USE CODE LUXE15 FOR 15% OFF BRIDAL EDIT • ";
-  
-  // Duplicate it so the scroll loop is seamless
-  const tickerText = offerMessage.repeat(4);
+  const [offerMessage, setOfferMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // FETCH THE LIVE BANNER TEXT FROM FIREBASE
+  useEffect(() => {
+    const fetchBannerText = async () => {
+      try {
+        const docRef = doc(db, "settings", "banner");
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists() && docSnap.data().message) {
+          setOfferMessage(docSnap.data().message);
+        }
+      } catch (error) {
+        console.error("Error fetching live banner message:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchBannerText();
+  }, []);
+
+  // Hide the banner completely if it's done loading and there are no announcements
+  if (!isLoading && !offerMessage) {
+    return null;
+  }
+
+  // Duplicate the message heavily so it fills ultra-wide monitors for the seamless loop
+  const tickerText = offerMessage.repeat(10);
 
   return (
     <div className="bg-[#0A0A0A] text-white py-4 overflow-hidden border-y border-white/10 flex items-center relative cursor-default">
       
-      {/* Subtle fade edges so text doesn't just abruptly cut off */}
-      <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-[#0A0A0A] to-transparent z-10" />
-      <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-[#0A0A0A] to-transparent z-10" />
+      {/* Subtle fade edges so text doesn't abruptly cut off */}
+      <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-[#0A0A0A] to-transparent z-10 pointer-events-none" />
+      <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-[#0A0A0A] to-transparent z-10 pointer-events-none" />
 
-      {/* Infinite scrolling motion div */}
+      {/* 
+        INFINITE SCROLL PHYSICS: 
+        Two identical spans inside a 'w-max' container translating to -50% 
+        creates a mathematically perfect, seamless loop! 
+      */}
       <motion.div 
-        className="whitespace-nowrap flex items-center gap-2 text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-[#FAFAFA]/90"
-        animate={{ x: [0, -1035] }} // Adjust the negative X value based on text length to make it loop perfectly
-        transition={{ repeat: Infinity, duration: 30, ease: "linear" }}
+        className="flex whitespace-nowrap w-max text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-[#FAFAFA]/90"
+        animate={{ x: ["0%", "-50%"] }} 
+        transition={{ repeat: Infinity, duration: 40, ease: "linear" }}
       >
-        <Sparkles size={12} className="text-[#FAFAFA]/50 inline mx-4" />
-        {tickerText}
+        <span className="flex items-center">
+          <Sparkles size={12} className="text-[#FAFAFA]/50 mx-4" />
+          {tickerText}
+        </span>
+        <span className="flex items-center">
+          <Sparkles size={12} className="text-[#FAFAFA]/50 mx-4" />
+          {tickerText}
+        </span>
       </motion.div>
     </div>
   );

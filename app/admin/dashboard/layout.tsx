@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Loader2, ShoppingBag, Users, Package, Scissors, Archive, Store, PenTool } from "lucide-react";
+import { 
+  LayoutDashboard, LogOut, Loader2, ShoppingBag, 
+  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar 
+} from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
@@ -57,14 +60,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
+  // --- MENU ITEMS ARRAY ---
   const menuItems = [
     { name: "Overview", path: "/admin/dashboard", icon: <LayoutDashboard size={16} strokeWidth={1.5} /> },
+    { name: "Users", path: "/admin/dashboard/users", icon: <User size={16} strokeWidth={1.5} /> },
     { name: "Orders", path: "/admin/dashboard/orders", icon: <Package size={16} strokeWidth={1.5} /> },
+    { name: "Collabs", path: "/admin/dashboard/collabs", icon: <Users size={16} strokeWidth={1.5} /> },
     { name: "Products", path: "/admin/dashboard/products", icon: <ShoppingBag size={16} strokeWidth={1.5} /> },
     { name: "Warehouse", path: "/admin/dashboard/warehouse", icon: <Archive size={16} strokeWidth={1.5} /> },
     { name: "Custom Design", path: "/admin/dashboard/custom", icon: <Scissors size={16} strokeWidth={1.5} /> },
     { name: "Custom Orders", path: "/admin/dashboard/custom-orders", icon: <PenTool size={16} strokeWidth={1.5} /> },
-    { name: "Collabs", path: "/admin/dashboard/collabs", icon: <Users size={16} strokeWidth={1.5} /> },
+    { name: "Consultations", path: "/admin/dashboard/consultations", icon: <Calendar size={16} strokeWidth={1.5} /> },
+    { name: "Live Updates - 1", path: "/admin/dashboard/marquee", icon: <Megaphone size={16} strokeWidth={1.5} /> }, 
+    { name: "Live Updates - 2", path: "/admin/dashboard/live-updates-2", icon: <Megaphone size={16} strokeWidth={1.5} /> }, 
   ];
 
   return (

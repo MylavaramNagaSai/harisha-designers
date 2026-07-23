@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   UserCheck, Clock, ShieldAlert, ArrowUpRight, Loader2, 
-  X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, Trash2, Check, Shield
+  X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, Trash2, Check, Shield, Eye, EyeOff
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
@@ -33,8 +33,10 @@ export default function CollabDashboard() {
   const [isApproving, setIsApproving] = useState(false);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-  // --- NEW: State for editing an ACTIVE partner's roles ---
+  // --- NEW: State for editing an ACTIVE partner's roles & password ---
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [editPassword, setEditPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isUpdatingRoles, setIsUpdatingRoles] = useState(false);
 
   const fetchApplications = async () => {
@@ -61,10 +63,12 @@ export default function CollabDashboard() {
     fetchApplications();
   }, []);
 
-  // Open the Review Modal & Seed existing permissions
+  // Open the Review Modal & Seed existing permissions + password
   const handleOpenReview = (collab: any) => {
     setSelectedCollab(collab);
     setEditPermissions(collab.permissions || []);
+    setEditPassword(collab.password || ""); // Seed the existing password
+    setShowPassword(false);
   };
 
   // Open the provisioning modal
@@ -89,26 +93,31 @@ export default function CollabDashboard() {
     );
   };
 
-  // Handle saving modified roles for active partners
+  // Handle saving modified roles and password for active partners
   const handleUpdateRoles = async () => {
     if (!selectedCollab) return;
     if (editPermissions.length === 0) {
       alert("Please assign at least one permission module.");
       return;
     }
+    if (!editPassword || editPassword.length < 6) {
+      alert("Please provide a valid assigned password (minimum 6 characters).");
+      return;
+    }
     
     setIsUpdatingRoles(true);
     try {
       await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
-        permissions: editPermissions
+        permissions: editPermissions,
+        password: editPassword // Update the password in Firestore
       });
       
       // Instantly update the local modal state so the UI feels fast
-      setSelectedCollab({ ...selectedCollab, permissions: editPermissions });
+      setSelectedCollab({ ...selectedCollab, permissions: editPermissions, password: editPassword });
       fetchApplications(); // Refresh the list in the background
     } catch (error) {
-      console.error("Error updating roles:", error);
-      alert("Failed to update access roles.");
+      console.error("Error updating roles & password:", error);
+      alert("Failed to update access settings.");
     } finally {
       setIsUpdatingRoles(false);
     }
@@ -355,6 +364,38 @@ export default function CollabDashboard() {
                   </div>
                 </div>
 
+                {/* --- NEW: PORTAL ACCESS & SECURITY --- */}
+                <div>
+                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Portal Access & Security</h4>
+                  <div className="flex items-center border border-[#0A0A0A]/10 p-4 rounded-sm bg-white focus-within:border-[#0A3622] transition-colors">
+                    <div className="w-8 h-8 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] mr-4 shrink-0">
+                      <KeyRound size={14} />
+                    </div>
+                    <div className="flex flex-col flex-1">
+                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Assigned Password</span>
+                      <div className="flex items-center justify-between">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={editPassword}
+                          onChange={(e) => setEditPassword(e.target.value)}
+                          placeholder="Assign a secure password..."
+                          className="text-xs font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none w-full placeholder:text-[#0A0A0A]/20 placeholder:font-normal placeholder:tracking-normal"
+                        />
+                        <button 
+                          type="button" 
+                          onClick={() => setShowPassword(!showPassword)} 
+                          className="text-[#0A0A0A]/40 hover:text-[#0A3622] transition-colors"
+                        >
+                          {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[8px] text-[#0A0A0A]/40 uppercase tracking-widest mt-2">
+                    Updating this sets the collaborator's login credentials for the atelier portal.
+                  </p>
+                </div>
+
                 <div>
                   <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Professional & Legal</h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -384,7 +425,7 @@ export default function CollabDashboard() {
                   </div>
                 </div>
 
-                {/* --- NEW SECTION: ASSIGNED ROLES AND MODIFICATIONS --- */}
+                {/* --- ASSIGNED ROLES AND MODIFICATIONS --- */}
                 {selectedCollab.status === "approved" && (
                   <div>
                     <div className="flex justify-between items-end mb-4 border-b border-[#0A0A0A]/10 pb-2">
@@ -393,7 +434,7 @@ export default function CollabDashboard() {
                       </h4>
                       <button 
                         onClick={handleUpdateRoles}
-                        disabled={isUpdatingRoles || editPermissions.length === 0}
+                        disabled={isUpdatingRoles || editPermissions.length === 0 || !editPassword || editPassword.length < 6}
                         className="text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-white px-6 py-3 hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 flex items-center gap-2 shadow-md rounded-sm"
                       >
                         {isUpdatingRoles ? <Loader2 size={12} className="animate-spin" /> : "Save Changes"}

@@ -1,23 +1,23 @@
-// app/api/send-whatsapp/route.ts
 import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
   try {
     const { phone, customerName, orderId } = await req.json();
 
-    // 1. Clean the phone number (Meta requires just the country code + number, e.g., 919876543210)
+    // 1. Clean the phone number (Strips formatting, leaves country code + number)
     const cleanPhone = phone.replace(/\D/g, '');
 
-    // 2. Load Meta Credentials from .env.local
+    // 2. Load Meta Credentials securely from environment variables
     const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
-    const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+    const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
-    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_ID) {
+    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID) {
       console.warn("WhatsApp API bypassed: Credentials missing in .env.local");
       return NextResponse.json({ success: true, warning: "Credentials missing, WhatsApp simulated." });
     }
 
-    const apiUrl = `https://graph.facebook.com/v17.0/${WHATSAPP_PHONE_ID}/messages`;
+    // Upgraded to Graph API v20.0
+    const apiUrl = `https://graph.facebook.com/v20.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
     // 3. The "Amazon-Tier" Template Payload
     const response = await fetch(apiUrl, {
@@ -31,9 +31,9 @@ export async function POST(req: Request) {
         to: cleanPhone,
         type: "template",
         template: {
-          name: "harisha_order_initiation", // The exact name of your template in Meta Dashboard
+          name: "harisha_order_initiation", // Ensure this template exists and is ACTIVE in Meta Dashboard
           language: {
-            code: "en_US" // Or en_GB, depending on your setup
+            code: "en_US"
           },
           components: [
             {
@@ -54,6 +54,7 @@ export async function POST(req: Request) {
       throw new Error(data.error?.message || 'Failed to send WhatsApp message');
     }
 
+    console.log(`WhatsApp sent successfully to ${cleanPhone}. Message ID: ${data.messages[0].id}`);
     return NextResponse.json({ success: true, messageId: data.messages[0].id });
 
   } catch (error) {

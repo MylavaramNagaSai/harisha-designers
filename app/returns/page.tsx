@@ -10,7 +10,7 @@ export default function PublicReturnsPage() {
     {
       title: "Ready-To-Wear Returns",
       icon: <RefreshCcw size={20} strokeWidth={1.5} className="text-[#0A0A0A]" />,
-      desc: "Ready-to-wear garments and accessories may be returned within 14 days of the delivery date. Items must be returned in flawless, unworn condition with all Harisha Designers tags and hygiene seals perfectly intact. Footwear must be returned in the original, undamaged dust bags and box."
+      desc: "Ready-to-wear garments and accessories may be returned within 14 days of the delivery date. Items must be returned in flawless, unworn condition with all Harisha Designers tags and hygiene seals perfectly intact. Footwear must be returned in the original, undamaged packaging bags and box."
     },
     {
       title: "Bespoke & Couture",

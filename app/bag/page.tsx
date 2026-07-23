@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, X, Minus, Plus, ShoppingBag, ShieldCheck } from "lucide-react";
+import { ChevronLeft, X, Minus, Plus, ShoppingBag, ShieldCheck, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import { useCart } from "@/app/context/CartContext"; // Adjusted import path to match your root context folder
+import { useCart } from "@/context/CartContext"; // Corrected to the new root context folder
 
 export default function ShoppingBagPage() {
-  // Pull live data directly from our global Context
-  const { cart, removeFromCart, updateQuantity, cartCount, cartTotal } = useCart();
+  // Pull live data directly from our global Firebase Context
+  const { cartItems: cart, removeFromCart, updateQuantity, cartCount, cartTotal, isLoading } = useCart();
 
   return (
     <main className="min-h-screen bg-[#FDFDFB] pb-24">
@@ -22,15 +22,23 @@ export default function ShoppingBagPage() {
               Shopping Bag
             </h1>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-2">
-              {cartCount} {cartCount === 1 ? 'Item' : 'Items'} secured in your bag
+              {isLoading ? "Syncing..." : `${cartCount} ${cartCount === 1 ? 'Item' : 'Items'} secured in your bag`}
             </p>
           </div>
-          <Link href="/accessories" className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A3622] transition-colors border-b border-[#0A0A0A] pb-0.5 flex items-center gap-2">
+          <Link href="/shop" className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:text-[#0A3622] transition-colors border-b border-[#0A0A0A] pb-0.5 flex items-center gap-2">
             <ChevronLeft size={12} /> Continue Shopping
           </Link>
         </div>
 
-        {cart.length === 0 ? (
+        {/* LOADING STATE - Prevents flashing empty bag while Firebase fetches */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-32 text-center bg-white border border-[#0A0A0A]/10 shadow-sm">
+            <Loader2 size={32} className="animate-spin text-[#0A0A0A]/20 mb-6" />
+            <h2 className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase">
+              Syncing your bag...
+            </h2>
+          </div>
+        ) : cart.length === 0 ? (
           /* EMPTY STATE */
           <div className="flex flex-col items-center justify-center py-32 text-center bg-white border border-[#0A0A0A]/10 shadow-sm">
             <ShoppingBag size={32} strokeWidth={1} className="text-[#0A0A0A]/20 mb-6" />
@@ -48,12 +56,12 @@ export default function ShoppingBagPage() {
             
             {/* Left: Item List */}
             <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-8">
-              {cart.map((item) => (
-                <div key={`${item.id}-${item.size}-${item.shade}`} className="flex gap-6 pb-8 border-b border-[#0A0A0A]/10 relative group">
+              {cart.map((item, index) => (
+                  <div key={`${item.id}-${item.size}-${item.shade}-${index}`} className="flex gap-6 pb-8 border-b border-[#0A0A0A]/10 relative group">
                   
                   {/* Image */}
                   <div className="w-32 md:w-40 aspect-[3/4] bg-[#FAFAFA] rounded-sm border border-[#0A0A0A]/5 overflow-hidden flex-shrink-0">
-                    <img src={item.image} alt={item.title} className="w-full h-full object-cover mix-blend-multiply" />
+                    <img src={item.image} alt={item.name} className="w-full h-full object-cover mix-blend-multiply" />
                   </div>
 
                   {/* Details */}
@@ -62,14 +70,14 @@ export default function ShoppingBagPage() {
                       <div className="flex justify-between items-start gap-4">
                         <div>
                           <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-1.5">
-                            {item.brandName || "Harisha Designers"}
+                            Harisha Designers
                           </p>
-                          <Link href={`/product/${item.id}`} className="text-sm md:text-base font-medium text-[#0A0A0A] uppercase tracking-wide hover:underline">
-                            {item.title}
+                          <Link href={`/product/${item.productId}`} className="text-sm md:text-base font-medium text-[#0A0A0A] uppercase tracking-wide hover:underline">
+                            {item.name}
                           </Link>
                         </div>
                         <button 
-                          onClick={() => removeFromCart(item.id, item.size, item.shade)}
+                          onClick={() => removeFromCart(item.id)}
                           className="text-[#0A0A0A]/30 hover:text-red-500 transition-colors"
                           title="Remove item"
                         >
@@ -87,7 +95,7 @@ export default function ShoppingBagPage() {
                       {/* Quantity Selector */}
                       <div className="flex items-center border border-[#0A0A0A]/20 rounded-sm overflow-hidden h-9">
                         <button 
-                          onClick={() => updateQuantity(item.id, item.size, item.shade, item.quantity - 1)}
+                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
                           className="w-9 h-full flex items-center justify-center text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 transition-colors"
                         >
                           <Minus size={12} />
@@ -96,7 +104,7 @@ export default function ShoppingBagPage() {
                           {item.quantity}
                         </span>
                         <button 
-                          onClick={() => updateQuantity(item.id, item.size, item.shade, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
                           className="w-9 h-full flex items-center justify-center text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 transition-colors"
                         >
                           <Plus size={12} />

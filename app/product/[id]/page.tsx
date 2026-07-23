@@ -3,17 +3,15 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation"; 
 import Link from "next/link";
-import { ShoppingBag, Heart, ChevronRight, Ruler, Truck, ShieldCheck, Zap, CheckCircle2 } from "lucide-react";
+import { ShoppingBag, Heart, ChevronRight, Ruler, Truck, ShieldCheck, Zap, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
-
-// FIREBASE
+import ProductReviews from "@/components/ProductReviews"; 
+import { motion, AnimatePresence } from "framer-motion";
 import { db, auth } from "@/lib/firebase"; 
-import { doc, getDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
+import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/app/context/WishlistContext"; 
 
-// --- IMPORT GLOBAL CART CONTEXT ---
-import { useCart } from "@/app/context/CartContext";
-
-// --- UPDATED INTERFACES FOR VARIANTS ---
 interface Variant {
   colorName: string;
   colorHex: string;
@@ -24,7 +22,7 @@ interface Product {
   id: string;
   title: string;
   brand?: string;
-  brandName?: string; // <-- ADDED: Crucial for B2B Routing
+  brandName?: string;
   department: string;
   category: string;
   description?: string;
@@ -34,6 +32,11 @@ interface Product {
     offerPrice: number;
     mrp?: number;
     discountPercent?: number;
+  };
+  flashSale?: {
+    active: boolean;
+    price: number;
+    endTime: string;
   };
   sizes?: Record<string, number>; 
   specifications?: { field: string; value: string }[];
@@ -45,102 +48,182 @@ export default function ProductDetailPage() {
   const router = useRouter(); 
   const productId = params.id as string;
 
-  // --- CONNECT TO GLOBAL CART ---
   const { addToCart } = useCart();
+  const { wishlistItems, addToWishlist, removeFromWishlist } = useWishlist();
+  
   const [isAdded, setIsAdded] = useState(false);
-
+  const [isWishlistAdded, setIsWishlistAdded] = useState(false); 
+  
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   // Interactive States
   const [activeVariant, setActiveVariant] = useState<Variant | null>(null);
   const [activeImage, setActiveImage] = useState<string>("");
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [sizeError, setSizeError] = useState<boolean>(false);
+  const [isAdding, setIsAdding] = useState(false);
 
+  // Flash Sale State
+  const [timeLeft, setTimeLeft] = useState({ d: 0, h: 0, m: 0, s: 0 });
+  const [isFlashActive, setIsFlashActive] = useState(false);
+
+  const isWishlisted = product ? (wishlistItems || []).some((item: any) => item.id === product.id) : false;
+
+  // --- LIVE REAL-TIME FIREBASE SYNC ---
   useEffect(() => {
-    const fetchProduct = async () => {
-      if (!productId) return;
-      try {
-        const docRef = doc(db, "products", productId);
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-          const data = { id: docSnap.id, ...docSnap.data() } as Product;
-          setProduct(data);
-          
-          // --- LOAD VARIANTS ---
+    if (!productId) return;
+    
+    const docRef = doc(db, "products", productId);
+    
+    const unsubscribe = onSnapshot(docRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = { id: docSnap.id, ...docSnap.data() } as Product;
+        setProduct(data);
+        
+        if (!isInitialized) {
           if (data.variants && data.variants.length > 0) {
             setActiveVariant(data.variants[0]);
             setActiveImage(data.variants[0].images[0]);
           } else if (data.images && data.images.length > 0) {
-            // Legacy Support for products without variants
             setActiveVariant({
               colorName: "Standard",
-              colorHex: "#0F1C16",
+              colorHex: "#0A3622",
               images: data.images
             });
             setActiveImage(data.images[0]);
           }
-        } else {
-          console.error("Product not found!");
+          setIsInitialized(true);
         }
-      } catch (error) {
-        console.error("Error fetching product:", error);
-      } finally {
-        setLoading(false);
+
+        if (selectedSize && data.sizes && data.sizes[selectedSize] <= 0) {
+          setSelectedSize("");
+        }
+
+      } else {
+        console.error("Product not found!");
       }
-    };
+      setLoading(false);
+    }, (error) => {
+      console.error("Live sync error:", error);
+      setLoading(false);
+    });
 
-    fetchProduct();
-  }, [productId]);
+    return () => unsubscribe(); 
+  }, [productId, isInitialized, selectedSize]);
 
-  // --- BUY NOW LOGIC (DIRECT CHECKOUT) ---
-  const handleBuyNow = () => {
-    if (availableSizes.length > 0 && !selectedSize) {
-      setSizeError(true);
-      setTimeout(() => setSizeError(false), 3000);
-      return;
+  // --- FASTER FLASH SALE TIMER LOGIC ---
+  useEffect(() => {
+    if (!product) return;
+
+    if (product.flashSale?.active && product.flashSale?.endTime) {
+      const end = new Date(product.flashSale.endTime).getTime();
+      
+      const calculateTime = () => {
+        const now = new Date().getTime();
+        const distance = end - now;
+        
+        if (distance < 0) {
+          setIsFlashActive(false);
+          return false; 
+        } else {
+          setIsFlashActive(true);
+          setTimeLeft({
+            d: Math.floor(distance / (1000 * 60 * 60 * 24)),
+            h: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+            m: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+            s: Math.floor((distance % (1000 * 60)) / 1000)
+          });
+          return true; 
+        }
+      };
+
+      const isActive = calculateTime();
+
+      if (isActive) {
+        const interval = setInterval(() => {
+          const shouldContinue = calculateTime();
+          if (!shouldContinue) clearInterval(interval);
+        }, 1000);
+        return () => clearInterval(interval);
+      }
+    } else {
+      setIsFlashActive(false);
     }
+  }, [product]);
 
-    const user = auth.currentUser;
-    const colorParam = activeVariant ? `&color=${activeVariant.colorName}` : "";
+  // --- UPDATED WISHLIST TOGGLE WITH INSTANT EMAIL TRIGGER ---
+  const handleWishlistToggle = () => {
+    if (!product) return;
+    if (isWishlisted) {
+      removeFromWishlist(product.id);
+    } else {
+      const displayPrice = isFlashActive ? (product.flashSale?.price || 0) : (product.pricing?.offerPrice || 0);
+      const displayImage = activeVariant?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800";
+      
+      addToWishlist({
+        id: product.id,
+        name: product.title || "Harisha Designers Product",
+        price: displayPrice,
+        image: displayImage, 
+      });
 
-    if (!user) {
-      router.push(`/login?redirect=/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
-      return;
+      // Silently trigger the instant email
+      const userEmail = auth.currentUser?.email;
+      if (userEmail) {
+        fetch('/api/email/wishlist-added', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: userEmail,
+            productName: product.title,
+            productImage: displayImage,
+            price: displayPrice
+          })
+        }).catch(err => console.error("Wishlist email trigger failed:", err));
+      }
+
+      setIsWishlistAdded(true);
+      setTimeout(() => setIsWishlistAdded(false), 2000);
     }
-
-    router.push(`/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
   };
 
-  // --- ADD TO BAG LOGIC (GLOBAL CART) ---
-  const handleAddToBag = () => {
+  const handleAction = (type: "buy" | "cart") => {
     if (availableSizes.length > 0 && !selectedSize) {
       setSizeError(true);
       setTimeout(() => setSizeError(false), 3000);
       return;
     }
+    
+    setIsAdding(true);
+    
+    addToCart({
+      id: `${product.id}-${selectedSize || "Standard"}-${activeVariant?.colorName || "Standard"}`,
+      productId: product.id,
+      name: product.title || "Harisha Designers Product",
+      price: isFlashActive ? (product.flashSale?.price || 0) : (product.pricing?.offerPrice || 0),
+      image: activeVariant?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800",
+      size: selectedSize || "Standard",
+      shade: activeVariant?.colorName || "Standard",
+      quantity: 1
+    });
 
-    if (product && activeVariant) {
-      // --- CRITICAL BUILD FIX: 'as any' bypasses strict CartItem type matching ---
-      addToCart({
-        cartItemId: `${product.id}-${selectedSize || "Standard"}-${activeVariant.colorName}`,
-        productId: product.id,
-        title: product.title,
-        brandName: product.brandName || product.brand || "Harisha Designers",
-        brand: product.brandName || product.brand || "Harisha Designers", 
-        price: product.pricing?.offerPrice || 0,
-        image: activeVariant.images[0],
-        size: selectedSize || "Standard",
-        color: activeVariant.colorName,
-        quantity: 1
-      } as any);
-
-      // Visual feedback
-      setIsAdded(true);
-      setTimeout(() => setIsAdded(false), 2000);
-    }
+    setTimeout(() => {
+      setIsAdding(false);
+      if (type === "buy") {
+        const user = auth.currentUser;
+        const colorParam = activeVariant ? `&color=${activeVariant.colorName}` : "";
+        if (!user) {
+          router.push(`/login?redirect=/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+        } else {
+          router.push(`/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+        }
+      } else {
+        setIsAdded(true);
+        setTimeout(() => setIsAdded(false), 2000);
+      }
+    }, 600);
   };
 
   if (loading) {
@@ -168,33 +251,39 @@ export default function ProductDetailPage() {
   }
 
   const availableSizes = product.sizes ? Object.keys(product.sizes) : [];
+  const displayPrice = isFlashActive ? product.flashSale?.price : product.pricing?.offerPrice;
+  const originalPrice = product.pricing?.mrp;
+  const standardOfferPrice = product.pricing?.offerPrice;
+  const standardDiscountPercent = product.pricing?.discountPercent;
 
   return (
-    <main className="min-h-screen bg-[#FDFDFB] pb-24">
+    <main className="min-h-screen bg-[#FAFAFA] pb-24">
       <Navbar />
 
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12 pt-32">
         
         {/* BREADCRUMBS */}
-        <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/40 mb-8">
-          <Link href="/" className="hover:text-[#0A3622] transition-colors">Home</Link>
+        <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-8">
+          <Link href="/" className="hover:text-[#0A0A0A] transition-colors">HOME</Link>
           <ChevronRight size={10} />
-          <Link href={`/shop/${product.department}`} className="hover:text-[#0A3622] transition-colors">{product.department}</Link>
+          <Link href={`/shop/${product.department?.toLowerCase()}`} className="hover:text-[#0A0A0A] transition-colors">{product.department}</Link>
           <ChevronRight size={10} />
-          <span className="text-[#0A3622] truncate max-w-[200px]">{product.title}</span>
+          <span className="text-[#0A0A0A] truncate max-w-[150px] md:max-w-[300px]">{product.title}</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+        <div className="flex flex-col lg:flex-row gap-10 lg:gap-16">
           
-          {/* LEFT: IMAGE GALLERY */}
-          <div className="lg:col-span-7 flex flex-col-reverse md:flex-row gap-4 h-max">
+          {/* --- LEFT: GALLERY LAYOUT --- */}
+          <div className="lg:w-3/5 flex flex-col-reverse md:flex-row gap-4 h-max sticky top-32">
+            
+            {/* Vertical Thumbnails */}
             {activeVariant.images && activeVariant.images.length > 1 && (
-              <div className="flex md:flex-col gap-4 overflow-x-auto md:overflow-y-auto md:w-24 md:max-h-[800px] hide-scrollbar">
+              <div className="flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto md:w-[90px] md:max-h-[80vh] hide-scrollbar shrink-0">
                 {activeVariant.images.map((img, idx) => (
                   <button 
                     key={idx} 
                     onClick={() => setActiveImage(img)}
-                    className={`relative w-20 md:w-full aspect-[3/4] flex-shrink-0 border-2 transition-all rounded-sm overflow-hidden ${activeImage === img ? 'border-[#0A3622]' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                    className={`relative w-[70px] md:w-full aspect-[3/4] flex-shrink-0 transition-all rounded-sm overflow-hidden ${activeImage === img ? 'border border-[#0A0A0A]' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   >
                     <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
                   </button>
@@ -202,7 +291,8 @@ export default function ProductDetailPage() {
               </div>
             )}
             
-            <div className="w-full relative aspect-[3/4] bg-gray-100 rounded-sm overflow-hidden border border-[#0A3622]/5 shadow-sm">
+            {/* Main Image */}
+            <div className="w-full relative aspect-[3/4] md:aspect-[4/5] bg-[#FDFDFB] rounded-sm overflow-hidden shadow-sm">
               <img 
                 src={activeImage || "https://placehold.co/800x1200/eeeeee/cccccc?text=No+Image"} 
                 alt={product.title} 
@@ -211,46 +301,113 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* RIGHT: PRODUCT DETAILS */}
-          <div className="lg:col-span-5 flex flex-col">
+          {/* --- RIGHT: PRODUCT DETAILS --- */}
+          <div className="lg:w-2/5 flex flex-col">
             
-            {/* Brand & Title */}
-            <div className="mb-6 border-b border-[#0A3622]/10 pb-6">
-              {/* --- DYNAMIC BRAND DISPLAY --- */}
-              <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A3622]/60 mb-2">
+            {/* Title & Brand */}
+            <div className="mb-6">
+              <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-2">
                 {product.brandName || product.brand || "Harisha Designers"}
               </h2>
-              <h1 className="text-3xl md:text-4xl font-light tracking-[0.1em] text-[#0F1C16] uppercase leading-tight mb-4">
+              <h1 className="text-2xl md:text-3xl font-normal tracking-wide text-[#0A0A0A] uppercase leading-tight mb-4">
                 {product.title}
               </h1>
               
-              <div className="flex items-end gap-4">
-                <span className="text-2xl font-medium text-[#0F1C16]">
-                  {product.pricing?.offerPrice ? `₹${product.pricing.offerPrice.toLocaleString('en-IN')}` : "Price Unavailable"}
-                </span>
-                {product.pricing?.mrp && product.pricing.mrp > product.pricing.offerPrice && (
-                  <span className="text-sm text-[#0F1C16]/40 line-through mb-1">
-                    ₹{product.pricing.mrp.toLocaleString('en-IN')}
-                  </span>
-                )}
-                {product.pricing?.discountPercent && product.pricing.discountPercent > 0 && (
-                  <span className="text-[10px] font-bold text-red-700 tracking-wider mb-1.5 uppercase bg-red-50 px-2 py-1">
-                    {product.pricing.discountPercent}% Off
-                  </span>
-                )}
+              {/* --- ADVANCED ANIMATED PRICING BLOCK --- */}
+              <div className="mb-4 h-[110px] relative">
+                <AnimatePresence mode="popLayout">
+                  {isFlashActive ? (
+                    <motion.div 
+                      key="flash-pricing"
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.3, ease: "easeOut" }}
+                      className="flex flex-col gap-3 absolute w-full"
+                    >
+                      {/* Line 1: Static Price + Pulsating Timer Pill */}
+                      <div className="flex items-center gap-4">
+                        <span className="text-[32px] font-semibold text-red-600 leading-none">
+                          ₹{displayPrice?.toLocaleString('en-IN')}
+                        </span>
+                        
+                        <motion.div 
+                          animate={{ 
+                            scale: [1, 1.03, 1], 
+                            boxShadow: ["0px 0px 0px rgba(220,38,38,0)", "0px 0px 15px rgba(220,38,38,0.2)", "0px 0px 0px rgba(220,38,38,0)"] 
+                          }} 
+                          transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                          className="flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-sm"
+                        >
+                          <Clock size={12} className="text-red-600" />
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-red-600">
+                            Offer valid till {timeLeft.d > 0 && `${timeLeft.d}d `}{String(timeLeft.h).padStart(2, '0')}:{String(timeLeft.m).padStart(2, '0')}:{String(timeLeft.s).padStart(2, '0')}
+                          </span>
+                        </motion.div>
+                      </div>
+
+                      {/* Line 2: Highlighted Post Offer Price */}
+                      {standardOfferPrice && standardOfferPrice > (displayPrice || 0) && (
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 w-32">Post Offer Price</span>
+                          <span className="text-sm font-semibold text-[#0A0A0A] line-through decoration-[#0A0A0A]/40 decoration-1">
+                            ₹{standardOfferPrice.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Line 3: Actual MRP */}
+                      {originalPrice && originalPrice > (displayPrice || 0) && (
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 w-32">Actual MRP</span>
+                          <span className="text-sm font-medium text-[#0A0A0A]/40 line-through">
+                            ₹{originalPrice.toLocaleString('en-IN')}
+                          </span>
+                          <span className="text-[9px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm ml-2">
+                            {Math.round(((originalPrice - (displayPrice || 0)) / originalPrice) * 100)}% TOTAL OFF
+                          </span>
+                        </div>
+                      )}
+                    </motion.div>
+                  ) : (
+                    <motion.div 
+                      key="standard-pricing"
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      className="flex flex-col gap-2 absolute w-full"
+                    >
+                      {/* Standard Smooth Post-Timer Transition */}
+                      <div className="flex items-center gap-3">
+                        <motion.span layout className="text-[32px] font-semibold text-[#0A0A0A] leading-none">
+                          ₹{(standardOfferPrice || originalPrice || 0).toLocaleString('en-IN')}
+                        </motion.span>
+                        
+                        {originalPrice && standardOfferPrice && originalPrice > standardOfferPrice && (
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className="text-sm font-medium text-[#0A0A0A]/40 line-through">
+                              ₹{originalPrice.toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-[10px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm">
+                              {standardDiscountPercent}% OFF
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-              <p className="text-[9px] uppercase tracking-widest text-[#0F1C16]/40 mt-2">Inclusive of all taxes</p>
+
+              <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Inclusive of all taxes</p>
             </div>
 
             {/* COLOR VARIANT SELECTOR */}
             {product.variants && product.variants.length > 1 && (
-              <div className="mb-8">
-                <div className="flex items-end gap-3 mb-4">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]">Select Shade</span>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A3622]/60">
-                    {activeVariant.colorName}
-                  </span>
-                </div>
+              <div className="mb-8 border-t border-[#0A0A0A]/10 pt-6">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] block mb-3">
+                  Shade: <span className="text-[#0A0A0A]/50 ml-1">{activeVariant?.colorName}</span>
+                </span>
                 <div className="flex flex-wrap gap-3">
                   {product.variants.map((variant, idx) => (
                     <button
@@ -260,9 +417,9 @@ export default function ProductDetailPage() {
                         setActiveImage(variant.images[0]);
                       }}
                       className={`relative w-12 h-16 rounded-sm overflow-hidden transition-all ${
-                        activeVariant.colorName === variant.colorName 
+                        activeVariant?.colorName === variant.colorName 
                           ? 'border-2 border-[#0A3622] shadow-sm scale-105' 
-                          : 'border border-[#0A3622]/20 opacity-60 hover:opacity-100 hover:border-[#0A3622]/50'
+                          : 'border border-[#0A0A0A]/20 opacity-60 hover:opacity-100 hover:border-[#0A3622]'
                       }`}
                       title={variant.colorName}
                     >
@@ -273,118 +430,176 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Sizes */}
+            {/* EXACT SIZE SELECTOR UI WITH STOCK TRACKING */}
             {availableSizes.length > 0 && (
-              <div className="mb-8">
-                <div className="flex justify-between items-end mb-4">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]">Select Size</span>
-                  <button className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A3622] underline flex items-center gap-1 hover:opacity-70 transition-opacity">
+              <div className={`mb-8 ${!product.variants || product.variants.length <= 1 ? 'border-t border-[#0A0A0A]/10 pt-6' : ''}`}>
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Select Size</span>
+                  <button className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622] hover:text-[#0A0A0A] transition-colors flex items-center gap-1">
                     <Ruler size={10} /> Size Guide
                   </button>
                 </div>
+                
                 <div className="flex flex-wrap gap-3">
                   {availableSizes.map((size) => {
                     const stockQuantity = product.sizes?.[size] || 0;
-                    const isOutOfStock = stockQuantity === 0;
+                    const isOutOfStock = stockQuantity <= 0;
+                    const isSelected = selectedSize === size;
 
                     return (
-                      <button
-                        key={size}
-                        disabled={isOutOfStock}
-                        onClick={() => {
-                          setSelectedSize(size);
-                          setSizeError(false);
-                        }}
-                        className={`w-14 h-14 border rounded-sm flex items-center justify-center text-xs font-bold uppercase tracking-wider transition-all
-                          ${selectedSize === size 
-                            ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-md' 
-                            : isOutOfStock 
-                              ? 'border-gray-200 text-gray-300 cursor-not-allowed bg-gray-50' 
-                              : 'border-[#0A3622]/20 text-[#0F1C16] hover:border-[#0A3622] hover:bg-[#0A3622]/5'}`}
-                      >
-                        {size}
-                      </button>
+                      <div key={size} className="relative group">
+                        <button
+                          disabled={isOutOfStock}
+                          onClick={() => {
+                            setSelectedSize(size);
+                            setSizeError(false);
+                          }}
+                          className={`w-12 h-12 border rounded-sm flex items-center justify-center text-xs font-bold uppercase tracking-wider transition-all relative overflow-hidden
+                            ${isSelected 
+                              ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-md' 
+                              : isOutOfStock 
+                                ? 'border-[#E5E5E5] text-[#A3A3A3] bg-[#F5F5F5] cursor-not-allowed opacity-60' 
+                                : 'border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A3622]'}`}
+                        >
+                          {size}
+                          {/* OUT OF STOCK GRAY STRIKE-THROUGH */}
+                          {isOutOfStock && (
+                            <div className="absolute w-[150%] h-[1.5px] bg-[#A3A3A3] rotate-45 pointer-events-none"></div>
+                          )}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
-                {/* Dynamic Size Error Message */}
-                <p className={`text-red-600 text-[10px] uppercase font-bold tracking-wider mt-3 transition-opacity duration-300 ${sizeError ? 'opacity-100' : 'opacity-0'}`}>
-                  Please select a size to continue
-                </p>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="flex flex-col gap-3 mb-10">
-              
-              {/* PRIMARY: Buy Now Button */}
-              <button 
-                onClick={handleBuyNow}
-                className="w-full bg-[#0A3622] text-white py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-3 shadow-lg shadow-[#0A3622]/20 rounded-sm"
-              >
-                <Zap size={14} className="fill-current" /> Buy Now
-              </button>
-
-              <div className="flex gap-3">
-                {/* SECONDARY: Add to Bag (WIRED TO CONTEXT) */}
-                <button 
-                  onClick={handleAddToBag}
-                  className="flex-1 bg-white border border-[#0A3622]/20 text-[#0A3622] py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622]/5 transition-colors flex items-center justify-center gap-3 rounded-sm"
-                >
-                  {isAdded ? (
-                    <><CheckCircle2 size={14} /> Added to Bag</>
-                  ) : (
-                    <><ShoppingBag size={14} /> Add to Bag</>
-                  )}
-                </button>
                 
-                {/* TERTIARY: Wishlist */}
-                <button className="w-14 border border-[#0A3622]/20 flex items-center justify-center text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors rounded-sm">
-                  <Heart size={16} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="grid grid-cols-2 gap-4 mb-10 pb-10 border-b border-[#0A3622]/10">
-              <div className="flex items-center gap-3">
-                <Truck size={16} className="text-[#0A3622]/60" />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-[#0F1C16]/70">Complimentary Shipping</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <ShieldCheck size={16} className="text-[#0A3622]/60" />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-[#0F1C16]/70">100% Secure Checkout</span>
-              </div>
-            </div>
-
-            {/* Description */}
-            {product.description && (
-              <div className="mb-8">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] mb-4">The Details</h3>
-                <p className="text-sm text-[#0F1C16]/70 leading-relaxed font-light whitespace-pre-wrap">
-                  {product.description}
-                </p>
-              </div>
-            )}
-
-            {/* Specifications */}
-            {product.specifications && product.specifications.length > 0 && (
-              <div className="bg-[#F4F7F5] p-6 rounded-sm border border-[#0A3622]/5">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622] mb-4">Specifications</h3>
-                <div className="flex flex-col gap-3">
-                  {product.specifications.map((spec, idx) => (
-                    <div key={idx} className="flex justify-between border-b border-[#0A3622]/10 pb-2 last:border-0 last:pb-0">
-                      <span className="text-[10px] uppercase tracking-widest text-[#0F1C16]/50">{spec.field}</span>
-                      <span className="text-[11px] font-medium uppercase tracking-wider text-[#0F1C16]">{spec.value}</span>
-                    </div>
-                  ))}
+                {/* DYNAMIC STOCK & ERROR MESSAGES */}
+                <div className="h-6 mt-3">
+                  <AnimatePresence mode="wait">
+                    {sizeError ? (
+                      <motion.p key="error" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-red-500 text-[10px] uppercase font-bold tracking-wider">
+                        Please select a size
+                      </motion.p>
+                    ) : selectedSize && (
+                      <motion.p key="stock" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-[#0A3622] text-[10px] uppercase font-bold tracking-wider flex items-center gap-1.5">
+                        <CheckCircle2 size={12} /> {product.sizes?.[selectedSize]} items available in stock
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             )}
+
+            {/* --- HIGH-END PHYSICS ACTION BUTTONS --- */}
+            <div className="flex flex-col gap-3 mb-8">
+              
+              {/* Buy Now Button */}
+              <motion.button 
+                layout
+                whileHover={{ scale: 1.015, boxShadow: "0px 10px 20px rgba(10,54,34,0.15)" }}
+                whileTap={{ scale: 0.95, transition: { type: "spring", stiffness: 500, damping: 15 } }}
+                onClick={() => handleAction("buy")} 
+                disabled={isAdding}
+                className="w-full bg-[#0A3622] text-white py-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors flex items-center justify-center gap-2 rounded-sm border border-[#0A3622]"
+              >
+                <Zap size={14} className="fill-current" /> Buy Now
+              </motion.button>
+
+              <div className="flex gap-3 h-[52px]">
+                {/* Add To Bag Button */}
+                <motion.button 
+                  layout
+                  whileHover={{ scale: 1.015, boxShadow: "0px 10px 20px rgba(0,0,0,0.05)" }}
+                  whileTap={{ scale: 0.95, transition: { type: "spring", stiffness: 500, damping: 15 } }}
+                  animate={isAdded 
+                    ? { backgroundColor: "#0A3622", color: "#FFFFFF", borderColor: "#0A3622" } 
+                    : { backgroundColor: "#FFFFFF", color: "#0A0A0A", borderColor: "rgba(10,10,10,0.2)" }
+                  }
+                  transition={{ duration: 0.3 }}
+                  onClick={() => handleAction("cart")} 
+                  disabled={isAdding}
+                  className="flex-1 h-full text-[10px] font-bold uppercase tracking-[0.2em] border flex items-center justify-center gap-2 rounded-sm overflow-hidden whitespace-nowrap"
+                >
+                  {isAdding ? (
+                    <Loader2 size={14} className="animate-spin text-inherit" />
+                  ) : isAdded ? (
+                    <><CheckCircle2 size={14} className="text-white shrink-0" /> Added to Bag</>
+                  ) : (
+                    <><ShoppingBag size={14} className="shrink-0" /> Add to Bag</>
+                  )}
+                </motion.button>
+                
+                {/* Wishlist Button */}
+                <motion.button 
+                  layout
+                  whileHover={{ scale: 1.05, boxShadow: "0px 10px 20px rgba(0,0,0,0.05)" }}
+                  whileTap={{ scale: 0.9, transition: { type: "spring", stiffness: 500, damping: 15 } }}
+                  onClick={handleWishlistToggle} 
+                  animate={
+                    isWishlistAdded || isWishlisted
+                      ? { backgroundColor: "#fef2f2", borderColor: "#ef4444", color: "#ef4444" } 
+                      : { backgroundColor: "#FFFFFF", borderColor: "rgba(10,10,10,0.2)", color: "#0A0A0A" }
+                  }
+                  className="h-full min-w-[52px] px-4 border flex items-center justify-center rounded-sm shrink-0 overflow-hidden"
+                >
+                  <Heart size={16} className={`shrink-0 transition-colors ${isWishlisted || isWishlistAdded ? 'fill-current' : ''}`} />
+                  <AnimatePresence>
+                    {isWishlistAdded && (
+                      <motion.span
+                        initial={{ width: 0, opacity: 0, marginLeft: 0 }}
+                        animate={{ width: "auto", opacity: 1, marginLeft: 8 }}
+                        exit={{ width: 0, opacity: 0, marginLeft: 0 }}
+                        className="text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap overflow-hidden"
+                      >
+                        Added
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              </div>
+            </div>
+
+            {/* TRUST BADGES */}
+            <div className="flex flex-wrap items-center gap-6 border-t border-b border-[#0A0A0A]/10 py-5 mb-8">
+              <div className="flex items-center gap-2 text-[#0A0A0A]/60">
+                <Truck size={14} strokeWidth={1.5} />
+                <span className="text-[8px] font-bold uppercase tracking-widest">Complimentary Shipping</span>
+              </div>
+              <div className="flex items-center gap-2 text-[#0A0A0A]/60">
+                <ShieldCheck size={14} strokeWidth={1.5} />
+                <span className="text-[8px] font-bold uppercase tracking-widest">100% Secure Checkout</span>
+              </div>
+            </div>
+            
+            {/* DETAILS ACCORDIONS */}
+            <div className="flex flex-col gap-6">
+              <div>
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3">The Details</h3>
+                <p className="text-sm text-[#0A0A0A]/70 leading-relaxed font-light whitespace-pre-wrap">
+                  {product.description}
+                </p>
+              </div>
+
+              {product.specifications && product.specifications.length > 0 && (
+                <div className="bg-[#F4F7F5] border border-[#0A0A0A]/5 p-5 rounded-sm">
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4">Specifications</h3>
+                  <div className="flex flex-col gap-3">
+                    {product.specifications.map((spec: any, idx: number) => (
+                      <div key={idx} className="flex justify-between items-end border-b border-[#0A0A0A]/5 pb-2 text-[10px]">
+                        <span className="font-bold uppercase tracking-widest text-[#0A0A0A]/50">{spec.field}</span>
+                        <span className="font-medium text-[#0A0A0A] text-right max-w-[60%]">{spec.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
 
           </div>
         </div>
       </div>
+      
+      {/* REVIEWS */}
+      <ProductReviews productId={product.id} />
     </main>
   );
 }

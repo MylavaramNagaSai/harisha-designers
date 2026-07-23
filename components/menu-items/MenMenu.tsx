@@ -39,7 +39,7 @@ export default function MenMenu() {
         // Changed w-1/4 to flex-1 to auto-balance column widths
         <div key={category} className="flex flex-col flex-1">
           
-          {/* ADDED whitespace-nowrap to keep headers on one line */}
+          {/* CATEGORY HEADERS: Uppercase with wide tracking for the premium look */}
           <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-6 border-b border-[#0A0A0A]/10 pb-3 whitespace-nowrap">
             {category}
           </h3>
@@ -50,7 +50,8 @@ export default function MenMenu() {
               
               return (
                 <li key={item}>
-                  <Link href={href} className="text-[11px] uppercase tracking-widest font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:font-bold hover:translate-x-1 transition-all inline-block">
+                  {/* CLOTHING ITEMS: Normal casing (no 'uppercase' class) for readability, sized to 13px */}
+                  <Link href={href} className="text-[13px] tracking-wide font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:font-bold hover:translate-x-1 transition-all inline-block">
                     {item}
                   </Link>
                 </li>

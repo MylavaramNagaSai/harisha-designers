@@ -1,67 +1,200 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 
 // --- FIREBASE IMPORTS ---
-import { auth } from "@/lib/firebase";
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+import { 
+  GoogleAuthProvider, 
+  signInWithPopup, 
+  signInWithCustomToken, 
+  setPersistence, 
+  browserSessionPersistence 
+} from "firebase/auth";
+
+// --- HELPER: DETECT DEVICE TYPE ---
+const getDeviceType = () => {
+  if (typeof window === "undefined") return "Unknown Device";
+  const ua = navigator.userAgent;
+  if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) return "Tablet";
+  if (/Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(ua)) return "Mobile";
+  return "Desktop / Laptop";
+};
 
 export default function LoginPage() {
   const router = useRouter();
   
+  // App Notifications States
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
+
+  // Email & OTP States
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+  const [emailOtp, setEmailOtp] = useState("");
+  const [emailHash, setEmailHash] = useState("");
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
 
-  // --- STANDARD LOGIN LOGIC ---
-  const handleLogin = async (e: React.FormEvent) => {
+  // --- BANKING-LEVEL SECURITY SWEEP ---
+  // Annihilate all lingering offline data, cache, and cookies when mounting the login page
+  useEffect(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    document.cookie.split(";").forEach((c) => {
+      document.cookie = c
+        .replace(/^ +/, "")
+        .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+    });
+  }, []);
+
+  const clearNotifications = () => {
+    setStatusError(null);
+    setStatusSuccess(null);
+  };
+
+  // --- SECURE GOOGLE SIGN IN ---
+  const handleGoogleSignIn = async (e: React.MouseEvent) => {
     e.preventDefault();
-    setErrorMsg("");
-
-    if (!email || !password) {
-      return setErrorMsg("Please enter both your email and password.");
-    }
-
-    setIsSubmitting(true);
-
+    clearNotifications();
     try {
-      // Authenticate with Firebase Master Account
-      await signInWithEmailAndPassword(auth, email, password);
+      // ENFORCE BANKING-LEVEL SESSION SECURITY
+      await setPersistence(auth, browserSessionPersistence);
       
-      // Success! Redirect to home page where Navbar will instantly show Profile DP
-      router.push("/");
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
       
-    } catch (error: any) {
-      console.error("Login Error:", error);
-      // Clean up Firebase error messages for the user
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        setErrorMsg("Incorrect email or password. Please try again.");
-      } else if (error.code === 'auth/invalid-email') {
-        setErrorMsg("Please enter a valid email address.");
-      } else if (error.code === 'auth/too-many-requests') {
-        setErrorMsg("Too many failed attempts. Please try again later.");
-      } else {
-        setErrorMsg("Failed to log in. Please check your credentials.");
+      // --- TRIGGER SECURITY ALERT ---
+      if (result.user.email) {
+        fetch('/api/auth/login-alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: result.user.email,
+            device: getDeviceType(),
+            userAgent: navigator.userAgent
+          })
+        }).catch(err => console.error("Login alert error:", err)); // Non-blocking catch
       }
-    } finally {
-      setIsSubmitting(false);
+
+      // Destroy back-button history so they can't swipe back to login
+      router.replace("/");
+    } catch (error) {
+      console.error("Google Sign In Error:", error);
+      setStatusError("Failed to sign in with Google.");
     }
   };
 
-  // --- GOOGLE LOGIN LOGIC ---
-  const handleGoogleSignIn = async (e: React.MouseEvent) => {
+  // --- OTP DISPATCH FLOW ---
+  const handleSendEmailOtp = async (e: React.MouseEvent) => {
     e.preventDefault();
+    clearNotifications();
+    
+    if (!email || !email.includes('@')) {
+      return setStatusError("Please specify a valid email address.");
+    }
+
+    setIsCheckingEmail(true);
+
     try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      router.push("/");
-    } catch (error) {
-      console.error("Google Sign In Error:", error);
-      setErrorMsg("Failed to sign in with Google.");
+      const standardizedEmail = email.toLowerCase().trim();
+
+      const usersRef = collection(db, "users");
+      const q = query(usersRef, where("email", "==", standardizedEmail));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        setStatusError("No account found with this email. Please sign up.");
+        setIsCheckingEmail(false);
+        return; 
+      }
+
+      const minimumDelay = new Promise(resolve => setTimeout(resolve, 3000));
+      const dispatchOtp = fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', email: standardizedEmail })
+      }).then(res => res.json());
+
+      const [_, data] = await Promise.all([minimumDelay, dispatchOtp]);
+      
+      if (data.success) {
+         setEmailHash(data.hash);
+         setEmailOtpSent(true);
+         setStatusSuccess("Check your inbox or spam folder for the OTP. If not found, double check your mail ID and check your mail storage also. If your mail storage is full, you are unable to receive mails from us.");
+      } else {
+         setStatusError(data.message || "Unable to dispatch verification email.");
+      }
+      
+    } catch(err) {
+       console.error("Error sending Email OTP:", err);
+       setStatusError("Failed to communicate with authorization servers.");
+    } finally {
+       setIsCheckingEmail(false);
+    }
+  };
+
+  // --- SECURE PASSWORDLESS LOGIN FLOW ---
+  const handleLoginWithOtp = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    clearNotifications();
+    
+    if (!emailOtp || !emailHash) return;
+    setIsSubmitting(true);
+
+    try {
+      const standardizedEmail = email.toLowerCase().trim();
+
+      const res = await fetch('/api/email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: standardizedEmail, otp: emailOtp, hash: emailHash })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+         const tokenRes = await fetch('/api/admin/generate-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: standardizedEmail })
+         });
+         const tokenData = await tokenRes.json();
+
+         if (tokenData.success && tokenData.token) {
+             // ENFORCE BANKING-LEVEL SESSION SECURITY
+             await setPersistence(auth, browserSessionPersistence);
+             await signInWithCustomToken(auth, tokenData.token);
+             
+             // --- TRIGGER SECURITY ALERT ---
+             fetch('/api/auth/login-alert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  email: standardizedEmail,
+                  device: getDeviceType(),
+                  userAgent: navigator.userAgent
+                })
+             }).catch(err => console.error("Login alert error:", err)); // Non-blocking catch
+
+             // Destroy the back-button history
+             router.replace("/");
+         } else {
+             setStatusError("Authentication token failed. Please contact support.");
+         }
+
+      } else {
+         setStatusError("Invalid or expired code. Please verify and try again.");
+      }
+    } catch(err) {
+       console.error("Login processing error:", err);
+       setStatusError("An unexpected error occurred during login.");
+    } finally {
+       setIsSubmitting(false);
     }
   };
 
@@ -69,84 +202,122 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#FAFAFA]">
       <Navbar />
       
-      <div className="pt-40 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32 h-[calc(100vh-80px)] items-center">
+      <div className="pt-12 md:pt-16 lg:pt-20 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32 items-start">
         
-        {/* Left Column: Branding */}
-        <div className="flex flex-col justify-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-6">
+        <div className="flex flex-col justify-center mt-4 md:mt-8 text-center lg:text-left">
+          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-6 block">
             Client Portal
           </span>
           <h1 className="text-5xl lg:text-6xl font-light tracking-tight text-[#0A0A0A] mb-8 leading-[1.1]">
-            Welcome Back <br /> To The Atelier.
+            Welcome Back <br className="hidden md:block" /> To The Atelier.
           </h1>
-          <p className="text-sm text-[#0A0A0A]/70 leading-relaxed max-w-md">
-            Access your private account to track bespoke orders, review your saved measurements, and continue your personal styling journey with Harisha Designers.
+          <p className="text-sm text-[#0A0A0A]/70 leading-relaxed max-w-md mx-auto lg:mx-0">
+            Access your private account to track bespoke orders, review your saved measurements, and continue your personal styling journey using secure passwordless authentication.
           </p>
         </div>
 
-        {/* Right Column: Login Form */}
-        <div className="bg-white p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm">
-          <h2 className="text-lg font-bold tracking-widest text-[#0A0A0A] uppercase mb-10 border-b border-[#0A0A0A]/10 pb-4">
+        <div className="bg-white p-6 sm:p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm h-fit relative">
+          <h2 className="text-base md:text-lg font-bold tracking-widest text-[#0A0A0A] uppercase mb-8 md:mb-10 border-b border-[#0A0A0A]/10 pb-4">
             Account Access
           </h2>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-8">
-            
-            {/* Error Message Banner */}
-            {errorMsg && (
-              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-[10px] font-bold uppercase tracking-[0.1em] rounded-sm text-center">
-                {errorMsg}
-              </div>
+          <AnimatePresence mode="wait">
+            {statusError && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }} 
+                animate={{ opacity: 1, y: 0 }} 
+                exit={{ opacity: 0, y: -10 }}
+                className="mb-6 p-4 bg-red-50 border-l-2 border-red-600 text-red-900 flex items-start gap-3 rounded-sm"
+              >
+                <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+                <span className="text-xs font-medium tracking-wide leading-relaxed">{statusError}</span>
+              </motion.div>
             )}
 
-            {/* Email Input */}
-            <input 
-              type="email" 
-              name="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="EMAIL ADDRESS" 
-              className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
-            />
+            {statusSuccess && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }} 
+                animate={{ opacity: 1, y: 0 }} 
+                exit={{ opacity: 0, y: -10 }}
+                className="mb-6 p-4 bg-green-50 border-l-2 border-green-600 text-green-900 flex items-start gap-3 rounded-sm"
+              >
+                <Check size={16} className="mt-0.5 flex-shrink-0" />
+                <span className="text-xs font-medium tracking-wide leading-relaxed">{statusSuccess}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-            {/* Password Input & Forgot Password */}
+          <div className="flex flex-col gap-8">
+            
             <div>
-              <input 
-                type="password" 
-                name="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="PASSWORD" 
-                className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
-              />
-              <div className="flex justify-end mt-3">
-                <a href="/forgot-password" className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#0A0A0A]/50 hover:text-[#0A0A0A] transition-colors">
-                  Forgot Password?
-                </a>
+              <div className="relative flex items-center">
+                <input 
+                  type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="EMAIL ADDRESS" 
+                  disabled={emailOtpSent || isCheckingEmail} 
+                  className={`w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 pr-24 text-xs font-bold tracking-[0.15em] placeholder-[#0A0A0A]/40 outline-none transition-colors ${emailOtpSent ? 'text-[#0A0A0A]/50 border-[#0A0A0A]/10' : 'text-[#0A0A0A] focus:border-[#0A0A0A]'}`} 
+                />
+                {!emailOtpSent && (
+                  <button 
+                    onClick={handleSendEmailOtp} 
+                    disabled={isCheckingEmail}
+                    className={`absolute right-0 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors ${isCheckingEmail ? 'text-[#0A0A0A]/40 cursor-wait' : 'text-[#0A0A0A] hover:text-[#0A0A0A]/50'}`}
+                  >
+                    {isCheckingEmail ? "Authorizing..." : "Send OTP"}
+                  </button>
+                )}
+                {emailOtpSent && (
+                  <button 
+                    onClick={() => { setEmailOtpSent(false); setStatusSuccess(null); setEmailOtp(""); }}
+                    className="absolute right-0 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors"
+                  >
+                    Edit Email
+                  </button>
+                )}
               </div>
+
+              <AnimatePresence>
+                {emailOtpSent && (
+                  <motion.div 
+                    initial={{ opacity: 0, height: 0 }} 
+                    animate={{ opacity: 1, height: "auto" }} 
+                    exit={{ opacity: 0, height: 0 }} 
+                    className="overflow-hidden"
+                  >
+                    <div className="relative flex items-end pt-6 border-b border-[#0A0A0A]/20 focus-within:border-[#0A0A0A] transition-colors">
+                      <input 
+                        type="text" 
+                        maxLength={4} 
+                        value={emailOtp}
+                        onChange={(e) => setEmailOtp(e.target.value)}
+                        placeholder="ENTER 4-DIGIT SECURE CODE" 
+                        className="w-full bg-transparent py-2 text-xs font-bold tracking-[0.4em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 outline-none" 
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Submit Button */}
             <motion.button 
-              type="submit"
-              whileHover={{ scale: 1.01 }} 
-              whileTap={{ scale: 0.98 }} 
-              disabled={isSubmitting} 
-              className={`w-full mt-2 py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${isSubmitting ? "bg-[#0A0A0A]/80 text-[#FAFAFA] cursor-wait" : "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl"}`}
+              onClick={handleLoginWithOtp}
+              whileHover={emailOtpSent && emailOtp.length === 4 ? { scale: 1.01 } : {}} 
+              whileTap={emailOtpSent && emailOtp.length === 4 ? { scale: 0.98 } : {}} 
+              disabled={!emailOtpSent || emailOtp.length < 4 || isSubmitting} 
+              className={`w-full mt-2 py-4 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 flex items-center justify-center gap-3 ${emailOtpSent && emailOtp.length === 4 ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
             >
-              {isSubmitting ? "Authenticating..." : "Log In"}
+              {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : null}
+              {isSubmitting ? "Authenticating..." : "Secure Login"}
             </motion.button>
 
-            {/* Elegant Divider */}
             <div className="flex items-center gap-4 py-1">
               <div className="h-[1px] flex-1 bg-[#0A0A0A]/10"></div>
               <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Or</span>
               <div className="h-[1px] flex-1 bg-[#0A0A0A]/10"></div>
             </div>
 
-            {/* Google Login Button */}
             <button 
               type="button"
               onClick={handleGoogleSignIn}
@@ -163,11 +334,10 @@ export default function LoginPage() {
               Continue with Google
             </button>
 
-            {/* Sign Up Redirect */}
             <p className="text-center text-xs font-medium text-[#0A0A0A]/60 mt-2">
               Don't have an account? <a href="/signup" className="text-[#0A0A0A] border-b border-[#0A0A0A] pb-0.5 ml-1 hover:text-[#0A0A0A]/60 transition-colors">Sign Up</a>
             </p>
-          </form>
+          </div>
         </div>
       </div>
     </main>

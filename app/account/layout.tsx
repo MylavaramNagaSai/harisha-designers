@@ -25,6 +25,31 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     return () => unsubscribe();
   }, [router]);
 
+  // --- BANK-LEVEL SECURE LOGOUT ---
+  const handleSecureLogout = async () => {
+    try {
+      // 1. Terminate Firebase Authentication Session
+      await signOut(auth);
+
+      // 2. Annihilate all browser-side saved data
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // 3. Clear all accessible cookies
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c
+          .replace(/^ +/, "")
+          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+
+      // 4. Force a hard navigation to wipe React memory and destroy the back-button state
+      window.location.replace("/login");
+      
+    } catch (error) {
+      console.error("Secure logout failed:", error);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
@@ -33,16 +58,16 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     );
   }
 
-  // ADDED: "Custom Designs" to the menu array!
   const menuItems = [
-    { name: "My Account", path: "/account" },
+    { name: "My Account", path: "/account" },  
+    { name: "Returns", path: "/account/returns" },
     { name: "Wishlist", path: "/account/wishlist" },
     { name: "My Coupons", path: "/account/coupons" },
+    { name: "My Reviews", path: "/account/reviews" },
+    { name: "Client Care", path: "/account/support" },
+    { name: "Address Book", path: "/account/addresses" },
     { name: "Order History", path: "/account/orders" },
     { name: "Custom Designs", path: "/account/custom-designs" },
-    { name: "Address Book", path: "/account/addresses" },
-    { name: "Returns", path: "/account/returns" },
-    { name: "Client Care", path: "/account/support" },
   ];
 
   return (
@@ -70,7 +95,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               );
             })}
             <button 
-              onClick={() => signOut(auth)}
+              onClick={handleSecureLogout}
               className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-red-600/60 hover:text-red-600 hover:bg-red-50 transition-colors duration-300 mt-auto lg:mt-8"
             >
               Sign Out

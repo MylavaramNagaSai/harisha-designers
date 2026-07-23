@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { auth, db } from "@/lib/firebase";
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, doc, updateDoc, setDoc } from "firebase/firestore";
 import { Loader2, Package, AlertTriangle, UploadCloud, X, Clock, CheckCircle2, ChevronRight, Info } from "lucide-react";
 
 // --- HELPERS ---
@@ -49,13 +49,11 @@ export default function ReturnsPage() {
         const ordersRef = collection(db, "users", user.uid, "orders");
         const ordersSnap = await getDocs(ordersRef);
         
-        // --- CRITICAL BUILD FIX: Added 'as any' ---
         const fetchedOrders = ordersSnap.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
         } as any));
         
-        // --- CRITICAL BUILD FIX: Typed a and b, used getTime helper ---
         fetchedOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
         
         setOrders(fetchedOrders);
@@ -102,16 +100,12 @@ export default function ReturnsPage() {
 
     setIsSubmittingReturn(true);
     try {
-      const orderRef = doc(db, "users", auth.currentUser!.uid, "orders", selectedOrder.id);
-      
-      // 1. Determine final reason
+      // 1. Determine final reason and convert images
       const finalReason = returnReason === "Other" ? `Other: ${customReason}` : returnReason;
-
-      // 2. Convert all uploaded files to Base64 strings to save directly in the document
       const base64Images = await Promise.all(returnImages.map(fileToBase64));
 
-      // 3. Update Firebase
-      await updateDoc(orderRef, {
+      // The exact payload we need to save in BOTH places
+      const updatePayload = {
         status: "Return Requested",
         returnDetails: {
           reason: finalReason, 
@@ -120,11 +114,46 @@ export default function ReturnsPage() {
           images: base64Images, 
           type: "Replacement Only"
         }
-      });
+      };
 
+      // 2. DUAL-SYNC DATABASE UPDATE
+      // Update User's private portal document
+      const userOrderRef = doc(db, "users", auth.currentUser!.uid, "orders", selectedOrder.id);
+      await updateDoc(userOrderRef, updatePayload);
+
+      // Update the Admin's central database document so it appears in the dashboard
+      try {
+        const adminOrderRef = doc(db, "orders", selectedOrder.id);
+        await setDoc(adminOrderRef, updatePayload, { merge: true });
+      } catch (adminErr) {
+        console.error("Admin sync warning:", adminErr);
+      }
+
+      // 3. TRIGGER INSTANT RETURN RECEIPT EMAIL
+      try {
+        const recipientEmail = auth.currentUser?.email || selectedOrder.customerEmail || selectedOrder.deliveryAddress?.email;
+        
+        if (recipientEmail) {
+          fetch('/api/email/return-initiated', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: recipientEmail,
+              orderId: selectedOrder.id,
+              customerName: selectedOrder.deliveryAddress?.fullName || selectedOrder.customerName || "Client",
+              reason: finalReason,
+              items: selectedOrder.items || [selectedOrder]
+            })
+          }).catch(err => console.error("Failed to send return confirmation email:", err));
+        }
+      } catch (emailError) {
+        console.error("Email trigger block error:", emailError);
+      }
+
+      // 4. Update local state to reflect changes instantly on the screen
       setOrders(prevOrders => 
         prevOrders.map(o => 
-          o.id === selectedOrder.id ? { ...o, status: "Return Requested", returnDetails: { reason: finalReason } } : o
+          o.id === selectedOrder.id ? { ...o, ...updatePayload } : o
         )
       );
 

@@ -1,90 +1,142 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { collection, query, where, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Loader2, Trash2, ImageIcon, Edit2, X, Check } from "lucide-react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Search, Edit2, Trash2, Clock, Package, Image as ImageIcon, X, Zap, Loader2, CheckCircle2 } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
+
+interface Variant {
+  colorName: string;
+  colorHex: string;
+  images: string[];
+}
+
+interface Product {
+  id: string;
+  title: string;
+  brandName?: string;
+  brand?: string;
+  department: string;
+  category: string;
+  images?: string[];
+  variants?: Variant[];
+  sizes?: Record<string, number>;
+  pricing?: {
+    mrp: number;
+    offerPrice: number;
+    discountPercent?: number;
+  };
+  flashSale?: {
+    active: boolean;
+    price: number;
+    endTime: string;
+  };
+  stock?: number;
+  status?: string;
+}
 
 export default function CollabInventoryPage() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const [collabName, setCollabName] = useState("");
 
-  // Quick Edit States
-  const [editingProduct, setEditingProduct] = useState<any | null>(null);
-  const [editForm, setEditForm] = useState<any>({});
-  const [isUpdating, setIsUpdating] = useState(false);
+  // Editing State
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    mrp: "",
+    offerPrice: "",
+    isFlashSale: false,
+    flashPrice: "",
+    flashEndTime: "",
+    sizes: {} as Record<string, string | number>,
+    stock: 0 as string | number
+  });
 
-  const fetchMyProducts = async () => {
-    setIsLoading(true);
-    try {
-      const storedBrand = localStorage.getItem("collab_name");
-      if (!storedBrand) {
-        setIsLoading(false);
-        return;
-      }
-      setCollabName(storedBrand);
-
-      const q = query(
-        collection(db, "products"),
-        where("brandName", "==", storedBrand)
-      );
-      
-      const querySnapshot = await getDocs(q);
-      const data = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      
-      data.sort((a: any, b: any) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
-      setProducts(data);
-    } catch (error) {
-      console.error("Error fetching collab inventory:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // --- LIVE REAL-TIME STOCK SYNC (FILTERED FOR COLLAB) ---
   useEffect(() => {
-    fetchMyProducts();
+    const storedBrand = localStorage.getItem("collab_name");
+    if (!storedBrand) {
+      setLoading(false);
+      return;
+    }
+    setCollabName(storedBrand);
+
+    const productsRef = collection(db, "products");
+    
+    const unsubscribe = onSnapshot(productsRef, (snapshot) => {
+      const fetchedProducts = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as Product[];
+      
+      // Filter ONLY products belonging to this collaborator
+      const myProducts = fetchedProducts.filter(p => {
+        const pBrand = (p.brandName || p.brand || "").trim().toUpperCase();
+        return pBrand === storedBrand.trim().toUpperCase();
+      });
+
+      // Sort by newest first
+      myProducts.sort((a: any, b: any) => {
+        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return timeB - timeA;
+      });
+
+      setProducts(myProducts);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching inventory data live:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const handleDelete = async (id: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete "${title}"? This cannot be undone.`)) {
-      try {
-        await deleteDoc(doc(db, "products", id));
-        fetchMyProducts(); 
-      } catch (error) {
-        console.error("Error deleting product:", error);
-        alert("Failed to delete product.");
-      }
+  // --- DELETE LOGIC ---
+  const handleDelete = async (productId: string, title: string) => {
+    if (!window.confirm(`Are you absolutely sure you want to delete "${title}"? This action cannot be undone.`)) {
+      return;
+    }
+    
+    try {
+      await deleteDoc(doc(db, "products", productId));
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      alert("Failed to delete product.");
     }
   };
 
-  // Open Edit Modal & Populate Data
-  const handleOpenEdit = (product: any) => {
+  // --- EDIT PRICING, FLASH SALE & STOCK LOGIC ---
+  const openEditModal = (product: Product) => {
+    setEditingProduct(product);
     setEditForm({
       title: product.title || "",
-      mrp: product.pricing?.mrp || "",
-      offerPrice: product.pricing?.offerPrice || "",
-      sizes: product.sizes || {}, // If it's clothing, it has sizes
-      stock: product.stock || 0     // If it's accessories, it just has total stock
+      mrp: product.pricing?.mrp?.toString() || "",
+      offerPrice: product.pricing?.offerPrice?.toString() || "",
+      isFlashSale: product.flashSale?.active || false,
+      flashPrice: product.flashSale?.price?.toString() || "",
+      flashEndTime: product.flashSale?.endTime 
+        ? new Date(product.flashSale.endTime).toISOString().slice(0, 16) 
+        : "",
+      sizes: product.sizes || {},
+      stock: product.stock || 0
     });
-    setEditingProduct(product);
   };
 
-  // Save Edits to Firebase
-  const handleSaveChanges = async (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
-    setIsUpdating(true);
+    setEditLoading(true);
 
     try {
       let totalCalculatedStock = 0;
       const parsedSizes: Record<string, number> = {};
 
-      // If the product uses sizes, sum them up
+      // If the product uses sizes, sum them up dynamically
       if (Object.keys(editForm.sizes).length > 0) {
         Object.entries(editForm.sizes).forEach(([size, qtyStr]) => {
           const qty = Number(qtyStr) || 0;
@@ -92,212 +144,328 @@ export default function CollabInventoryPage() {
           totalCalculatedStock += qty;
         });
       } else {
-        // If it's an accessory, just use the raw stock number
+        // Fallback for flat stock (like accessories)
         totalCalculatedStock = Number(editForm.stock) || 0;
       }
 
-      // Recalculate discount
-      const discount = editForm.mrp && editForm.offerPrice && Number(editForm.mrp) > Number(editForm.offerPrice) 
-        ? Math.round(((Number(editForm.mrp) - Number(editForm.offerPrice)) / Number(editForm.mrp)) * 100) 
-        : 0;
+      const mrpNum = Number(editForm.mrp);
+      const offerNum = Number(editForm.offerPrice);
+      const discount = Math.round(((mrpNum - offerNum) / mrpNum) * 100);
 
-      // Update Firestore
-      await updateDoc(doc(db, "products", editingProduct.id), {
+      const productRef = doc(db, "products", editingProduct.id);
+
+      await updateDoc(productRef, {
         title: editForm.title,
-        "pricing.mrp": Number(editForm.mrp),
-        "pricing.offerPrice": Number(editForm.offerPrice),
-        "pricing.discountPercent": discount,
+        pricing: {
+          mrp: mrpNum,
+          offerPrice: offerNum,
+          discountPercent: discount > 0 ? discount : 0
+        },
+        flashSale: editForm.isFlashSale && editForm.flashPrice && editForm.flashEndTime ? {
+          active: true,
+          price: Number(editForm.flashPrice),
+          endTime: new Date(editForm.flashEndTime).toISOString()
+        } : { active: false },
         sizes: parsedSizes,
         stock: totalCalculatedStock
       });
 
-      setEditingProduct(null); // Close modal
-      fetchMyProducts();       // Refresh UI
+      setEditingProduct(null);
     } catch (error) {
       console.error("Error updating product:", error);
       alert("Failed to update product details.");
     } finally {
-      setIsUpdating(false);
+      setEditLoading(false);
     }
   };
 
+  const filteredProducts = products.filter(p => 
+    (p.title || "").toLowerCase().includes(searchQuery.toLowerCase()) || 
+    (p.id || "").toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="w-full h-[60vh] flex flex-col items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-[#0A3622] mb-4" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Syncing Inventory...</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-[1400px] mx-auto pb-20 relative">
+    <div className="w-full max-w-[1400px] mx-auto pb-20">
       
       {/* HEADER */}
-      <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#0A0A0A]/10 pb-8">
+      <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#0A0A0A]/10 pb-6">
         <div>
-          <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+          <h1 className="text-3xl font-light tracking-[0.2em] uppercase text-[#0A0A0A] mb-2">
             My Inventory
-          </h2>
-          <p className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          </h1>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
             Track approvals, update pricing, and manage your live stock levels.
           </p>
         </div>
-        <div className="text-right">
-          <span className="text-2xl font-light text-[#0A0A0A] block">{products.length}</span>
-          <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">My Uploads</span>
+        
+        <div className="flex items-center gap-6">
+          <div className="flex flex-col items-end hidden md:flex">
+            <span className="text-2xl font-medium text-[#0A0A0A]">{products.length}</span>
+            <span className="text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Total Uploads</span>
+          </div>
+          <div className="relative w-full md:w-72">
+            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A0A0A]/40" />
+            <input 
+              type="text" 
+              placeholder="Search Catalog by Title or SKU..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full border border-[#0A0A0A]/10 py-3 pl-10 pr-4 text-[10px] font-bold tracking-widest uppercase outline-none focus:border-[#0A3622] rounded-sm bg-white transition-colors"
+            />
+          </div>
         </div>
       </header>
 
-      {/* INVENTORY TABLE */}
-      <div className="bg-white border border-[#0A0A0A]/10 shadow-sm overflow-hidden">
-        <div className="grid grid-cols-12 gap-4 p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
-          <div className="col-span-4 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Product Details</div>
-          <div className="col-span-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Category</div>
-          <div className="col-span-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Price (INR)</div>
-          <div className="col-span-1 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Stock</div>
-          <div className="col-span-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 text-center">Admin Status</div>
-          <div className="col-span-1 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 text-right">Actions</div>
+      {/* PRODUCTS LIST */}
+      <div className="flex flex-col gap-4">
+        {/* Table Headers */}
+        <div className="hidden lg:grid grid-cols-12 gap-6 px-6 py-3 border-b border-[#0A0A0A]/10 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          <div className="col-span-4">Product Info & Directory</div>
+          <div className="col-span-3">Live Size Inventory</div>
+          <div className="col-span-3">Current Pricing</div>
+          <div className="col-span-2 text-right">Actions</div>
         </div>
 
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-32 text-[#0A0A0A]/40 gap-4">
-            <Loader2 className="animate-spin" size={24} />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Syncing Catalog...</span>
-          </div>
-        ) : products.length === 0 ? (
-          <div className="text-center py-32 text-[#0A0A0A]/40">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em]">You haven't uploaded any products yet.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col">
-            {products.map((product) => {
-              const displayImage = 
-                (product.images && product.images.length > 0) ? product.images[0] :
-                (product.variants && product.variants.length > 0 && product.variants[0].images) ? product.variants[0].images[0] : 
-                null;
+        <AnimatePresence mode="wait">
+          {filteredProducts.length === 0 ? (
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="py-24 flex flex-col items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] rounded-sm mt-4"
+            >
+              <Package size={32} className="text-[#0A0A0A]/20 mb-4" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">No products found in your inventory.</p>
+            </motion.div>
+          ) : (
+            filteredProducts.map((product) => {
+              // Resolve primary image
+              let mainImage = "";
+              if (product.variants && product.variants.length > 0 && product.variants[0].images.length > 0) {
+                mainImage = product.variants[0].images[0];
+              } else if (product.images && product.images.length > 0) {
+                mainImage = product.images[0];
+              }
+
+              // Calculate total stock
+              const totalStock = product.sizes ? Object.values(product.sizes).reduce((a, b) => a + b, 0) : (product.stock || 0);
+              const isFlash = product.flashSale?.active && new Date(product.flashSale.endTime).getTime() > Date.now();
+              const isApproved = product.status === "approved" || !product.status;
 
               return (
-                <div key={product.id} className="grid grid-cols-12 gap-4 p-6 border-b border-[#0A0A0A]/5 hover:bg-[#FAFAFA] transition-colors items-center last:border-0">
+                <motion.div 
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  key={product.id} 
+                  className="bg-white border border-[#0A0A0A]/10 rounded-sm p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-sm hover:shadow-md transition-shadow"
+                >
                   
-                  <div className="col-span-4 flex items-center gap-4 pr-4">
-                    <div className="w-12 h-16 bg-[#EFEBE4] border border-[#0A0A0A]/5 flex items-center justify-center shrink-0 overflow-hidden">
-                      {displayImage ? (
-                        <img src={displayImage} alt={product.title} className="w-full h-full object-cover" />
+                  {/* 1. PRODUCT INFO */}
+                  <div className="lg:col-span-4 flex items-center gap-4">
+                    <div className="w-16 h-20 bg-[#FAFAFA] rounded-sm overflow-hidden flex-shrink-0 border border-[#0A0A0A]/5 flex items-center justify-center">
+                      {mainImage ? (
+                        <img src={mainImage} alt={product.title} className="w-full h-full object-cover" />
                       ) : (
-                        <ImageIcon size={14} className="text-[#0A0A0A]/20" />
+                        <ImageIcon size={20} className="text-[#0A0A0A]/20" />
                       )}
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-medium text-[#0A0A0A] truncate">{product.title || "Untitled Creation"}</span>
-                      <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate">
-                        {product.brandName}
+                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1 line-clamp-1">
+                        {product.brandName || collabName} • SKU: {product.id.slice(0, 6)}
                       </span>
+                      <h3 className="text-xs font-semibold text-[#0A0A0A] uppercase tracking-wide line-clamp-2 mb-2 leading-snug">
+                        {product.title}
+                      </h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[8px] font-bold uppercase tracking-widest text-[#0A3622] bg-[#0A3622]/5 px-2 py-1 rounded-sm border border-[#0A3622]/10">
+                          {product.department} / {product.category}
+                        </span>
+                        {isApproved ? (
+                          <span className="text-[8px] font-bold uppercase tracking-widest text-green-600 bg-green-50 px-2 py-1 rounded-sm border border-green-100 flex items-center gap-1">
+                            <CheckCircle2 size={10} /> Approved
+                          </span>
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase tracking-widest text-[#F2A900] bg-[#F2A900]/10 px-2 py-1 rounded-sm border border-[#F2A900]/20 flex items-center gap-1">
+                            <Clock size={10} /> Pending
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="col-span-2 flex items-center">
-                    <span className="px-3 py-1.5 bg-[#0A0A0A]/5 text-[#0A0A0A]/60 text-[8px] font-bold uppercase tracking-[0.2em] rounded-sm truncate">
-                      {product.department} / {product.category}
+                  {/* 2. LIVE SIZES & STOCK */}
+                  <div className="lg:col-span-3 flex flex-col gap-2">
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 lg:hidden mb-1">Live Inventory</span>
+                    {product.sizes && Object.keys(product.sizes).length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(product.sizes).map(([size, qty]) => (
+                          <div key={size} className={`flex items-center gap-1.5 px-2 py-1 border rounded-sm ${qty > 0 ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]' : 'bg-red-50 border-red-100 text-red-400 opacity-60'}`}>
+                            <span className="text-[9px] font-bold uppercase tracking-wider">{size}:</span>
+                            <span className="text-[10px] font-medium">{qty}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[10px] font-bold tracking-widest uppercase text-[#0A0A0A]">
+                        {totalStock > 0 ? `${totalStock} Units Active` : <span className="text-red-500">Out of Stock</span>}
+                      </span>
+                    )}
+                    <span className="text-[8px] font-bold tracking-widest text-[#0A0A0A]/40 uppercase mt-1">
+                      Total Units: {totalStock}
                     </span>
                   </div>
 
-                  <div className="col-span-2 flex flex-col justify-center">
-                    <span className="text-xs font-bold text-[#0A0A0A]">
-                      ₹{Number(product.pricing?.offerPrice || product.price || 0).toLocaleString('en-IN')}
-                    </span>
-                    {product.pricing?.mrp && (
-                      <span className="text-[9px] font-medium line-through text-[#0A0A0A]/30 mt-0.5">
-                        ₹{Number(product.pricing.mrp).toLocaleString('en-IN')}
-                      </span>
+                  {/* 3. CURRENT PRICING */}
+                  <div className="lg:col-span-3 flex flex-col gap-1.5">
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 lg:hidden mb-1">Pricing</span>
+                    
+                    {isFlash ? (
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg font-bold text-red-600">₹{product.flashSale?.price.toLocaleString('en-IN')}</span>
+                          <span className="bg-red-50 text-red-600 border border-red-100 px-1.5 py-0.5 rounded-sm text-[8px] font-bold uppercase tracking-widest flex items-center gap-1">
+                            <Zap size={8} className="fill-current" /> Flash Live
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-medium text-[#0A0A0A]/40 line-through">Std Offer: ₹{product.pricing?.offerPrice.toLocaleString('en-IN')}</span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg font-bold text-[#0A3622]">₹{(product.pricing?.offerPrice || 0).toLocaleString('en-IN')}</span>
+                          {product.pricing?.discountPercent && product.pricing.discountPercent > 0 && (
+                            <span className="text-[9px] font-bold text-red-500 tracking-widest">{product.pricing.discountPercent}% OFF</span>
+                          )}
+                        </div>
+                        {product.pricing?.mrp && product.pricing.mrp > product.pricing.offerPrice && (
+                          <span className="text-[10px] font-medium text-[#0A0A0A]/40 line-through">MRP: ₹{product.pricing.mrp.toLocaleString('en-IN')}</span>
+                        )}
+                      </div>
                     )}
                   </div>
 
-                  <div className="col-span-1 flex items-center">
-                    <span className="text-[10px] font-bold text-[#0A0A0A]">
-                      {product.stock || 0} Units
-                    </span>
-                  </div>
-
-                  <div className="col-span-2 flex items-center justify-center">
-                    <span className="px-3 py-1 bg-green-50 border border-green-200 text-green-700 text-[8px] font-bold uppercase tracking-[0.2em] rounded-sm flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> {product.status || 'APPROVED'}
-                    </span>
-                  </div>
-
-                  <div className="col-span-1 flex items-center justify-end gap-2">
-                    {/* EDIT BUTTON ADDED HERE */}
+                  {/* 4. ACTIONS */}
+                  <div className="lg:col-span-2 flex items-center justify-end gap-3">
                     <button 
-                      onClick={() => handleOpenEdit(product)}
-                      className="w-8 h-8 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:border-[#0A0A0A]/30 transition-all bg-white"
-                      title="Quick Edit Stock & Price"
+                      onClick={() => openEditModal(product)}
+                      className="w-10 h-10 flex items-center justify-center border border-[#0A0A0A]/20 text-[#0A0A0A] rounded-full hover:bg-[#0A0A0A]/5 transition-colors shadow-sm"
+                      title="Edit Pricing & Offers"
                     >
-                      <Edit2 size={12} />
+                      <Edit2 size={14} />
                     </button>
                     <button 
                       onClick={() => handleDelete(product.id, product.title)}
-                      className="w-8 h-8 rounded-full border border-red-100 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 transition-all bg-white"
+                      className="w-10 h-10 flex items-center justify-center border border-red-200 text-red-500 rounded-full hover:bg-red-50 transition-colors shadow-sm"
                       title="Delete Product"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
 
-                </div>
+                </motion.div>
               );
-            })}
-          </div>
-        )}
+            })
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* QUICK EDIT MODAL */}
+      {/* --- EDIT PRICING & STOCK MODAL --- */}
       <AnimatePresence>
         {editingProduct && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setEditingProduct(null)} className="absolute inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm cursor-pointer" />
-            
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-lg shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col">
-              
-              <div className="px-8 py-6 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
-                <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Quick Edit</h2>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate max-w-[300px]">
-                    {editingProduct.title}
-                  </p>
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setEditingProduct(null)}
+              className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white shadow-2xl rounded-sm border border-[#0A0A0A]/10 overflow-hidden z-10 flex flex-col max-h-[90vh]"
+            >
+              <div className="flex justify-between items-center p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0">
+                <div className="flex flex-col">
+                  <h2 className="text-lg font-light tracking-[0.1em] text-[#0A0A0A] uppercase">Edit Product Console</h2>
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mt-1 line-clamp-1">
+                    SKU: {editingProduct.id.slice(0, 8)}
+                  </span>
                 </div>
-                <button onClick={() => setEditingProduct(null)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors">
-                  <X size={20} strokeWidth={1.5} />
-                </button>
+                <button onClick={() => setEditingProduct(null)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors"><X size={20}/></button>
               </div>
 
-              <form onSubmit={handleSaveChanges} className="p-8 flex flex-col gap-6">
+              <div className="p-8 flex flex-col gap-8 overflow-y-auto no-scrollbar">
                 
+                {/* Product Title Edit */}
                 <div className="flex flex-col gap-2">
                   <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Product Title</label>
                   <input 
-                    type="text" 
-                    value={editForm.title} 
-                    onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                    className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors" 
+                    type="text" value={editForm.title} onChange={(e) => setEditForm({...editForm, title: e.target.value})}
+                    className="w-full border-b border-[#0A0A0A]/20 py-2 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent uppercase"
                   />
                 </div>
 
+                {/* Standard Pricing Edit */}
                 <div className="grid grid-cols-2 gap-6">
                   <div className="flex flex-col gap-2">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">MRP ₹</label>
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Actual MRP (₹)</label>
                     <input 
-                      type="number" 
-                      value={editForm.mrp} 
-                      onChange={(e) => setEditForm({...editForm, mrp: e.target.value})}
-                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors" 
+                      type="number" value={editForm.mrp} onChange={(e) => setEditForm({...editForm, mrp: e.target.value})}
+                      className="w-full border-b border-[#0A0A0A]/20 py-2 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-transparent"
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Offer Price ₹</label>
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Offer Price (₹)</label>
                     <input 
-                      type="number" 
-                      value={editForm.offerPrice} 
-                      onChange={(e) => setEditForm({...editForm, offerPrice: e.target.value})}
-                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors" 
+                      type="number" value={editForm.offerPrice} onChange={(e) => setEditForm({...editForm, offerPrice: e.target.value})}
+                      className="w-full border-b border-[#0A0A0A]/20 py-2 text-sm font-medium text-[#0A3622] outline-none focus:border-[#0A3622] transition-colors bg-transparent"
                     />
                   </div>
                 </div>
 
-                {/* Smart Inventory Section: Renders sizes if they exist, or raw stock if they don't */}
+                {/* Flash Sale Edit */}
+                <div className={`border p-6 rounded-sm transition-colors ${editForm.isFlashSale ? 'border-red-200 bg-red-50/50' : 'border-[#0A0A0A]/10 bg-[#FAFAFA]/50'}`}>
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 text-[#0A0A0A]">
+                      <Clock size={14} className={editForm.isFlashSale ? "text-red-500" : "text-[#0A0A0A]/40"} /> Temporary Flash Sale
+                    </h3>
+                    <input 
+                      type="checkbox" checked={editForm.isFlashSale} 
+                      onChange={(e) => setEditForm({...editForm, isFlashSale: e.target.checked})} 
+                      className="accent-[#0A3622] w-4 h-4 cursor-pointer" 
+                    />
+                  </div>
+
+                  <AnimatePresence>
+                    {editForm.isFlashSale && (
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="flex flex-col gap-5 overflow-hidden">
+                        <div className="flex flex-col gap-2">
+                          <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Flash Discount Price (₹)</label>
+                          <input 
+                            type="number" value={editForm.flashPrice} onChange={(e) => setEditForm({...editForm, flashPrice: e.target.value})}
+                            className="w-full border-b border-[#0A0A0A]/20 py-2 text-sm font-bold text-red-600 bg-transparent outline-none focus:border-red-500 transition-colors"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Sale End Date & Time</label>
+                          <input 
+                            type="datetime-local" value={editForm.flashEndTime} onChange={(e) => setEditForm({...editForm, flashEndTime: e.target.value})}
+                            className="w-full border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none focus:border-[#0A3622] transition-colors"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Smart Inventory Section */}
                 {Object.keys(editForm.sizes).length > 0 ? (
-                  <div className="flex flex-col gap-4 mt-2 border-t border-[#0A0A0A]/10 pt-6">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Inventory by Size</label>
+                  <div className="flex flex-col gap-4 border-t border-[#0A0A0A]/10 pt-6">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Inventory Levels by Size</label>
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-4">
                       {Object.keys(editForm.sizes).map(size => (
                         <div key={size} className="flex flex-col gap-1 border border-[#0A0A0A]/10 p-2 bg-[#FAFAFA] rounded-sm">
@@ -313,27 +481,32 @@ export default function CollabInventoryPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2 mt-2 border-t border-[#0A0A0A]/10 pt-6">
+                  <div className="flex flex-col gap-2 border-t border-[#0A0A0A]/10 pt-6">
                     <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Total Available Stock</label>
                     <input 
                       type="number" 
                       value={editForm.stock} 
                       onChange={(e) => setEditForm({...editForm, stock: e.target.value})}
-                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors" 
+                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors" 
                     />
                   </div>
                 )}
+              </div>
 
-                <div className="mt-6 flex gap-4">
-                  <button type="button" onClick={() => setEditingProduct(null)} className="flex-1 py-4 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#FAFAFA] transition-colors rounded-sm">
-                    Cancel
-                  </button>
-                  <button type="submit" disabled={isUpdating} className="flex-1 py-4 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-xl">
-                    {isUpdating ? <Loader2 size={14} className="animate-spin" /> : <>Save Changes <Check size={14} /></>}
-                  </button>
-                </div>
-
-              </form>
+              <div className="p-6 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex justify-end gap-4 shrink-0">
+                <button 
+                  onClick={() => setEditingProduct(null)} disabled={editLoading}
+                  className="px-6 py-4 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 hover:text-[#0A0A0A] transition-colors rounded-sm"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleSaveEdit} disabled={editLoading}
+                  className="px-8 py-4 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors flex items-center gap-2 shadow-xl"
+                >
+                  {editLoading ? <Loader2 size={12} className="animate-spin" /> : "Save Changes"}
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

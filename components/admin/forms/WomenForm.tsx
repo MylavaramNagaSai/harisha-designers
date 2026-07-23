@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Upload, Check, Loader2, Plus, X, Palette } from "lucide-react";
+import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide-react";
 import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
+import { ChromePicker } from "react-color";
 
 interface WomenFormProps {
   category: string;
-  collabName?: string; // --- ADDED: Prop for B2B Logic ---
+  collabName?: string;
 }
 
-// --- NEW VARIANT TYPE ---
 type ColorVariant = {
   name: string;
   hex: string;
@@ -29,28 +29,43 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
   const department = "women"; 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Basic Details
+  // --- 1. BASIC INFO ---
   const [title, setTitle] = useState("");
-  const [brand, setBrand] = useState("Harisha Designers");
+  const [brand, setBrand] = useState(collabName || "Harisha Designers");
   const [description, setDescription] = useState("");
 
-  // Pricing
+  // --- 2. PRICING ENGINE ---
   const [mrp, setMrp] = useState("");
   const [offerPrice, setOfferPrice] = useState("");
   const discount = mrp && offerPrice && Number(mrp) > Number(offerPrice) 
     ? Math.round(((Number(mrp) - Number(offerPrice)) / Number(mrp)) * 100) 
     : 0;
 
-  // --- NEW COLOR & VARIANT LOGIC ---
+  // --- 3. FLASH SALE ENGINE ---
+  const [isFlashSale, setIsFlashSale] = useState(false);
+  const [flashPrice, setFlashPrice] = useState<number | "">("");
+  const [flashEndTime, setFlashEndTime] = useState("");
+
+  // --- 4. COLOR & VARIANT LOGIC ---
   const [colors, setColors] = useState<ColorVariant[]>([]);
   const [activeColor, setActiveColor] = useState<string | null>(null);
-  
-  // Maps color names to their specific 5 image slots
   const [variantImages, setVariantImages] = useState<Record<string, VariantImages>>({});
   
-  // Inputs for adding a new color
-  const [newColorHex, setNewColorHex] = useState("#000000");
+  const [newColorHex, setNewColorHex] = useState("#0A3622");
   const [newColorName, setNewColorName] = useState("");
+  
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setShowColorPicker(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleAddColor = () => {
     if (!newColorName.trim()) {
@@ -64,27 +79,21 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
     }
 
     setColors([...colors, { name: nameUpper, hex: newColorHex }]);
-    
-    // Initialize 5 empty image slots for this new color
     setVariantImages(prev => ({
       ...prev,
       [nameUpper]: { files: [null, null, null, null, null], previews: ['', '', '', '', ''] }
     }));
-    
-    // Auto-select the newly added color
     setActiveColor(nameUpper);
     setNewColorName("");
+    setShowColorPicker(false); 
   };
 
   const removeColor = (colorName: string) => {
     setColors(colors.filter(c => c.name !== colorName));
-    
-    // Clean up images from state
     const updatedVariants = { ...variantImages };
     delete updatedVariants[colorName];
     setVariantImages(updatedVariants);
 
-    // Shift active tab if needed
     if (activeColor === colorName) {
       setActiveColor(colors.length > 1 ? colors.filter(c => c.name !== colorName)[0].name : null);
     }
@@ -121,7 +130,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
     });
   };
 
-  // Sizes & Dynamic Inventory Tracking
+  // --- 5. INVENTORY ENGINE ---
   const [sizeInventory, setSizeInventory] = useState<Record<string, string>>({});
   const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "FS"];
 
@@ -138,7 +147,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
     setSizeInventory(prev => ({ ...prev, [size]: quantity }));
   };
 
-  // Specs
+  // --- 6. SPECIFICATIONS ---
   const [specs, setSpecs] = useState([{ field: "", value: "" }]);
   const addSpecField = () => setSpecs([...specs, { field: "", value: "" }]);
   const updateSpec = (index: number, key: 'field' | 'value', val: string) => {
@@ -158,8 +167,11 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
       alert("Please add at least one color variant and upload its images.");
       return;
     }
+    if (isFlashSale && (!flashPrice || !flashEndTime)) {
+      alert("Please configure the Flash Sale Price and End Time, or disable the Flash Sale toggle.");
+      return;
+    }
 
-    // Ensure every color has at least one image
     for (const color of colors) {
       const hasImage = variantImages[color.name].files.some(file => file !== null);
       if (!hasImage) {
@@ -172,7 +184,6 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
     try {
       const finalVariants = [];
 
-      // 1. Upload Images to Firebase Storage dynamically mapped to their colors
       for (const color of colors) {
         const uploadedUrls: string[] = [];
         const filesToUpload = variantImages[color.name].files;
@@ -181,7 +192,6 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
           const file = filesToUpload[i];
           if (file) {
             const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
-            // Added color name to storage path to keep your bucket organized
             const fileRef = ref(storage, `products/${department}/${category}/${color.name}/${fileName}`);
             await uploadBytes(fileRef, file);
             const downloadUrl = await getDownloadURL(fileRef);
@@ -196,7 +206,6 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
         });
       }
 
-      // 2. Parse Data
       const cleanedSpecs = specs.filter(s => s.field.trim() !== "" && s.value.trim() !== "");
       const parsedSizes: Record<string, number> = {};
       let totalCalculatedStock = 0;
@@ -207,20 +216,24 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
         totalCalculatedStock += qty;
       });
 
-      // 3. Push to Firestore using the new Variant Schema
       await addDoc(collection(db, "products"), {
         title,
-        brandName: collabName || brand, // --- DYNAMIC TAGGING LOGIC ---
-        uploadedBy: collabName ? "collaborator" : "admin", // --- IDENTIFIER LOGIC ---
+        brandName: collabName || brand, 
+        uploadedBy: collabName ? "collaborator" : "admin", 
         description,
         pricing: {
           mrp: Number(mrp),
           offerPrice: Number(offerPrice),
           discountPercent: discount
         },
+        flashSale: isFlashSale && flashPrice && flashEndTime ? {
+          active: true,
+          price: Number(flashPrice),
+          endTime: new Date(flashEndTime).toISOString()
+        } : { active: false },
         sizes: parsedSizes,
         stock: totalCalculatedStock,
-        variants: finalVariants, // <-- New structure combining colors and images
+        variants: finalVariants, 
         specifications: cleanedSpecs,
         department: department,
         category: category.toLowerCase(),
@@ -228,7 +241,6 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
         createdAt: serverTimestamp(),
       });
 
-      // --- DYNAMIC REDIRECT LOGIC ---
       if (collabName) {
         router.push("/collab/dashboard/inventory");
       } else {
@@ -256,7 +268,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
         
-        {/* LEFT COLUMN */}
+        {/* --- LEFT COLUMN --- */}
         <div className="lg:col-span-2 flex flex-col gap-10">
           
           <div className="flex flex-col gap-3">
@@ -270,7 +282,6 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
 
           <div className="flex flex-col gap-3">
             <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Brand Name</label>
-            {/* --- LOCKED BRAND INPUT --- */}
             <input 
               type="text" 
               placeholder="e.g. Harisha Designers" 
@@ -290,18 +301,18 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             <div className="flex justify-between items-center mb-2">
               <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Media Configuration</label>
               {activeColor && (
-                <span className="px-3 py-1 bg-[#0A0A0A]/5 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] rounded-sm flex items-center gap-2">
+                <span className="px-3 py-1 bg-[#0A0A0A]/5 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] rounded-sm flex items-center gap-2 border border-[#0A0A0A]/10">
                   <span className="w-2 h-2 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: colors.find(c => c.name === activeColor)?.hex }}></span>
                   Editing: {activeColor}
                 </span>
               )}
             </div>
 
-            {/* Sub-tabs for switching between uploaded colors */}
             {colors.length > 0 && (
               <div className="flex gap-2 mb-4 overflow-x-auto pb-2 no-scrollbar">
                 {colors.map(color => (
                   <button
+                    type="button"
                     key={color.name}
                     onClick={() => setActiveColor(color.name)}
                     className={`flex items-center gap-2 px-4 py-2 border text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap ${
@@ -331,8 +342,9 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                       <>
                         <img src={variantImages[activeColor].previews[index]} alt={`Preview ${index}`} className="w-full h-full object-cover" />
                         <button 
+                          type="button"
                           onClick={() => removeImage(index)}
-                          className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity rounded-sm border border-[#0A0A0A]/5"
                         >
                           <X size={12} strokeWidth={2} />
                         </button>
@@ -367,7 +379,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
           <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-8">
             <div className="flex justify-between items-center">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Custom Specifications</h3>
-              <button onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest" title="Add Field">
+              <button type="button" onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest" title="Add Field">
                 <Plus size={14} /> Add Field
               </button>
             </div>
@@ -392,6 +404,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                     />
                   </div>
                   <button 
+                    type="button"
                     onClick={() => removeSpecField(idx)} 
                     className="pb-2 text-[#0A0A0A]/20 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
                   >
@@ -407,32 +420,60 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
 
         </div>
 
-        {/* RIGHT COLUMN */}
+        {/* --- RIGHT COLUMN --- */}
         <div className="lg:col-span-1 flex flex-col gap-10">
           
-          {/* THE NEW COLOR PICKER WIDGET */}
-          <div className="border border-[#0A0A0A]/10 p-6 bg-white shadow-sm flex flex-col gap-5 relative overflow-hidden">
-             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-400 via-fuchsia-500 to-indigo-500 opacity-20"></div>
+          {/* ADVANCED REACT-COLOR GENERATOR */}
+          <div className="border border-[#0A0A0A]/10 p-6 bg-white shadow-sm flex flex-col gap-5 relative overflow-visible">
+             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 opacity-20"></div>
              
              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Generator</h3>
              
-             <div className="flex flex-col gap-4">
+             <div className="flex flex-col gap-5">
                 <div className="flex gap-4 items-end">
                    
-                   {/* Native Color Picker masked as a clean circle */}
-                   <div className="flex flex-col gap-2 shrink-0">
+                   {/* Advanced Color Picker Trigger */}
+                   <div className="flex flex-col gap-2 shrink-0 relative">
                      <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Pick Shade</label>
-                     <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#0A0A0A]/20 shadow-sm cursor-pointer hover:scale-105 transition-transform">
-                       <input 
-                         type="color" 
-                         value={newColorHex} 
-                         onChange={(e) => setNewColorHex(e.target.value)}
-                         className="absolute -top-4 -left-4 w-20 h-20 cursor-pointer"
-                       />
+                     <div 
+                       onClick={() => setShowColorPicker(!showColorPicker)}
+                       className="w-10 h-10 rounded-full border border-[#0A0A0A]/20 shadow-sm cursor-pointer flex items-center justify-center hover:scale-105 transition-transform"
+                       style={{ backgroundColor: newColorHex }}
+                     >
+                       <Pipette size={14} className={newColorHex === '#FFFFFF' || newColorHex.toLowerCase() === '#ffffff' ? 'text-[#0A0A0A]/40' : 'text-white/60'} />
                      </div>
+
+                     {/* The UPGRADED react-color ChromePicker Popover */}
+                     <AnimatePresence>
+                       {showColorPicker && (
+                         <motion.div 
+                           initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                           animate={{ opacity: 1, y: 0, scale: 1 }}
+                           exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                           ref={popoverRef}
+                           className="absolute top-full left-0 mt-3 z-50 shadow-2xl rounded-xl border border-[#0A0A0A]/10 bg-white"
+                         >
+                           <ChromePicker 
+                             color={newColorHex} 
+                             onChange={(color) => setNewColorHex(color.hex)}
+                             disableAlpha={true}
+                             styles={{
+                               default: {
+                                 picker: { 
+                                   width: '340px', // Dramatically increased size for precision
+                                   boxShadow: 'none', 
+                                   borderRadius: '12px',
+                                   padding: '16px',
+                                   fontFamily: 'inherit'
+                                 }
+                               }
+                             }}
+                           />
+                         </motion.div>
+                       )}
+                     </AnimatePresence>
                    </div>
 
-                   {/* Marketing Name Input */}
                    <div className="flex flex-col gap-2 flex-grow">
                      <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Marketing Name</label>
                      <input 
@@ -441,22 +482,29 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                        value={newColorName}
                        onChange={(e) => setNewColorName(e.target.value)}
                        onKeyDown={(e) => e.key === 'Enter' && handleAddColor()}
-                       className="bg-transparent border-b border-[#0A0A0A]/20 pb-2.5 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors"
+                       className="bg-transparent border-b border-[#0A0A0A]/20 pb-2.5 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors uppercase"
                      />
                    </div>
                 </div>
 
-                <button 
-                  onClick={handleAddColor}
-                  className="w-full py-3 bg-[#0A0A0A]/5 text-[#0A0A0A] border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-white transition-all text-[9px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 mt-2"
-                >
-                  <Plus size={12} /> Add Color Variant
-                </button>
+                <div className="flex items-center justify-between border-t border-[#0A0A0A]/5 pt-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">HEX:</span>
+                    <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{newColorHex.toUpperCase()}</span>
+                  </div>
+                  <button 
+                    type="button"
+                    onClick={handleAddColor}
+                    className="px-4 py-2 bg-[#0A0A0A]/5 text-[#0A0A0A] border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-white transition-all text-[9px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 rounded-sm"
+                  >
+                    <Plus size={12} /> Add
+                  </button>
+                </div>
              </div>
 
-             {/* Display Added Colors */}
+             {/* Display Added Colors Below */}
              {colors.length > 0 && (
-               <div className="mt-4 pt-4 border-t border-[#0A0A0A]/5 flex flex-col gap-3">
+               <div className="mt-2 pt-4 border-t border-[#0A0A0A]/5 flex flex-col gap-3">
                  <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Configured Variants</label>
                  <div className="flex flex-wrap gap-2">
                    <AnimatePresence>
@@ -466,9 +514,9 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                          key={color.name} 
                          className="px-3 py-1.5 bg-white border border-[#0A0A0A]/20 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] flex items-center gap-2 shadow-sm rounded-sm"
                        >
-                         <span className="w-2 h-2 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: color.hex }}></span>
+                         <span className="w-2.5 h-2.5 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: color.hex }}></span>
                          {color.name}
-                         <button onClick={() => removeColor(color.name)} className="text-[#0A0A0A]/30 hover:text-red-500 transition-colors ml-1"><X size={10} strokeWidth={3} /></button>
+                         <button type="button" onClick={() => removeColor(color.name)} className="text-[#0A0A0A]/30 hover:text-red-500 transition-colors ml-1"><X size={10} strokeWidth={3} /></button>
                        </motion.div>
                      ))}
                    </AnimatePresence>
@@ -507,6 +555,32 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             </div>
           </div>
 
+          {/* FLASH SALE ENGINE */}
+          <div className={`border p-6 rounded-sm shadow-sm transition-colors duration-300 ${isFlashSale ? 'border-[#F2A900] bg-[#F2A900]/[0.03]' : 'border-[#0A0A0A]/10 bg-white'}`}>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] flex items-center gap-2">
+                <Clock size={12} className={isFlashSale ? "text-[#F2A900]" : "text-[#0A0A0A]/40"} /> Flash Sale
+              </h3>
+              <input type="checkbox" checked={isFlashSale} onChange={e => setIsFlashSale(e.target.checked)} className="accent-[#0A0A0A] w-4 h-4 cursor-pointer" />
+            </div>
+            
+            <AnimatePresence>
+              {isFlashSale && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-5 overflow-hidden">
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2">Flash Discount Price ₹</label>
+                    <input type="number" value={flashPrice} onChange={e => setFlashPrice(Number(e.target.value))} className="w-full border-b border-[#0A0A0A]/20 py-2 text-lg font-light text-[#F2A900] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2">Sale Ends At</label>
+                    <input type="datetime-local" value={flashEndTime} onChange={e => setFlashEndTime(e.target.value)} className="w-full border-b border-[#0A0A0A]/20 py-2 text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* INVENTORY ENGINE */}
           <div className="flex flex-col gap-5">
             <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Available Sizes & Stock</h3>
             
@@ -515,11 +589,12 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                 const isSelected = sizeInventory[size] !== undefined;
                 return (
                   <button
+                    type="button"
                     key={size}
                     onClick={() => toggleSize(size)}
                     className={`w-10 h-10 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-all ${
                       isSelected
-                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white shadow-sm"
                         : "border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A0A0A]"
                     }`}
                   >
@@ -555,6 +630,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
 
       <div className="mt-16 pt-8 border-t border-[#0A0A0A]/10 flex justify-end">
         <button 
+          type="button"
           onClick={handleSubmit}
           disabled={isSubmitting}
           className="px-10 py-5 bg-[#0A0A0A] text-white text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl"

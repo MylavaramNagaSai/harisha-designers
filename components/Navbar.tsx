@@ -21,7 +21,7 @@ import StudioMenu from "./menu-items/StudioMenu";
 import AccessoriesMenu from "./menu-items/AccessoriesMenu";
 
 // --- CONTEXT IMPORTS ---
-import { useCart } from "@/app/context/CartContext";
+import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/app/context/WishlistContext";
 
 // --- HELPER: GET SINGLE INITIAL ---
@@ -33,6 +33,14 @@ const getInitials = (name?: string | null, email?: string | null) => {
     return email.trim().charAt(0).toUpperCase();
   }
   return "U";
+};
+
+// --- HELPER: GET PRODUCT PRICE ---
+const getProductPrice = (product: any) => {
+  const offerPrice = Number(product.pricing?.offerPrice || product.offerPrice || product.price || 0);
+  const mrp = Number(product.pricing?.mrp || product.mrp || 0);
+  
+  return offerPrice > 0 ? offerPrice : mrp;
 };
 
 export default function Navbar() {
@@ -50,11 +58,12 @@ export default function Navbar() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  // --- MARQUEE STATE ---
-  const [announcement, setAnnouncement] = useState("✨ Welcome to Harisha Designers. Book your exclusive consultation today. ✨");
+  // --- UPGRADED MARQUEE STATE ---
+  const [marqueeUpdates, setMarqueeUpdates] = useState<string[]>([
+    "WELCOME TO HARISHA DESIGNERS. BOOK YOUR EXCLUSIVE CONSULTATION TODAY."
+  ]);
   
   const navRef = useRef<HTMLElement>(null);
-  const isHome = pathname === "/";
 
   // --- LIVE SEARCH ENGINE STATES ---
   const searchRef = useRef<HTMLDivElement>(null);
@@ -63,6 +72,33 @@ export default function Navbar() {
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasFetchedProducts, setHasFetchedProducts] = useState(false);
+
+  // --- BANK-LEVEL SECURE LOGOUT ---
+  const handleSecureLogout = async () => {
+    try {
+      setIsProfileOpen(false);
+      
+      // 1. Terminate Firebase Authentication Session
+      await signOut(auth);
+
+      // 2. Annihilate all browser-side saved data
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // 3. Clear all accessible cookies
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c
+          .replace(/^ +/, "")
+          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+
+      // 4. Force a hard navigation to wipe React memory and destroy the back-button state
+      window.location.replace("/login");
+      
+    } catch (error) {
+      console.error("Secure logout failed:", error);
+    }
+  };
 
   // 1. Fetch products into memory only when the user clicks the search bar
   const handleSearchFocus = async () => {
@@ -97,11 +133,18 @@ export default function Navbar() {
     }
   }, [searchQuery, allProducts]);
 
-  // --- LIVE FIREBASE LISTENER FOR MARQUEE ---
+  // --- LIVE FIREBASE LISTENER FOR ARRAY MARQUEE ---
   useEffect(() => {
     const unsubMarquee = onSnapshot(doc(db, "settings", "announcement"), (docSnap) => {
-      if (docSnap.exists() && docSnap.data().message) {
-        setAnnouncement(docSnap.data().message);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.updates && data.updates.length > 0) {
+          setMarqueeUpdates(data.updates.map((u: any) => u.text));
+        } else if (data.message) {
+          setMarqueeUpdates([data.message.replace(/✨/g, '').trim()]);
+        } else {
+          setMarqueeUpdates(["WELCOME TO HARISHA DESIGNERS. BOOK YOUR EXCLUSIVE CONSULTATION TODAY."]);
+        }
       }
     });
     return () => unsubMarquee(); 
@@ -163,10 +206,10 @@ export default function Navbar() {
       {/* 1. FIXED HEADER CONTAINER */}
       <header ref={navRef} className="fixed top-0 left-0 w-full z-50 flex flex-col shadow-[0_4px_20px_rgb(10,54,34,0.02)]">
         
-        {/* MAIN NAVBAR - Using Flexbox for Perfect 3-Zone Centering */}
+        {/* MAIN NAVBAR */}
         <nav className="relative z-20 w-full flex items-center justify-between px-6 lg:px-12 h-24 bg-white/95 backdrop-blur-xl transition-all">
           
-          {/* ZONE 1: LOGO (Left Aligned) */}
+          {/* ZONE 1: LOGO */}
           <div className="flex-shrink-0 flex items-center h-full">
             <Link href="/" className="relative z-20 flex items-center justify-start h-full cursor-pointer">
               <motion.div
@@ -193,7 +236,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* ZONE 2: MENU ITEMS (Perfectly Centered and Equally Spaced) */}
+          {/* ZONE 2: MENU ITEMS */}
           <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-14 h-full px-4">
             <div className="h-full flex items-center py-4">
               <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
@@ -229,10 +272,10 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* ZONE 3: UTILITIES (Right Aligned) */}
+          {/* ZONE 3: UTILITIES */}
           <div className="flex-shrink-0 flex items-center justify-end gap-4 lg:gap-5 z-10">
             
-            {/* --- UPGRADED LIVE SEARCH ENGINE --- */}
+            {/* LIVE SEARCH ENGINE */}
             <div className="relative flex items-center mr-1 group" ref={searchRef}>
               <Search size={14} strokeWidth={2.5} className="absolute left-4 text-[#0F1C16]/40 group-focus-within:text-[#0A3622] transition-colors z-10" />
               <input 
@@ -244,7 +287,6 @@ export default function Navbar() {
                 className="w-40 lg:w-56 xl:w-72 bg-[#0A3622]/[0.03] hover:bg-[#0A3622]/[0.06] text-xs tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 py-2.5 pl-10 pr-5 rounded-full outline-none focus:bg-[#0A3622]/[0.08] focus:ring-1 focus:ring-[#0A3622]/10 transition-all relative z-10"
               />
 
-              {/* SEARCH RESULTS DROPDOWN */}
               <AnimatePresence>
                 {searchQuery.trim().length > 0 && (
                   <motion.div
@@ -267,7 +309,8 @@ export default function Navbar() {
                           </span>
                         </div>
                         {searchResults.map((product) => {
-                          const finalPrice = Number(product.offerPrice || product.price || product.mrp || 0);
+                          // --- UPDATED PRICE LOGIC ---
+                          const finalPrice = getProductPrice(product);
 
                           return (
                             <div
@@ -290,7 +333,7 @@ export default function Navbar() {
                                     {product.title}
                                   </span>
                                   <span className="text-[11px] font-bold text-[#0A3622]">
-                                    ₹{finalPrice.toLocaleString('en-IN')}
+                                    {finalPrice > 0 ? `₹${finalPrice.toLocaleString('en-IN')}` : "Price on Request"}
                                   </span>
                                 </div>
                               </div>
@@ -337,11 +380,9 @@ export default function Navbar() {
                 )}
               </AnimatePresence>
             </div>
-            {/* --- END SEARCH COMPONENT --- */}
 
             <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1 hidden lg:block"></div>
 
-            {/* --- PHYSICS ANIMATED BAG LINK --- */}
             <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
               <Link href="/bag" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5 ml-1">
                 <motion.div
@@ -369,9 +410,8 @@ export default function Navbar() {
 
             <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
 
-            {/* --- PHYSICS ANIMATED WISHLIST LINK --- */}
             <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
-              <Link href="/wishlist" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
+              <Link href="/account/wishlist" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
                 <motion.div
                   variants={{
                     initial: { scale: 1, y: 0 },
@@ -395,7 +435,6 @@ export default function Navbar() {
 
             <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1 hidden lg:block"></div>
 
-            {/* --- PROFILE / LOGIN --- */}
             {isAuthLoading ? (
               <div className="w-10 h-4 bg-[#0A3622]/10 animate-pulse rounded-sm"></div>
             ) : user ? (
@@ -427,15 +466,17 @@ export default function Navbar() {
                   </div>
                   
                   <div className="flex flex-col py-2">
+                    {/* FULLY SYNCED PROFILE DROPDOWN MENU */}
                     {[
                       { name: "My Account", path: "/account" },
-                      { name: "Wishlist", path: "/wishlist" }, 
+                      { name: "Returns", path: "/account/returns" },
+                      { name: "Wishlist", path: "/account/wishlist" },
                       { name: "My Coupons", path: "/account/coupons" },
+                      { name: "My Reviews", path: "/account/reviews" },
+                      { name: "Client Care", path: "/account/support" },
+                      { name: "Address Book", path: "/account/addresses" },
                       { name: "Order History", path: "/account/orders" },
                       { name: "Custom Designs", path: "/account/custom-designs" },
-                      { name: "Address Book", path: "/account/addresses" },
-                      { name: "Returns", path: "/account/returns" },
-                      { name: "Client Care", path: "/account/support" },
                     ].map((item) => (
                       <Link key={item.name} href={item.path} onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors">
                         {item.name}
@@ -444,12 +485,9 @@ export default function Navbar() {
                     
                     <div className="h-[1px] bg-[#0A3622]/10 my-2"></div>
                     
+                    {/* BANK-LEVEL SECURE LOGOUT BUTTON */}
                     <button 
-                      onClick={async () => {
-                        await signOut(auth);
-                        setIsProfileOpen(false);
-                        router.push("/");
-                      }}
+                      onClick={handleSecureLogout}
                       className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-red-700 hover:bg-red-50 transition-colors"
                     >
                       Sign Out
@@ -470,43 +508,57 @@ export default function Navbar() {
           </div>
         </nav>
 
-        {/* PERMANENT MARQUEE */}
-        <div className="relative z-10 w-full h-10 bg-[#0F1C16]/15 backdrop-blur-lg shadow-sm flex items-center overflow-hidden border-t border-[#0A3622]/10">
-          <div className="animate-marquee flex items-center whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 hover:text-[#0A3622] transition-colors cursor-default">
-            {[...Array(6)].map((_, i) => (
-              <span key={i} className="flex items-center">
-                <span className="mx-8">{announcement}</span>
-                <span className="mx-4 text-[#0A3622]/40">•</span>
-              </span>
+        {/* --- PERFECT INFINITE MARQUEE LOOP ("DOUBLE TRACK" METHOD) --- */}
+        <div className="relative z-10 w-full h-10 bg-[#0F1C16]/15 backdrop-blur-lg shadow-sm flex overflow-hidden border-t border-[#0A3622]/10 group">
+          
+          {/* TRACK 1 */}
+          <div className="flex items-center animate-marquee whitespace-nowrap shrink-0 group-hover:[animation-play-state:paused]">
+            {[...Array(20)].map((_, groupIndex) => (
+              <div key={`track1-${groupIndex}`} className="flex items-center shrink-0">
+                {marqueeUpdates.map((text, idx) => (
+                  <div key={`t1-${groupIndex}-${idx}`} className="flex items-center shrink-0">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">
+                      {text}
+                    </span>
+                    <div className="w-1 h-1 rounded-full bg-[#0A3622]/30 mx-8 shrink-0"></div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {/* TRACK 2 */}
+          <div className="flex items-center animate-marquee whitespace-nowrap shrink-0 group-hover:[animation-play-state:paused]" aria-hidden="true">
+            {[...Array(20)].map((_, groupIndex) => (
+              <div key={`track2-${groupIndex}`} className="flex items-center shrink-0">
+                {marqueeUpdates.map((text, idx) => (
+                  <div key={`t2-${groupIndex}-${idx}`} className="flex items-center shrink-0">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">
+                      {text}
+                    </span>
+                    <div className="w-1 h-1 rounded-full bg-[#0A3622]/30 mx-8 shrink-0"></div>
+                  </div>
+                ))}
+              </div>
             ))}
           </div>
 
           <style dangerouslySetInnerHTML={{__html: `
             @keyframes marquee-scroll {
-              0% { transform: translateX(0%); }
-              100% { transform: translateX(-50%); }
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-100%); }
             }
             .animate-marquee {
-              width: max-content;
-              animation: marquee-scroll 35s linear infinite;
-            }
-            .animate-marquee:hover {
-              animation-play-state: paused;
+              animation: marquee-scroll 120s linear infinite;
             }
             
-            /* Custom Scrollbar for Search Dropdown */
             .custom-scrollbar::-webkit-scrollbar { width: 4px; }
             .custom-scrollbar::-webkit-scrollbar-track { background: #FAFAFA; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
 
-            /* PERFECT FIX FOR LEFT-SIDE MENU CUTOFFS (Pushes them safely to the right) */
-            .menu-wrapper-Women > div {
-              margin-left: 240px !important;
-            }
-            .menu-wrapper-Men > div {
-              margin-left: 120px !important;
-            }
+            .menu-wrapper-Women > div { margin-left: 240px !important; }
+            .menu-wrapper-Men > div { margin-left: 120px !important; }
           `}} />
         </div>
       </header>

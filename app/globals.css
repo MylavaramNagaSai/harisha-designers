@@ -24,9 +24,10 @@ body {
 
 /* Hide scrollbars for a clean, native-app experience */
 ::-webkit-scrollbar {
-  display: none;
+  display: show;
 }
 * {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  -ms-overflow-style: show;
+  scrollbar-width: show;
 }
+

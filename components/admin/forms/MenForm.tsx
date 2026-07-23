@@ -1,107 +1,144 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Upload, Check, Loader2, Plus, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide-react";
 import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
+import { ChromePicker } from "react-color"; // --- PRO COLOR PICKER IMPORT ---
 
 interface MenFormProps {
   category: string;
-  collabName?: string; // --- ADDED: Prop for B2B Logic ---
+  collabName?: string;
 }
 
-// Internal State Interface for the Variant Engine
-interface FormVariant {
-  colorName: string;
-  colorHex: string;
-  imageFiles: (File | null)[];
-  imagePreviews: string[];
-}
+type ColorVariant = {
+  name: string;
+  hex: string;
+};
+
+type VariantImages = {
+  files: (File | null)[];
+  previews: string[];
+};
 
 export default function MenForm({ category, collabName }: MenFormProps) {
   const router = useRouter();
   const department = "men"; // Routing firmly to the Men's DB
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Basic Details
+  // --- 1. BASIC INFO ---
   const [title, setTitle] = useState("");
-  const [brand, setBrand] = useState("Harisha Designers");
+  const [brand, setBrand] = useState(collabName || "Harisha Designers");
   const [description, setDescription] = useState("");
 
-  // Pricing
+  // --- 2. PRICING ENGINE ---
   const [mrp, setMrp] = useState("");
   const [offerPrice, setOfferPrice] = useState("");
   const discount = mrp && offerPrice && Number(mrp) > Number(offerPrice) 
     ? Math.round(((Number(mrp) - Number(offerPrice)) / Number(mrp)) * 100) 
     : 0;
 
-  // --- NEW VARIANT ENGINE ---
-  const [variants, setVariants] = useState<FormVariant[]>([]);
-  const [tempColorHex, setTempColorHex] = useState("#000000");
-  const [tempColorName, setTempColorName] = useState("");
+  // --- 3. FLASH SALE ENGINE ---
+  const [isFlashSale, setIsFlashSale] = useState(false);
+  const [flashPrice, setFlashPrice] = useState<number | "">("");
+  const [flashEndTime, setFlashEndTime] = useState("");
 
-  const handleAddVariant = () => {
-    if (!tempColorName.trim()) {
-      alert("Please provide a marketing name for the color shade.");
-      return;
-    }
-    
-    // Prevent duplicate color names
-    if (variants.some(v => v.colorName.toUpperCase() === tempColorName.toUpperCase())) {
-      alert("This shade name already exists.");
-      return;
-    }
+  // --- 4. COLOR & VARIANT LOGIC ---
+  const [colors, setColors] = useState<ColorVariant[]>([]);
+  const [activeColor, setActiveColor] = useState<string | null>(null);
+  const [variantImages, setVariantImages] = useState<Record<string, VariantImages>>({});
+  
+  const [newColorHex, setNewColorHex] = useState("#0A3622");
+  const [newColorName, setNewColorName] = useState("");
+  
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
-    setVariants([
-      ...variants,
-      {
-        colorName: tempColorName.trim(),
-        colorHex: tempColorHex,
-        imageFiles: [null, null, null, null, null],
-        imagePreviews: ['', '', '', '', '']
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setShowColorPicker(false);
       }
-    ]);
-    
-    setTempColorName("");
-    setTempColorHex("#000000");
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleAddColor = () => {
+    if (!newColorName.trim()) {
+      alert("Please enter a marketing name for this color (e.g., 'Midnight Blue').");
+      return;
+    }
+    const nameUpper = newColorName.trim().toUpperCase();
+    if (colors.some(c => c.name === nameUpper)) {
+      alert("This color variant already exists.");
+      return;
+    }
+
+    setColors([...colors, { name: nameUpper, hex: newColorHex }]);
+    setVariantImages(prev => ({
+      ...prev,
+      [nameUpper]: { files: [null, null, null, null, null], previews: ['', '', '', '', ''] }
+    }));
+    setActiveColor(nameUpper);
+    setNewColorName("");
+    setShowColorPicker(false); 
   };
 
-  const removeVariant = (indexToRemove: number) => {
-    setVariants(variants.filter((_, idx) => idx !== indexToRemove));
+  const removeColor = (colorName: string) => {
+    setColors(colors.filter(c => c.name !== colorName));
+    const updatedVariants = { ...variantImages };
+    delete updatedVariants[colorName];
+    setVariantImages(updatedVariants);
+
+    if (activeColor === colorName) {
+      setActiveColor(colors.length > 1 ? colors.filter(c => c.name !== colorName)[0].name : null);
+    }
   };
 
-  const handleVariantImageSelect = (variantIdx: number, imageIdx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!activeColor) return;
     const file = e.target.files?.[0];
     if (file) {
-      const newVariants = [...variants];
-      newVariants[variantIdx].imageFiles[imageIdx] = file;
-      newVariants[variantIdx].imagePreviews[imageIdx] = URL.createObjectURL(file);
-      setVariants(newVariants);
+      setVariantImages(prev => {
+        const currentVariant = prev[activeColor];
+        const newFiles = [...currentVariant.files];
+        const newPreviews = [...currentVariant.previews];
+        
+        newFiles[index] = file;
+        newPreviews[index] = URL.createObjectURL(file);
+        
+        return { ...prev, [activeColor]: { files: newFiles, previews: newPreviews } };
+      });
     }
   };
 
-  const removeVariantImage = (variantIdx: number, imageIdx: number) => {
-    const newVariants = [...variants];
-    newVariants[variantIdx].imageFiles[imageIdx] = null;
-    newVariants[variantIdx].imagePreviews[imageIdx] = '';
-    setVariants(newVariants);
+  const removeImage = (index: number) => {
+    if (!activeColor) return;
+    setVariantImages(prev => {
+      const currentVariant = prev[activeColor];
+      const newFiles = [...currentVariant.files];
+      const newPreviews = [...currentVariant.previews];
+      
+      newFiles[index] = null;
+      newPreviews[index] = '';
+      
+      return { ...prev, [activeColor]: { files: newFiles, previews: newPreviews } };
+    });
   };
 
-  // Sizes & Dynamic Inventory
+  // --- 5. INVENTORY ENGINE ---
   const [sizeInventory, setSizeInventory] = useState<Record<string, string>>({});
   const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "FS"];
 
   const toggleSize = (size: string) => {
     setSizeInventory(prev => {
       const next = { ...prev };
-      if (next[size] !== undefined) {
-        delete next[size]; 
-      } else {
-        next[size] = ""; 
-      }
+      if (next[size] !== undefined) delete next[size]; 
+      else next[size] = ""; 
       return next;
     });
   };
@@ -110,7 +147,7 @@ export default function MenForm({ category, collabName }: MenFormProps) {
     setSizeInventory(prev => ({ ...prev, [size]: quantity }));
   };
 
-  // Specs
+  // --- 6. SPECIFICATIONS ---
   const [specs, setSpecs] = useState([{ field: "", value: "" }]);
   const addSpecField = () => setSpecs([...specs, { field: "", value: "" }]);
   const updateSpec = (index: number, key: 'field' | 'value', val: string) => {
@@ -118,57 +155,57 @@ export default function MenForm({ category, collabName }: MenFormProps) {
     newSpecs[index][key] = val;
     setSpecs(newSpecs);
   };
-  const removeSpecField = (index: number) => {
-    setSpecs(specs.filter((_, i) => i !== index));
-  };
+  const removeSpecField = (index: number) => setSpecs(specs.filter((_, i) => i !== index));
 
-  // Master Submit Handler
+  // --- MASTER SUBMIT HANDLER ---
   const handleSubmit = async () => {
     if (!title || !mrp || !offerPrice) {
       alert("Please fill in the required fields (Title, MRP, Offer Price).");
       return;
     }
-
-    if (variants.length === 0) {
+    if (colors.length === 0) {
       alert("Please add at least one color variant and upload its images.");
       return;
     }
+    if (isFlashSale && (!flashPrice || !flashEndTime)) {
+      alert("Please configure the Flash Sale Price and End Time, or disable the Flash Sale toggle.");
+      return;
+    }
 
-    // Ensure every variant has at least one image
-    for (const v of variants) {
-      if (!v.imageFiles.some(file => file !== null)) {
-        alert(`Please upload at least one image for the ${v.colorName} variant.`);
+    for (const color of colors) {
+      const hasImage = variantImages[color.name].files.some(file => file !== null);
+      if (!hasImage) {
+        alert(`Please upload at least one image for the ${color.name} variant.`);
         return;
       }
     }
 
     setIsSubmitting(true);
     try {
-      // 1. Upload Images for all Variants
       const finalVariants = [];
-      
-      for (const variant of variants) {
+
+      for (const color of colors) {
         const uploadedUrls: string[] = [];
-        
-        for (let i = 0; i < variant.imageFiles.length; i++) {
-          const file = variant.imageFiles[i];
+        const filesToUpload = variantImages[color.name].files;
+
+        for (let i = 0; i < filesToUpload.length; i++) {
+          const file = filesToUpload[i];
           if (file) {
-            const fileName = `${Date.now()}-${variant.colorName}-${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
-            const fileRef = ref(storage, `products/${department}/${category}/${fileName}`);
+            const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+            const fileRef = ref(storage, `products/${department}/${category}/${color.name}/${fileName}`);
             await uploadBytes(fileRef, file);
             const downloadUrl = await getDownloadURL(fileRef);
             uploadedUrls.push(downloadUrl);
           }
         }
-        
+
         finalVariants.push({
-          colorName: variant.colorName,
-          colorHex: variant.colorHex,
+          colorName: color.name,
+          colorHex: color.hex,
           images: uploadedUrls
         });
       }
 
-      // 2. Parse Data
       const cleanedSpecs = specs.filter(s => s.field.trim() !== "" && s.value.trim() !== "");
       const parsedSizes: Record<string, number> = {};
       let totalCalculatedStock = 0;
@@ -179,36 +216,37 @@ export default function MenForm({ category, collabName }: MenFormProps) {
         totalCalculatedStock += qty;
       });
 
-      // 3. Push to Firestore
       await addDoc(collection(db, "products"), {
         title,
-        brandName: collabName || brand, // --- DYNAMIC TAGGING LOGIC ---
-        uploadedBy: collabName ? "collaborator" : "admin", // --- IDENTIFIER LOGIC ---
+        brandName: collabName || brand, 
+        uploadedBy: collabName ? "collaborator" : "admin", 
         description,
         pricing: {
           mrp: Number(mrp),
           offerPrice: Number(offerPrice),
           discountPercent: discount
         },
+        flashSale: isFlashSale && flashPrice && flashEndTime ? {
+          active: true,
+          price: Number(flashPrice),
+          endTime: new Date(flashEndTime).toISOString()
+        } : { active: false },
         sizes: parsedSizes,
         stock: totalCalculatedStock,
         variants: finalVariants, 
         specifications: cleanedSpecs,
-        // Legacy fallbacks for safety
-        images: finalVariants[0]?.images || [], 
         department: department,
         category: category.toLowerCase(),
         status: "approved", 
         createdAt: serverTimestamp(),
       });
 
-      // --- DYNAMIC REDIRECT LOGIC ---
       if (collabName) {
         router.push("/collab/dashboard/inventory");
       } else {
         router.push(`/admin/dashboard/products/${department}`);
       }
-
+      
     } catch (error) {
       console.error("Error saving product:", error);
       alert("Failed to save product. Check console for details.");
@@ -221,7 +259,7 @@ export default function MenForm({ category, collabName }: MenFormProps) {
       
       <header className="mb-12 border-b border-[#0A0A0A]/10 pb-8">
         <h2 className="text-3xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
-          Add New Product
+          Add New Product (Men)
         </h2>
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
           Directory: {department} / {category.replace(/-/g, " ")}
@@ -230,7 +268,7 @@ export default function MenForm({ category, collabName }: MenFormProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
         
-        {/* LEFT COLUMN */}
+        {/* --- LEFT COLUMN --- */}
         <div className="lg:col-span-2 flex flex-col gap-10">
           
           <div className="flex flex-col gap-3">
@@ -244,7 +282,6 @@ export default function MenForm({ category, collabName }: MenFormProps) {
 
           <div className="flex flex-col gap-3">
             <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Brand Name</label>
-            {/* --- LOCKED BRAND INPUT --- */}
             <input 
               type="text" 
               placeholder="e.g. Harisha Designers" 
@@ -259,67 +296,78 @@ export default function MenForm({ category, collabName }: MenFormProps) {
             />
           </div>
 
-          {/* --- VARIANT MEDIA CONFIGURATION --- */}
-          <div className="flex flex-col gap-4 border border-[#0A0A0A]/10 p-6 sm:p-8 bg-white shadow-sm">
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Media Configuration</h3>
-            
-            {variants.length === 0 ? (
-              <div className="w-full py-16 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center gap-3 text-[#0A0A0A]/40 bg-[#FAFAFA] rounded-sm">
-                <Upload size={24} strokeWidth={1} />
-                <div className="text-center">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60">No Colors Configured</p>
-                  <p className="text-[10px] font-medium mt-1">Add a color variant on the right to unlock image uploads.</p>
-                </div>
+          {/* DYNAMIC VARIANT IMAGE UPLOADER */}
+          <div className="flex flex-col gap-4 border border-[#0A0A0A]/10 p-6 bg-white shadow-sm">
+            <div className="flex justify-between items-center mb-2">
+              <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Media Configuration</label>
+              {activeColor && (
+                <span className="px-3 py-1 bg-[#0A0A0A]/5 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] rounded-sm flex items-center gap-2 border border-[#0A0A0A]/10">
+                  <span className="w-2 h-2 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: colors.find(c => c.name === activeColor)?.hex }}></span>
+                  Editing: {activeColor}
+                </span>
+              )}
+            </div>
+
+            {colors.length > 0 && (
+              <div className="flex gap-2 mb-4 overflow-x-auto pb-2 no-scrollbar">
+                {colors.map(color => (
+                  <button
+                    type="button"
+                    key={color.name}
+                    onClick={() => setActiveColor(color.name)}
+                    className={`flex items-center gap-2 px-4 py-2 border text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap ${
+                      activeColor === color.name 
+                        ? 'border-[#0A0A0A] bg-[#0A0A0A]/5 text-[#0A0A0A]' 
+                        : 'border-[#0A0A0A]/10 text-[#0A0A0A]/50 hover:border-[#0A0A0A]/30'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: color.hex }}></span>
+                    {color.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {!activeColor ? (
+              <div className="py-12 flex flex-col items-center justify-center text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/20">
+                <Palette className="text-[#0A0A0A]/20 mb-3" size={24} />
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">No Colors Configured</span>
+                <span className="text-[10px] mt-1 text-[#0A0A0A]/30">Add a color variant on the right to unlock image uploads.</span>
               </div>
             ) : (
-              <div className="flex flex-col gap-10">
-                {variants.map((variant, vIdx) => (
-                  <div key={vIdx} className="flex flex-col gap-5">
-                    
-                    <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 pb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 rounded-full border border-[#0A0A0A]/20 shadow-sm" style={{ backgroundColor: variant.colorHex }} />
-                        <span className="text-xs font-bold uppercase tracking-widest text-[#0A0A0A]">{variant.colorName}</span>
-                      </div>
-                      <button 
-                        onClick={() => removeVariant(vIdx)} 
-                        className="text-red-500 hover:text-red-700 transition-colors text-[9px] font-bold uppercase tracking-widest flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-sm"
-                      >
-                        <X size={12} /> Remove
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                      {[0, 1, 2, 3, 4].map((iIdx) => (
-                        <div key={iIdx} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
-                          {variant.imagePreviews[iIdx] ? (
-                            <>
-                              <img src={variant.imagePreviews[iIdx]} alt={`${variant.colorName} ${iIdx}`} className="w-full h-full object-cover" />
-                              <button 
-                                onClick={() => removeVariantImage(vIdx, iIdx)}
-                                className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity rounded-sm"
-                              >
-                                <X size={12} strokeWidth={2} />
-                              </button>
-                            </>
-                          ) : (
-                            <label className="w-full h-full flex flex-col items-center justify-center gap-2 cursor-pointer text-[#0A0A0A]/30 hover:text-[#0A0A0A]">
-                              <Upload size={16} strokeWidth={1.5} />
-                              <span className="text-[7px] font-bold uppercase tracking-[0.2em]">Slot {iIdx + 1}</span>
-                              <input type="file" accept="image/*" className="hidden" onChange={(e) => handleVariantImageSelect(vIdx, iIdx, e)} />
-                            </label>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <div key={`${activeColor}-${index}`} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden">
+                    {variantImages[activeColor]?.previews[index] ? (
+                      <>
+                        <img src={variantImages[activeColor].previews[index]} alt={`Preview ${index}`} className="w-full h-full object-cover" />
+                        <button 
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity rounded-sm border border-[#0A0A0A]/5"
+                        >
+                          <X size={12} strokeWidth={2} />
+                        </button>
+                      </>
+                    ) : (
+                      <label className="w-full h-full flex flex-col items-center justify-center gap-2 cursor-pointer text-[#0A0A0A]/30 hover:text-[#0A0A0A]">
+                        <Upload size={16} strokeWidth={1.5} />
+                        <span className="text-[7px] font-bold uppercase tracking-[0.2em]">Slot {index + 1}</span>
+                        <input 
+                          type="file" 
+                          accept="image/*" 
+                          className="hidden" 
+                          onChange={(e) => handleImageSelect(index, e)} 
+                        />
+                      </label>
+                    )}
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="flex flex-col gap-3 mt-4">
+          <div className="flex flex-col gap-3">
             <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Product Details</label>
             <textarea 
               rows={4} placeholder="Provide a detailed description..." 
@@ -328,10 +376,10 @@ export default function MenForm({ category, collabName }: MenFormProps) {
             />
           </div>
 
-          <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-8 mt-4">
+          <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-8">
             <div className="flex justify-between items-center">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Custom Specifications</h3>
-              <button onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest" title="Add Field">
+              <button type="button" onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-2 text-[9px] font-bold uppercase tracking-widest" title="Add Field">
                 <Plus size={14} /> Add Field
               </button>
             </div>
@@ -355,7 +403,11 @@ export default function MenForm({ category, collabName }: MenFormProps) {
                       className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
                     />
                   </div>
-                  <button onClick={() => removeSpecField(idx)} className="pb-2 text-[#0A0A0A]/20 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
+                  <button 
+                    type="button"
+                    onClick={() => removeSpecField(idx)} 
+                    className="pb-2 text-[#0A0A0A]/20 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                  >
                     <X size={14} />
                   </button>
                 </div>
@@ -368,50 +420,112 @@ export default function MenForm({ category, collabName }: MenFormProps) {
 
         </div>
 
-        {/* RIGHT COLUMN */}
+        {/* --- RIGHT COLUMN --- */}
         <div className="lg:col-span-1 flex flex-col gap-10">
           
-          {/* --- VARIANT GENERATOR --- */}
-          <div className="border border-[#0A0A0A]/10 p-6 sm:p-8 bg-white shadow-sm flex flex-col gap-6 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-200 via-pink-200 to-red-200"></div>
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Generator</h3>
-            
-            <div className="flex gap-4 items-end">
-              <div className="flex flex-col gap-2">
-                <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Pick Shade</label>
-                <div className="w-10 h-10 rounded-full border border-[#0A0A0A]/20 overflow-hidden relative shadow-inner">
-                  <input 
-                    type="color" 
-                    value={tempColorHex} 
-                    onChange={(e) => setTempColorHex(e.target.value)} 
-                    className="absolute -top-2 -left-2 w-14 h-14 cursor-pointer" 
-                  />
+          {/* ADVANCED REACT-COLOR GENERATOR */}
+          <div className="border border-[#0A0A0A]/10 p-6 bg-white shadow-sm flex flex-col gap-5 relative overflow-visible">
+             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 opacity-20"></div>
+             
+             <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Generator</h3>
+             
+             <div className="flex flex-col gap-5">
+                <div className="flex gap-4 items-end">
+                   
+                   {/* Advanced Color Picker Trigger */}
+                   <div className="flex flex-col gap-2 shrink-0 relative">
+                     <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Pick Shade</label>
+                     <div 
+                       onClick={() => setShowColorPicker(!showColorPicker)}
+                       className="w-10 h-10 rounded-full border border-[#0A0A0A]/20 shadow-sm cursor-pointer flex items-center justify-center hover:scale-105 transition-transform"
+                       style={{ backgroundColor: newColorHex }}
+                     >
+                       <Pipette size={14} className={newColorHex === '#FFFFFF' || newColorHex.toLowerCase() === '#ffffff' ? 'text-[#0A0A0A]/40' : 'text-white/60'} />
+                     </div>
+
+                     {/* The react-color ChromePicker Popover */}
+                     <AnimatePresence>
+                       {showColorPicker && (
+                         <motion.div 
+                           initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                           animate={{ opacity: 1, y: 0, scale: 1 }}
+                           exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                           ref={popoverRef}
+                           className="absolute top-full left-0 mt-3 z-50 shadow-2xl rounded-xl border border-[#0A0A0A]/10 bg-white"
+                         >
+                           <ChromePicker 
+                             color={newColorHex} 
+                             onChange={(color) => setNewColorHex(color.hex)}
+                             disableAlpha={true}
+                             styles={{
+                               default: {
+                                 picker: { 
+                                   width: '340px', 
+                                   boxShadow: 'none', 
+                                   borderRadius: '12px',
+                                   padding: '16px',
+                                   fontFamily: 'inherit'
+                                 }
+                               }
+                             }}
+                           />
+                         </motion.div>
+                       )}
+                     </AnimatePresence>
+                   </div>
+
+                   <div className="flex flex-col gap-2 flex-grow">
+                     <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Marketing Name</label>
+                     <input 
+                       type="text" 
+                       placeholder="e.g. Navy Blue" 
+                       value={newColorName}
+                       onChange={(e) => setNewColorName(e.target.value)}
+                       onKeyDown={(e) => e.key === 'Enter' && handleAddColor()}
+                       className="bg-transparent border-b border-[#0A0A0A]/20 pb-2.5 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors uppercase"
+                     />
+                   </div>
                 </div>
-              </div>
-              
-              <div className="flex flex-col gap-2 flex-1">
-                <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Marketing Name</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. Ruby Red" 
-                  value={tempColorName} 
-                  onChange={(e) => setTempColorName(e.target.value)} 
-                  className="bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" 
-                />
-              </div>
-            </div>
 
-            <button 
-              onClick={handleAddVariant} 
-              type="button" 
-              className="w-full py-4 bg-[#FAFAFA] border border-[#0A0A0A]/10 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] hover:bg-[#0A0A0A]/5 hover:border-[#0A0A0A]/20 transition-all flex items-center justify-center gap-2 rounded-sm mt-2"
-            >
-              <Plus size={12} /> Add Color Variant
-            </button>
+                <div className="flex items-center justify-between border-t border-[#0A0A0A]/5 pt-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">HEX:</span>
+                    <span className="text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{newColorHex.toUpperCase()}</span>
+                  </div>
+                  <button 
+                    type="button"
+                    onClick={handleAddColor}
+                    className="px-4 py-2 bg-[#0A0A0A]/5 text-[#0A0A0A] border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-white transition-all text-[9px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 rounded-sm"
+                  >
+                    <Plus size={12} /> Add
+                  </button>
+                </div>
+             </div>
+
+             {colors.length > 0 && (
+               <div className="mt-2 pt-4 border-t border-[#0A0A0A]/5 flex flex-col gap-3">
+                 <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Configured Variants</label>
+                 <div className="flex flex-wrap gap-2">
+                   <AnimatePresence>
+                     {colors.map((color) => (
+                       <motion.div 
+                         initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+                         key={color.name} 
+                         className="px-3 py-1.5 bg-white border border-[#0A0A0A]/20 text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] flex items-center gap-2 shadow-sm rounded-sm"
+                       >
+                         <span className="w-2.5 h-2.5 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: color.hex }}></span>
+                         {color.name}
+                         <button type="button" onClick={() => removeColor(color.name)} className="text-[#0A0A0A]/30 hover:text-red-500 transition-colors ml-1"><X size={10} strokeWidth={3} /></button>
+                       </motion.div>
+                     ))}
+                   </AnimatePresence>
+                 </div>
+               </div>
+             )}
           </div>
-
+          
           {/* PRICING ENGINE */}
-          <div className="border border-[#0A0A0A]/10 p-6 sm:p-8 bg-white shadow-sm flex flex-col gap-8">
+          <div className="border border-[#0A0A0A]/10 p-8 bg-white shadow-sm flex flex-col gap-8">
             <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Pricing Engine</h3>
             
             <div className="flex flex-col gap-2">
@@ -434,13 +548,38 @@ export default function MenForm({ category, collabName }: MenFormProps) {
 
             <div className="flex justify-between items-end pt-4 border-t border-[#0A0A0A]/10">
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Auto-Calculated<br/>Discount:</span>
-              <span className={`text-xl font-light ${discount > 0 ? 'text-[#0A0A0A]/40' : 'text-[#0A0A0A]/20'}`}>
+              <span className={`text-xl font-light ${discount > 0 ? 'text-red-500' : 'text-[#0A0A0A]/30'}`}>
                 {discount}% OFF
               </span>
             </div>
           </div>
 
-          {/* AVAILABLE SIZES & STOCK */}
+          {/* FLASH SALE ENGINE */}
+          <div className={`border p-6 rounded-sm shadow-sm transition-colors duration-300 ${isFlashSale ? 'border-[#F2A900] bg-[#F2A900]/[0.03]' : 'border-[#0A0A0A]/10 bg-white'}`}>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] flex items-center gap-2">
+                <Clock size={12} className={isFlashSale ? "text-[#F2A900]" : "text-[#0A0A0A]/40"} /> Flash Sale
+              </h3>
+              <input type="checkbox" checked={isFlashSale} onChange={e => setIsFlashSale(e.target.checked)} className="accent-[#0A0A0A] w-4 h-4 cursor-pointer" />
+            </div>
+            
+            <AnimatePresence>
+              {isFlashSale && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-5 overflow-hidden">
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2">Flash Discount Price ₹</label>
+                    <input type="number" value={flashPrice} onChange={e => setFlashPrice(Number(e.target.value))} className="w-full border-b border-[#0A0A0A]/20 py-2 text-lg font-light text-[#F2A900] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2">Sale Ends At</label>
+                    <input type="datetime-local" value={flashEndTime} onChange={e => setFlashEndTime(e.target.value)} className="w-full border-b border-[#0A0A0A]/20 py-2 text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* INVENTORY ENGINE */}
           <div className="flex flex-col gap-5">
             <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Available Sizes & Stock</h3>
             
@@ -449,10 +588,13 @@ export default function MenForm({ category, collabName }: MenFormProps) {
                 const isSelected = sizeInventory[size] !== undefined;
                 return (
                   <button
+                    type="button"
                     key={size}
                     onClick={() => toggleSize(size)}
                     className={`w-10 h-10 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-all ${
-                      isSelected ? "border-[#0A0A0A] bg-[#0A0A0A] text-white shadow-md" : "border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A0A0A]/60 bg-white"
+                      isSelected
+                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white shadow-sm"
+                        : "border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A0A0A]"
                     }`}
                   >
                     {size}
@@ -462,14 +604,17 @@ export default function MenForm({ category, collabName }: MenFormProps) {
             </div>
 
             {Object.keys(sizeInventory).length > 0 && (
-              <div className="mt-2 p-6 bg-[#FAFAFA] border border-[#0A0A0A]/10 flex flex-col gap-4 shadow-sm rounded-sm">
+              <div className="mt-2 p-5 bg-[#FAFAFA] border border-[#0A0A0A]/10 flex flex-col gap-4 shadow-sm">
                 <label className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-1">Set Inventory Levels</label>
-                <div className="grid grid-cols-2 gap-x-8 gap-y-5">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                   {Object.keys(sizeInventory).map(size => (
                     <div key={size} className="flex items-center justify-between border-b border-[#0A0A0A]/10 pb-2">
                       <span className="text-[10px] font-bold text-[#0A0A0A]">Size {size}</span>
                       <input
-                        type="number" placeholder="Qty" value={sizeInventory[size]} onChange={(e) => updateSizeStock(size, e.target.value)}
+                        type="number"
+                        placeholder="Qty"
+                        value={sizeInventory[size]}
+                        onChange={(e) => updateSizeStock(size, e.target.value)}
                         className="w-16 bg-transparent text-right text-xs font-bold text-[#0A0A0A] outline-none placeholder:text-[#0A0A0A]/20"
                       />
                     </div>
@@ -482,13 +627,14 @@ export default function MenForm({ category, collabName }: MenFormProps) {
         </div>
       </div>
 
-      {/* FOOTER BUTTON */}
       <div className="mt-16 pt-8 border-t border-[#0A0A0A]/10 flex justify-end">
         <button 
-          onClick={handleSubmit} disabled={isSubmitting}
-          className="px-10 py-5 bg-[#0A0A0A] text-white text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl rounded-sm"
+          type="button"
+          onClick={handleSubmit}
+          disabled={isSubmitting}
+          className="px-10 py-5 bg-[#0A0A0A] text-white text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl"
         >
-          {isSubmitting ? <><Loader2 size={14} className="animate-spin" /> Uploading Assets...</> : <>Push To Storefront Database <Check size={14} /></>}
+          {isSubmitting ? <><Loader2 size={14} className="animate-spin" /> Transmitting Variants...</> : <>Push To Storefront Database <Check size={14} /></>}
         </button>
       </div>
 

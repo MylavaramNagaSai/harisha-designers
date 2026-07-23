@@ -3,14 +3,15 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package } from "lucide-react";
+import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package, ShoppingBag } from "lucide-react";
 
-// FIREBASE
+// FIREBASE & CONTEXT
 import { db, auth } from "@/lib/firebase";
-import { doc, getDoc, collection, getDocs, addDoc } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs, addDoc, setDoc, updateDoc, increment } from "firebase/firestore"; 
 import { onAuthStateChanged, User } from "firebase/auth";
+import { useCart } from "@/context/CartContext";
 
-// --- UPDATED INTERFACE ---
+// --- UPDATED INTERFACES ---
 interface Variant {
   colorName: string;
   colorHex: string;
@@ -21,10 +22,21 @@ interface Product {
   id: string;
   title: string;
   brand?: string;
-  brandName?: string; // --- ADDED FOR B2B ROUTING ---
+  brandName?: string; 
   images?: string[];
   variants?: Variant[];
   pricing?: { offerPrice: number; mrp?: number };
+}
+
+interface CheckoutItem {
+  productId: string;
+  title: string;
+  brandName: string;
+  price: number;
+  quantity: number;
+  size: string;
+  color: string;
+  image: string;
 }
 
 // 1. SAFE SCRIPT LOADER UTILITY
@@ -32,12 +44,8 @@ const loadScript = (src: string) => {
   return new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = src;
-    script.onload = () => {
-      resolve(true);
-    };
-    script.onerror = () => {
-      resolve(false);
-    };
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
 };
@@ -46,13 +54,19 @@ function CheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   
+  // --- URL PARAMETERS (For "Buy Now") ---
   const itemId = searchParams.get("item");
   const selectedSize = searchParams.get("size");
   const selectedColor = searchParams.get("color"); 
 
-  const [product, setProduct] = useState<Product | null>(null);
+  // --- GLOBAL CART (For "Bag Checkout") ---
+  const { cartItems, cartTotal, isLoading: cartLoading, clearCart } = useCart();
+
+  const [checkoutItems, setCheckoutItems] = useState<CheckoutItem[]>([]);
+  const [subtotal, setSubtotal] = useState(0);
+
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [dbLoading, setDbLoading] = useState(true);
   
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
@@ -63,24 +77,19 @@ function CheckoutContent() {
   
   const [shippingCost, setShippingCost] = useState<number>(0);
 
+  // --- 1. INITIALIZE AUTH, DB, & ADDRESS ---
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
         const colorParam = selectedColor ? `&color=${selectedColor}` : "";
-        router.push(`/login?redirect=/checkout?item=${itemId}&size=${selectedSize}${colorParam}`);
+        const redirectItem = itemId ? `?item=${itemId}&size=${selectedSize}${colorParam}` : "";
+        router.push(`/login?redirect=/checkout${redirectItem}`);
         return;
       }
       setUser(currentUser);
 
       try {
-        if (itemId) {
-          const productRef = doc(db, "products", itemId);
-          const productSnap = await getDoc(productRef);
-          if (productSnap.exists()) {
-            setProduct({ id: productSnap.id, ...productSnap.data() } as Product);
-          }
-        }
-
+        // Fetch User Address
         const addressesRef = collection(db, "users", currentUser.uid, "addresses");
         const addressSnap = await getDocs(addressesRef);
         
@@ -96,45 +105,91 @@ function CheckoutContent() {
             mobileNumber: addrData.mobileNumber || ""
           });
         }
+
+        // If Buy Now: Fetch the specific product from DB
+        if (itemId) {
+          const productRef = doc(db, "products", itemId);
+          const productSnap = await getDoc(productRef);
+          
+          if (productSnap.exists()) {
+            const data = { id: productSnap.id, ...productSnap.data() } as Product;
+            
+            // Resolve Image
+            let displayImage = "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
+            if (selectedColor && data.variants) {
+              const matchedVariant = data.variants.find((v) => v.colorName.toUpperCase() === selectedColor.toUpperCase());
+              if (matchedVariant && matchedVariant.images.length > 0) displayImage = matchedVariant.images[0];
+            } else if (data.variants && data.variants.length > 0) {
+              displayImage = data.variants[0].images[0];
+            } else if (data.images && data.images.length > 0) {
+              displayImage = data.images[0];
+            }
+
+            setCheckoutItems([{
+              productId: data.id,
+              title: data.title,
+              brandName: data.brandName || data.brand || "Harisha Designers",
+              price: data.pricing?.offerPrice || 0,
+              quantity: 1,
+              size: selectedSize || "Standard",
+              color: selectedColor || "Standard",
+              image: displayImage
+            }]);
+            setSubtotal(data.pricing?.offerPrice || 0);
+          }
+        }
       } catch (error) {
         console.error("Error fetching checkout data:", error);
       } finally {
-        setLoading(false);
+        setDbLoading(false);
       }
     });
 
     return () => unsubscribe();
   }, [itemId, router, selectedSize, selectedColor]);
 
-  // --- LIVE DELHIVERY API PRICING WITH DEBOUNCE ---
+  // --- 2. SYNC GLOBAL CART (If no item in URL) ---
+  useEffect(() => {
+    if (!itemId && !cartLoading) {
+      if (cartItems.length > 0) {
+        const mappedItems: CheckoutItem[] = cartItems.map(item => ({
+          productId: item.productId,
+          title: item.name,
+          brandName: "Harisha Designers", 
+          price: item.price,
+          quantity: item.quantity,
+          size: item.size || "Standard",
+          color: item.shade || "Standard",
+          image: item.image
+        }));
+        setCheckoutItems(mappedItems);
+        setSubtotal(cartTotal);
+      } else {
+        setCheckoutItems([]);
+        setSubtotal(0);
+      }
+    }
+  }, [itemId, cartItems, cartLoading, cartTotal]);
+
+  // --- 3. LIVE DELHIVERY API PRICING ---
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
       if (!formData.pincode || formData.pincode.length < 6) {
         setShippingCost(0);
         return;
       }
-
       try {
         const res = await fetch("/api/calculate-shipping", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pincode: formData.pincode })
         });
-        
         const data = await res.json();
-        
-        if (data.success) {
-          setShippingCost(data.cost);
-        } else {
-          setShippingCost(95); 
-        }
+        setShippingCost(data.success ? data.cost : 95); 
       } catch (error) {
-        console.error("Failed to fetch shipping rate:", error);
         setShippingCost(95); 
       }
-
     }, 500); 
-
     return () => clearTimeout(timeoutId);
   }, [formData.pincode]);
 
@@ -143,29 +198,12 @@ function CheckoutContent() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  // --- DYNAMIC IMAGE RESOLVER ---
-  let displayImage = "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
-  if (product) {
-    if (selectedColor && product.variants) {
-      const matchedVariant = product.variants.find(
-        (v) => v.colorName.toUpperCase() === selectedColor.toUpperCase()
-      );
-      if (matchedVariant && matchedVariant.images.length > 0) {
-        displayImage = matchedVariant.images[0];
-      } else if (product.variants.length > 0) {
-        displayImage = product.variants[0].images[0];
-      }
-    } else if (product.variants && product.variants.length > 0) {
-      displayImage = product.variants[0].images[0];
-    } else if (product.images && product.images.length > 0) {
-      displayImage = product.images[0];
-    }
-  }
+  const totalAmount = subtotal + shippingCost;
 
-  // --- SECURE RAZORPAY HANDLER ---
+  // --- 4. SECURE RAZORPAY HANDLER ---
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!product || isProcessingPayment) return;
+    if (checkoutItems.length === 0 || isProcessingPayment) return;
 
     try {
       setIsProcessingPayment(true);
@@ -177,10 +215,15 @@ function CheckoutContent() {
         return;
       }
 
+      // Send the entire array & calculated amount to backend
       const res = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id }),
+        body: JSON.stringify({ 
+          productId: itemId || "cart_checkout", 
+          amount: totalAmount, 
+          items: checkoutItems 
+        }),
       });
 
       const orderData = await res.json();
@@ -191,22 +234,22 @@ function CheckoutContent() {
 
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, 
-        amount: orderData.amount,
+        amount: orderData.amount, 
         currency: "INR",
         name: "Harisha Designers",
-        description: `Bespoke Order — Size ${selectedSize || 'Standard'}`,
+        description: itemId ? `Bespoke Order` : `Bag Checkout (${checkoutItems.length} items)`,
         order_id: orderData.orderId,
         handler: async function (response: any) {
-          console.log("Payment Success:", response);
           setIsProcessingPayment(true); 
           
           try {
+            // Generate Waybill
             const courierRes = await fetch("/api/generate-awb", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 orderId: orderData.orderId,
-                productTitle: product.title,
+                productTitle: checkoutItems.map(i => i.title).join(", "),
                 deliveryAddress: formData,
                 customerName: formData.fullName,
                 contactNumber: formData.mobileNumber
@@ -217,63 +260,94 @@ function CheckoutContent() {
             const trackingAwb = courierData.awb || "PENDING";
             const expectedDeliveryDate = courierData.expectedDelivery || new Date().toISOString();
 
-            const finalBrandName = product.brandName || product.brand || "Harisha Designers";
-            const finalImage = displayImage === "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image" ? "" : displayImage;
-
-            // --- WRITE ORDER TO DATABASE (B2B UPGRADED) ---
-            const ordersRef = collection(db, "users", user!.uid, "orders");
-            
-            await addDoc(ordersRef, {
-              // 1. THE ITEMS ARRAY: This is required by the Collab & Admin Dashboards
-              items: [{
-                productId: product.id,
-                title: product.title,
-                brandName: finalBrandName, // --- THE MAGIC KEY FOR ROUTING ---
-                price: product.pricing?.offerPrice || 0,
-                quantity: 1,
-                size: selectedSize || "Standard",
-                color: selectedColor || "Standard",
-                image: finalImage
-              }],
+            // --- COMPLETE ORDER OBJECT ---
+            const fullOrderPayload = {
+              items: checkoutItems,
+              userId: user!.uid,
+              customerName: formData.fullName,
+              customerPhone: formData.mobileNumber,
+              customerEmail: user?.email || "",
               
-              // 2. Legacy Flat Fields (Kept for safety in case older UI components use them)
-              productId: product.id,
-              productTitle: product.title,
-              brand: finalBrandName,
-              brandName: finalBrandName,
-              image: finalImage,
-              size: selectedSize || "Standard",
-              color: selectedColor || "Standard",
+              // Legacy flat fields for compatibility
+              productId: checkoutItems.length === 1 ? checkoutItems[0].productId : "CART_ORDER",
+              productTitle: checkoutItems.length === 1 ? checkoutItems[0].title : "Multiple Items",
+              brandName: checkoutItems[0].brandName || "Harisha Designers",
+              image: checkoutItems[0].image,
               
-              // 3. Financials & Logistics
+              // Financials & Logistics
               totalAmount: totalAmount, 
               shippingCost: shippingCost,
               deliveryAddress: formData,
-              customerName: formData.fullName, // Needed for Admin Dashboard
-              customerPhone: formData.mobileNumber, // Needed for Admin Dashboard
               razorpayPaymentId: response.razorpay_payment_id,
               razorpayOrderId: response.razorpay_order_id,
               status: "Confirmed",
               awb: trackingAwb, 
               expectedDelivery: expectedDeliveryDate,
               createdAt: new Date().toISOString(),
+            };
+
+            // 1. WRITE TO USER SUBCOLLECTION (For Client Portal)
+            const userOrdersRef = collection(db, "users", user!.uid, "orders");
+            const newOrderDoc = await addDoc(userOrdersRef, fullOrderPayload);
+
+            // 2. WRITE TO ROOT 'orders' COLLECTION (For Admin Dashboard Operations)
+            const adminOrderRef = doc(db, "orders", newOrderDoc.id);
+            await setDoc(adminOrderRef, {
+              ...fullOrderPayload,
+              id: newOrderDoc.id
             });
-            console.log("Order & Waybill securely saved to Firebase!");
+
+            // 3. --- DYNAMIC LIVE STOCK REDUCTION LOGIC ---
+            for (const item of checkoutItems) {
+              const productRef = doc(db, "products", item.productId);
+              await updateDoc(productRef, {
+                [`sizes.${item.size}`]: increment(-item.quantity),
+                stock: increment(-item.quantity)
+              });
+            }
+
+            console.log("Order successfully mirrored & Stock Reduced in Database!");
+
+            // 4. --- TRIGGER INSTANT ORDER RECEIPT EMAIL ---
+            fetch('/api/email/order-confirmation', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email: user?.email, 
+                orderId: newOrderDoc.id,     
+                customerName: formData.fullName, 
+                items: checkoutItems,        
+                totalAmount: totalAmount, 
+                shippingCost: shippingCost, 
+                paymentMethod: "Razorpay Secure (Prepaid)", 
+                shippingAddress: formData 
+              })
+            }).catch(err => console.error("Failed to send receipt email:", err));
+
+            // Wipe the global cart if they checked out from the bag
+            if (!itemId) {
+              await clearCart();
+            }
+
           } catch (error) {
             console.error("Error finalizing order workflow:", error);
           }
 
           setOrderPlaced(true); 
           setIsProcessingPayment(false);
+
+          // --- AUTO REDIRECT TO ORDERS PAGE ---
+          setTimeout(() => {
+            router.push("/account/orders");
+          }, 2500);
+
         },
         prefill: {
           name: formData.fullName,
           email: user?.email || "",
           contact: formData.mobileNumber,
         },
-        theme: {
-          color: "#0A3622", 
-        },
+        theme: { color: "#0A3622" },
         modal: {
           ondismiss: function () {
             setIsProcessingPayment(false); 
@@ -291,7 +365,9 @@ function CheckoutContent() {
     }
   };
 
-  if (loading) {
+  const isPageLoading = dbLoading || (!itemId && cartLoading);
+
+  if (isPageLoading) {
     return (
       <div className="min-h-screen bg-[#FDFDFB] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#0A3622] border-t-transparent rounded-full animate-spin"></div>
@@ -299,6 +375,7 @@ function CheckoutContent() {
     );
   }
 
+  // --- UPDATED SUCCESS UI: DIRECTS TO ORDER HISTORY ---
   if (orderPlaced) {
     return (
       <div className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center text-center px-6">
@@ -309,32 +386,32 @@ function CheckoutContent() {
         <p className="text-sm text-[#0F1C16]/60 mb-8 max-w-md leading-relaxed">
           Thank you for your purchase, {formData.fullName || "Client"}. Your bespoke order has been secured and will be shipped securely via Delhivery.
         </p>
-        <Link href="/" className="px-10 py-4 bg-[#0A3622] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors rounded-sm">
-          Return to Boutique
+        <Link href="/account/orders" className="px-10 py-4 bg-[#0A3622] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors rounded-sm">
+          View Order History
         </Link>
+        <p className="text-[10px] text-[#0F1C16]/40 uppercase tracking-widest mt-6 animate-pulse">
+          Redirecting to your portal...
+        </p>
       </div>
     );
   }
 
-  if (!product) {
+  if (checkoutItems.length === 0) {
     return (
       <div className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center pt-32">
-        <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4">Item Not Found</h1>
-        <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-[#0A3622] text-[#0A3622]">Return to Boutique</Link>
+        <ShoppingBag size={48} strokeWidth={1} className="text-[#0A3622]/20 mb-6" />
+        <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4">Bag is Empty</h1>
+        <Link href="/shop" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-[#0A3622] text-[#0A3622]">Return to Boutique</Link>
       </div>
     );
   }
-
-  const subtotal = product.pricing?.offerPrice || 0;
-  const totalAmount = subtotal + shippingCost;
 
   return (
     <div className="min-h-screen bg-[#FDFDFB]">
-      
       <nav className="w-full bg-white border-b border-[#0A3622]/10 py-6 px-6 lg:px-12 flex justify-between items-center sticky top-0 z-50">
-        <Link href={`/product/${itemId}`} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/60 hover:text-[#0A3622] transition-colors">
+        <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/60 hover:text-[#0A3622] transition-colors">
           <ChevronLeft size={14} /> Back
-        </Link>
+        </button>
         <div className="flex flex-col items-center">
           <span className="text-xl font-bold tracking-widest text-[#0F1C16] uppercase">Harisha Designers</span>
         </div>
@@ -348,12 +425,10 @@ function CheckoutContent() {
           
           <div className="lg:col-span-7">
             <form id="checkout-form" onSubmit={handlePlaceOrder} className="flex flex-col gap-12">
-              
               <div>
                 <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-6 flex items-center gap-3">
                   <MapPin size={20} className="text-[#0A3622]" /> 1. Delivery Address
                 </h2>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-8 border border-[#0A3622]/10 shadow-[0_10px_30px_rgba(10,54,34,0.02)] rounded-sm">
                   <div className="relative md:col-span-2">
                     <input required type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="FULL NAME" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
@@ -403,7 +478,6 @@ function CheckoutContent() {
                   </span>
                 </div>
               </div>
-
             </form>
           </div>
 
@@ -411,24 +485,28 @@ function CheckoutContent() {
             <div className="sticky top-32 bg-white border border-[#0A3622]/10 p-8 shadow-[0_20px_40px_rgba(10,54,34,0.04)] rounded-sm">
               <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-8">Order Summary</h2>
               
-              <div className="flex gap-6 mb-8 pb-8 border-b border-[#0A3622]/10">
-                <div className="w-24 aspect-[3/4] bg-gray-100 rounded-sm overflow-hidden flex-shrink-0 border border-[#0A3622]/5">
-                  <img src={displayImage} alt={product.title} className="w-full h-full object-cover" />
-                </div>
-                <div className="flex flex-col flex-1 justify-center">
-                  {/* --- DYNAMIC BRAND DISPLAY IN CART --- */}
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/60 mb-1">
-                    Sold by {product.brandName || product.brand || "Harisha Designers"}
-                  </span>
-                  <h3 className="text-sm font-medium text-[#0F1C16] uppercase tracking-wide mb-1">{product.title}</h3>
-                  <p className="text-xs text-[#0F1C16]/60 mb-1 uppercase tracking-wider">Size: {selectedSize || "N/A"}</p>
-                  {selectedColor && (
-                    <p className="text-xs text-[#0F1C16]/60 mb-3 uppercase tracking-wider">Shade: {selectedColor}</p>
-                  )}
-                  <span className="text-sm font-medium text-[#0F1C16]">
-                    ₹{subtotal.toLocaleString('en-IN')}
-                  </span>
-                </div>
+              <div className="flex flex-col gap-6 mb-8 pb-8 border-b border-[#0A3622]/10 max-h-[350px] overflow-y-auto pr-2">
+                {checkoutItems.map((item, idx) => (
+                  <div key={idx} className="flex gap-4">
+                    <div className="w-20 aspect-[3/4] bg-gray-100 rounded-sm overflow-hidden flex-shrink-0 border border-[#0A3622]/5">
+                      <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex flex-col flex-1 justify-center">
+                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/60 mb-1">
+                        Sold by {item.brandName}
+                      </span>
+                      <h3 className="text-xs font-medium text-[#0F1C16] uppercase tracking-wide mb-1 leading-snug">{item.title}</h3>
+                      <div className="flex gap-3 text-[10px] text-[#0F1C16]/60 uppercase tracking-wider mb-2">
+                        <span>Size: {item.size}</span>
+                        {item.color !== "Standard" && <span>Shade: {item.color}</span>}
+                        <span>Qty: {item.quantity}</span>
+                      </div>
+                      <span className="text-xs font-bold text-[#0F1C16]">
+                        ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div className="flex flex-col gap-4 mb-8">
@@ -463,7 +541,6 @@ function CheckoutContent() {
               >
                 <ShieldCheck size={16} /> {isProcessingPayment ? "Connecting to Bank..." : "Place Secure Order"}
               </button>
-              
             </div>
           </div>
 

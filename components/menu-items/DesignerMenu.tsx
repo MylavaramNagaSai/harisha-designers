@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Link from "next/link"; // Client-side hydration routing for rapid navigation
+import Link from "next/link"; 
 
 const designerMenuData = {
   "Bespoke Services": [
@@ -47,7 +47,7 @@ export default function DesignerMenu() {
         // flex-1 distributes grid tracks cleanly across the horizontal window 
         <div key={category} className="flex flex-col flex-1">
           
-          {/* whitespace-nowrap locks header blocks onto a single luxury alignment track */}
+          {/* CATEGORY HEADERS: Uppercase with wide tracking for the premium look */}
           <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-6 border-b border-[#0A0A0A]/10 pb-3 whitespace-nowrap">
             {category}
           </h3>
@@ -60,9 +60,10 @@ export default function DesignerMenu() {
               
               return (
                 <li key={item}>
+                  {/* DESIGNER SERVICES: Normal casing (no 'uppercase' class) for readability, sized to 13px */}
                   <Link 
                     href={href} 
-                    className="text-[11px] uppercase tracking-widest font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:font-bold hover:translate-x-1 transition-all inline-block"
+                    className="text-[13px] tracking-wide font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:font-bold hover:translate-x-1 transition-all inline-block"
                   >
                     {item}
                   </Link>
