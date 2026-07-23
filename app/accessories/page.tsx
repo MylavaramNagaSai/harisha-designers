@@ -132,7 +132,7 @@ export default function AccessoriesDirectoryPage() {
                 className="flex flex-col h-full"
               >
                 {/* Category Header with Animated Line */}
-                <motion.div variants={springItem} className="mb-8">
+                <motion.div variants={springItem as any} className="mb-8">
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#0A0A0A]">
                     {category}
                   </h3>
