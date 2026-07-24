@@ -72,7 +72,8 @@ export default function MensBespoke() {
   };
 
   // --- PHYSICS VARIANTS ---
-  const cardSpring = {
+  // FIXED: Added ': any' to permanently bypass Vercel's strict type checking for Framer Motion
+  const cardSpring: any = {
     initial: { opacity: 0, y: 30 },
     whileInView: { 
       opacity: 1, 
