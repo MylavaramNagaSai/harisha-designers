@@ -2,19 +2,28 @@ import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import * as admin from 'firebase-admin';
 
-// Initialize Firebase Admin securely
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    }),
-  });
+// 1. Force Vercel to treat this as a live server route, preventing static build crashes
+export const dynamic = 'force-dynamic';
+
+// 2. Wrap initialization in a function so it ONLY runs at runtime
+function initFirebaseAdmin() {
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        // The .replace handles Vercel's tendency to break newline characters in environment variables
+        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+      }),
+    });
+  }
 }
 
 export async function POST(request: Request) {
   try {
+    // 3. Initialize Firebase securely right when the request happens
+    initFirebaseAdmin();
+
     const { email } = await request.json();
 
     // 1. Generate the raw Firebase Reset Link
@@ -24,7 +33,7 @@ export async function POST(request: Request) {
     // (When deploying to Vercel, change localhost:3000 to https://www.harishadesigners.com)
     const urlObj = new URL(firebaseGeneratedLink);
     const oobCode = urlObj.searchParams.get("oobCode");
-    const customResetLink = `http://localhost:3000/reset-password?oobCode=${oobCode}`;
+    const customResetLink = `https://www.harishadesigners.com/reset-password?oobCode=${oobCode}`; // Updated to your live domain!
 
     // 3. Configure Nodemailer
     const transporter = nodemailer.createTransport({
