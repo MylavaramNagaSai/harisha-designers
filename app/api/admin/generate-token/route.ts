@@ -1,19 +1,27 @@
 import { NextResponse } from 'next/server';
 import * as admin from 'firebase-admin';
 
-// Initialize Firebase Admin securely
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    }),
-  });
+// 1. Force Vercel to treat this as a live server route, preventing static build crashes
+export const dynamic = 'force-dynamic';
+
+// 2. Wrap initialization in a function so it ONLY runs at runtime
+function initFirebaseAdmin() {
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+      }),
+    });
+  }
 }
 
 export async function POST(request: Request) {
   try {
+    // 3. Initialize Firebase securely right when the request happens
+    initFirebaseAdmin();
+
     const { email } = await request.json();
 
     if (!email) {
