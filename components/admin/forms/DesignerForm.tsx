@@ -7,6 +7,7 @@ import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide
 import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
+// @ts-ignore
 import { ChromePicker } from "react-color"; // --- PRO COLOR PICKER IMPORT ---
 
 interface DesignerFormProps {
