@@ -428,7 +428,8 @@ export default function DesignerForm({ category, collabName }: DesignerFormProps
                          >
                            <ChromePicker 
                              color={tempColorHex} 
-                             onChange={(color) => setTempColorHex(color.hex)}
+                             // FIXED: Explicitly typed 'color' as 'any' to bypass Vercel strict mode
+                             onChange={(color: any) => setTempColorHex(color.hex)}
                              disableAlpha={true}
                              styles={{
                                default: {
