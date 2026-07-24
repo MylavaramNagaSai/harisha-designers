@@ -57,7 +57,7 @@ export async function POST(req: Request) {
             <ul style="color: #0A0A0A; font-size: 13px; line-height: 1.8; padding-left: 20px;">
               <li><strong>Original Tags:</strong> All security tags and brand labels must remain completely intact and uncut.</li>
               <li><strong>Pristine Condition:</strong> The garment must be unwashed, unworn, and entirely free of liquid damage, perfume, or makeup stains.</li>
-              <li><strong>Original Packaging:</strong> The item must be securely packed in its original Atelier dust bag and box.</li>
+              <li><strong>Original Packaging:</strong> The item must be securely packed in its original Atelier packaging bag and box.</li>
               <li><strong>Invoice:</strong> The original physical bill/invoice must be included inside the package.</li>
             </ul>
           </div>
