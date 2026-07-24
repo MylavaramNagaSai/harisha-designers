@@ -25,8 +25,8 @@ export default function ProductReviews({ productId }: { productId: string }) {
           ...doc.data()
         }));
 
-        // Sort by newest first
-        fetchedReviews.sort((a, b) => {
+        // FIXED: Added ': any' to 'a' and 'b' so TypeScript knows these objects have date properties
+        fetchedReviews.sort((a: any, b: any) => {
           const dateA = new Date(a.updatedAt || a.createdAt).getTime();
           const dateB = new Date(b.updatedAt || b.createdAt).getTime();
           return dateB - dateA;
