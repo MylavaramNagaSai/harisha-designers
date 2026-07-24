@@ -7,6 +7,7 @@ import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide
 import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
+// @ts-ignore
 import { ChromePicker } from "react-color";
 
 interface WomenFormProps {
@@ -388,7 +389,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
               {specs.map((spec, idx) => (
                 <div key={idx} className="flex gap-4 items-end group">
                   <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Occasion)</label>
+                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Fit)</label>
                     <input 
                       type="text" placeholder="Field" value={spec.field}
                       onChange={(e) => updateSpec(idx, 'field', e.target.value)}
@@ -396,7 +397,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                     />
                   </div>
                   <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Value (e.g. Festive)</label>
+                    <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Value (e.g. Regular)</label>
                     <input 
                       type="text" placeholder="Value" value={spec.value}
                       onChange={(e) => updateSpec(idx, 'value', e.target.value)}
@@ -443,7 +444,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                        <Pipette size={14} className={newColorHex === '#FFFFFF' || newColorHex.toLowerCase() === '#ffffff' ? 'text-[#0A0A0A]/40' : 'text-white/60'} />
                      </div>
 
-                     {/* The UPGRADED react-color ChromePicker Popover */}
+                     {/* The react-color ChromePicker Popover */}
                      <AnimatePresence>
                        {showColorPicker && (
                          <motion.div 
@@ -455,12 +456,12 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                          >
                            <ChromePicker 
                              color={newColorHex} 
-                             onChange={(color) => setNewColorHex(color.hex)}
+                             onChange={(color: any) => setNewColorHex(color.hex)}
                              disableAlpha={true}
                              styles={{
                                default: {
                                  picker: { 
-                                   width: '340px', // Dramatically increased size for precision
+                                   width: '340px', 
                                    boxShadow: 'none', 
                                    borderRadius: '12px',
                                    padding: '16px',
@@ -478,7 +479,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                      <label className="text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Marketing Name</label>
                      <input 
                        type="text" 
-                       placeholder="e.g. Ruby Red" 
+                       placeholder="e.g. Navy Blue" 
                        value={newColorName}
                        onChange={(e) => setNewColorName(e.target.value)}
                        onKeyDown={(e) => e.key === 'Enter' && handleAddColor()}
