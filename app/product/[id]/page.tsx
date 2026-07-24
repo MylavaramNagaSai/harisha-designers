@@ -49,8 +49,6 @@ export default function ProductDetailPage() {
   const productId = params.id as string;
 
   const { addToCart } = useCart();
-  
-  // FIXED: Added 'as any' to bypass the strict Vercel context typing error
   const { wishlistItems, addToWishlist, removeFromWishlist } = useWishlist() as any;
   
   const [isAdded, setIsAdded] = useState(false);
@@ -192,6 +190,9 @@ export default function ProductDetailPage() {
   };
 
   const handleAction = (type: "buy" | "cart") => {
+    // FIXED: Added null check here to satisfy TypeScript!
+    if (!product) return; 
+
     if (availableSizes.length > 0 && !selectedSize) {
       setSizeError(true);
       setTimeout(() => setSizeError(false), 3000);
