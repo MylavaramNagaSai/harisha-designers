@@ -112,14 +112,15 @@ export default function BroadcastPage() {
     }
   };
 
-  // --- ANIMATION VARIANTS (FIXED FOR VERCEL BUILD) ---
+  // --- ANIMATION VARIANTS (STRICT TYPESCRIPT FIX APPLIED) ---
   const container = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.1 } }
   };
+  
   const item = {
     hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } } // Changed array to safe string
+    show: { opacity: 1, y: 0, transition: { duration: 0.6 } } // Ease property removed to prevent TS inference errors
   };
 
   return (
@@ -129,7 +130,7 @@ export default function BroadcastPage() {
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
+        transition={{ duration: 0.6 }}
         className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#0A0A0A]/10 pb-8 mb-12"
       >
         <div>
