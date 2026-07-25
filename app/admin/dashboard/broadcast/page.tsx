@@ -120,7 +120,7 @@ export default function BroadcastPage() {
   
   const item = {
     hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6 } } // Ease property removed to prevent TS inference errors
+    show: { opacity: 1, y: 0, transition: { duration: 0.6 } } // Ease array removed!
   };
 
   return (
