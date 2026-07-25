@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Users, Image as ImageIcon, Type, Loader2, CheckCircle2, UploadCloud, X } from "lucide-react";
-import { db, storage } from "@/lib/firebase"; // Added storage import
+import { db, storage } from "@/lib/firebase"; 
 import { collection, query, onSnapshot } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; // Added Firebase Storage tools
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
 
 export default function BroadcastPage() {
   const [audienceCount, setAudienceCount] = useState(0);
@@ -44,7 +44,7 @@ export default function BroadcastPage() {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setImageFile(file);
-      setImagePreview(URL.createObjectURL(file)); // Creates a fast local preview
+      setImagePreview(URL.createObjectURL(file)); 
     }
   };
 
@@ -74,7 +74,7 @@ export default function BroadcastPage() {
 
       // Step A: If an image was selected, upload it to Firebase Storage first
       if (imageFile) {
-        setStatus({ type: 'success', text: "Uploading banner image..." }); // Quick UI update
+        setStatus({ type: 'success', text: "Uploading banner image..." }); 
         const fileRef = ref(storage, `broadcasts/${Date.now()}_${imageFile.name}`);
         const uploadResult = await uploadBytes(fileRef, imageFile);
         finalImageUrl = await getDownloadURL(uploadResult.ref);
@@ -89,7 +89,7 @@ export default function BroadcastPage() {
         body: JSON.stringify({
           subject,
           message,
-          imageUrl: finalImageUrl, // Pass the newly generated Firebase Storage URL!
+          imageUrl: finalImageUrl, 
           emails: audienceEmails
         })
       });
@@ -112,14 +112,14 @@ export default function BroadcastPage() {
     }
   };
 
-  // --- ANIMATION VARIANTS ---
+  // --- ANIMATION VARIANTS (FIXED FOR VERCEL BUILD) ---
   const container = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.1 } }
   };
   const item = {
     hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
+    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } } // Changed array to safe string
   };
 
   return (
