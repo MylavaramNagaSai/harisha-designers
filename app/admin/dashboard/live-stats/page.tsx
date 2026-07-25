@@ -52,7 +52,7 @@ export default function LiveStats() {
   const totalDevices = metrics.mobile + metrics.tablet + metrics.laptop + metrics.desktop || 1; // || 1 prevents division by zero
   const getPercent = (value: number) => Math.round((value / totalDevices) * 100);
 
-  // --- ANIMATION VARIANTS ---
+  // --- ANIMATION VARIANTS (STRICT TYPESCRIPT FIX APPLIED) ---
   const container = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.1 } }
@@ -60,7 +60,7 @@ export default function LiveStats() {
 
   const item = {
     hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
+    show: { opacity: 1, y: 0, transition: { duration: 0.6 } } // Ease property removed to prevent TS inference errors
   };
 
   return (
@@ -70,7 +70,7 @@ export default function LiveStats() {
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
+        transition={{ duration: 0.6 }}
         className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#0A0A0A]/10 pb-8 mb-12"
       >
         <div>
