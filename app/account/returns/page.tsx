@@ -69,8 +69,10 @@ export default function ReturnsPage() {
   const isEligibleForReturn = (order: any) => {
     if (order.status !== "Delivered") return false;
     const deliveryDate = new Date(order.expectedDelivery || order.createdAt).getTime();
-    const threeDaysInMs = 3 * 24 * 60 * 60 * 1000;
-    return (Date.now() - deliveryDate) <= threeDaysInMs;
+    
+    // STRICT 24-HOUR WINDOW ENFORCEMENT
+    const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
+    return (Date.now() - deliveryDate) <= twentyFourHoursInMs;
   };
 
   const eligibleOrders = orders.filter(isEligibleForReturn);
@@ -192,7 +194,7 @@ export default function ReturnsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-[10px] text-[#0A0A0A]/70 tracking-wider leading-relaxed">
           <div><span className="font-bold text-[#0A0A0A] block mb-1">1. Replacements Only</span>We process bespoke and readymade replacements exclusively. Monetary refunds are not provided under any circumstances.</div>
           <div><span className="font-bold text-[#0A0A0A] block mb-1">2. Condition Protocols</span>Items subjected to physical damage, liquid damage, or wear post-delivery are strictly rejected during warehouse inspection.</div>
-          <div><span className="font-bold text-[#0A0A0A] block mb-1">3. Strict 3-Day Window</span>Replacement requests must be initiated within 72 hours of the official logistics delivery timestamp. No exceptions.</div>
+          <div><span className="font-bold text-[#0A0A0A] block mb-1">3. Strict 24-Hour Window</span>Replacement requests must be initiated within 24 hours of the official logistics delivery timestamp. No exceptions.</div>
         </div>
       </div>
 
@@ -238,7 +240,7 @@ export default function ReturnsPage() {
         {eligibleOrders.length === 0 ? (
           <div className="py-12 text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/10">
              <Package size={24} className="text-[#0A0A0A]/20 mx-auto mb-3" />
-             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">No eligible orders within the 3-day window.</p>
+             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">No eligible orders within the 24-hour window.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">

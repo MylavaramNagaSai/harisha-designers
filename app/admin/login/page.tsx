@@ -28,8 +28,15 @@ export default function AdminLogin() {
       await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
       router.push("/admin/dashboard");
     } catch (err: any) {
-      console.error(err);
-      setError("Invalid access protocol.");
+      // REMOVED console.error(err) so Next.js doesn't trigger the full-screen dev overlay!
+      
+      // Specifically catch the invalid credential error for better UI feedback
+      if (err.code === 'auth/invalid-credential') {
+        setError("Invalid password. Access denied.");
+      } else {
+        setError("Invalid access protocol.");
+      }
+      
       setIsLoading(false);
     }
   };
@@ -40,7 +47,8 @@ export default function AdminLogin() {
       setResetSent(true);
       setTimeout(() => setResetSent(false), 5000); 
     } catch (err) {
-      console.error("Error sending reset email", err);
+      // Safe logging that won't crash the UI
+      console.log("Reset email dispatch failed. Ensure account exists.");
     }
   };
 

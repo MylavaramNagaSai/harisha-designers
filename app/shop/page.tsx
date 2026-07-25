@@ -2,32 +2,51 @@
 
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { ShoppingBag, SlidersHorizontal, Loader2 } from "lucide-react";
+import { ShoppingBag, SlidersHorizontal, Loader2, Star, Clock } from "lucide-react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 
 // IMPORT FIREBASE
 import { db } from "@/lib/firebase"; 
 import { collection, getDocs } from "firebase/firestore";
 
 interface Variant {
-  colorName: string;
-  colorHex: string;
-  images: string[];
+  colorName?: string;
+  colorHex?: string;
+  color?: string;
+  images?: string[];
+  sizes?: any; 
+  size?: any;
 }
 
 interface Product {
   id: string;
   title: string;
+  category?: string | string[];     
+  department?: string | string[];   
+  rating?: number;       
+  sizes?: any; 
+  size?: any;
+  color?: any;
+  colors?: any;
   pricing?: {
     offerPrice: number;
     mrp?: number;
-    discountPercent?: number;
+    discountPercent?: number; 
+  };
+  flashSale?: {
+    active: boolean | string;
+    price?: number | string;
+    endTime?: string;
   };
   images?: string[];      
   variants?: Variant[];   
   brand?: string;
+  
+  // Computed fields
+  currentPrice?: number;
+  currentDiscount?: number;
+  flashActive?: boolean;
 }
 
 const priceRanges = {
@@ -39,6 +58,129 @@ const priceRanges = {
   'above-10000': { label: 'Above ₹10,000', min: 10001, max: Infinity }
 };
 
+const discountRanges = [
+  { id: '0-20', label: '0% - 20%', min: 0, max: 20 },
+  { id: '21-40', label: '21% - 40%', min: 21, max: 40 },
+  { id: '41-60', label: '41% - 60%', min: 41, max: 60 },
+  { id: '61-100', label: '61% & Above', min: 61, max: 100 },
+];
+
+const departmentsList = ["Women", "Men", "Kids", "Designer", "Accessories", "Studio"];
+
+// --- ENLARGED, SMART COUNTDOWN TIMER ---
+const CountdownTimer = ({ endTime }: { endTime: string }) => {
+  const [timeLeft, setTimeLeft] = useState("");
+
+  useEffect(() => {
+    const updateTimer = () => {
+      const endMs = new Date(endTime).getTime();
+      const nowMs = new Date().getTime();
+      const diff = endMs - nowMs;
+      
+      if (diff <= 0) {
+        setTimeLeft("");
+        return;
+      }
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / 1000 / 60) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+      
+      let formatted = "";
+      if (d > 0) formatted += `${d}D `;
+      formatted += `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      setTimeLeft(formatted);
+    };
+
+    updateTimer(); 
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [endTime]);
+
+  if (!timeLeft) return null;
+
+  return (
+    <span className="text-[10px] md:text-xs font-bold tracking-widest text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded-sm flex items-center gap-1 shadow-sm">
+      <Clock size={12} strokeWidth={2.5} className="mb-[1px]" /> {timeLeft}
+    </span>
+  );
+};
+
+// --- ULTRA-AGGRESSIVE DATA EXTRACTORS ---
+const getProductSizes = (p: any): string[] => {
+  const sizes = new Set<string>();
+  
+  const extract = (data: any) => {
+    if (!data) return;
+    
+    if (typeof data === 'string') {
+      data.split(',').forEach(part => {
+        const val = part.trim().toUpperCase();
+        if (val) sizes.add(val);
+      });
+    } else if (Array.isArray(data)) {
+      data.forEach(item => extract(item));
+    } else if (typeof data === 'object') {
+      Object.keys(data).forEach(key => {
+        const val = data[key];
+        if (typeof val === 'number' || typeof val === 'string') {
+          const upperKey = key.trim().toUpperCase();
+          if (!['SIZE', 'SIZES', 'NAME', 'VALUE', 'COLOR', 'QTY', 'STOCK', 'ID', 'PRICE'].includes(upperKey)) {
+            sizes.add(upperKey);
+          }
+        }
+      });
+      if (data.size && typeof data.size === 'string') sizes.add(data.size.trim().toUpperCase());
+      if (data.name && typeof data.name === 'string') sizes.add(data.name.trim().toUpperCase());
+    }
+  };
+
+  extract(p.size);
+  extract(p.sizes);
+  
+  if (Array.isArray(p.variants)) {
+    p.variants.forEach((v: any) => {
+      extract(v.size);
+      extract(v.sizes);
+    });
+  }
+  
+  return Array.from(sizes);
+};
+
+const getProductColors = (p: any): string[] => {
+  const colors = new Set<string>();
+  
+  const extract = (data: any) => {
+    if (!data) return;
+    if (typeof data === 'string') {
+      data.split(',').forEach(part => {
+        const val = part.trim().toUpperCase(); 
+        if (val) colors.add(val);
+      });
+    } else if (Array.isArray(data)) {
+      data.forEach(item => extract(item));
+    } else if (typeof data === 'object') {
+      if (data.colorName) extract(data.colorName);
+      else if (data.color) extract(data.color);
+      else if (data.name) extract(data.name);
+    }
+  };
+  
+  extract(p.color);
+  extract(p.colors);
+  
+  if (Array.isArray(p.variants)) {
+    p.variants.forEach((v: any) => {
+      extract(v.colorName);
+      extract(v.color);
+    });
+  }
+  
+  return Array.from(colors);
+};
+
 // --- INNER COMPONENT TO HANDLE URL PARAMS ---
 function GlobalShopContent() {
   const searchParams = useSearchParams();
@@ -47,9 +189,14 @@ function GlobalShopContent() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  
   const [sortOption, setSortOption] = useState("recommended");
+  const [selectedDeps, setSelectedDeps] = useState<string[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [selectedDiscount, setSelectedDiscount] = useState<string | null>(null);
+  const [selectedRating, setSelectedRating] = useState<number | null>(null);
 
-  // 1. Fetch ALL products on mount
   useEffect(() => {
     const fetchAllProducts = async () => {
       setLoading(true);
@@ -70,43 +217,187 @@ function GlobalShopContent() {
     fetchAllProducts();
   }, []);
 
-  // 2. Filter & Sort locally based on the URL parameter
-  const filteredAndSortedProducts = useMemo(() => {
-    let result = [...products];
+  const availableColors = useMemo(() => {
+    const allColors = new Set<string>();
+    products.forEach(p => getProductColors(p).forEach(c => allColors.add(c)));
+    return Array.from(allColors).sort();
+  }, [products]);
 
-    // Apply Price Filter from URL
+  const availableSizes = useMemo(() => {
+    const allSizes = new Set<string>(["XS", "S", "M", "L", "XL", "XXL"]); 
+    products.forEach(p => getProductSizes(p).forEach(s => allSizes.add(s)));
+    
+    // Sort logic handles standard adult sizes first, then math-based sorting for kids sizes
+    const sizeOrder: Record<string, number> = { "XS": 1, "S": 2, "M": 3, "L": 4, "XL": 5, "XXL": 6, "3XL": 7, "CUSTOM FIT": 8, "FREE SIZE": 9, "FS": 9 };
+    return Array.from(allSizes).sort((a, b) => {
+      const valA = sizeOrder[a];
+      const valB = sizeOrder[b];
+      
+      // If both are standard sizes, sort by the map
+      if (valA !== undefined && valB !== undefined) return valA - valB;
+      // Push defined standard sizes to the top
+      if (valA !== undefined) return -1;
+      if (valB !== undefined) return 1;
+
+      // MATH SORTER FOR KIDS SIZES (Chronological instead of Alphabetical)
+      const getKidValue = (s: string) => {
+        const match = s.match(/(\d+)/);
+        if (!match) return 9999;
+        const num = parseInt(match[1], 10);
+        const isYear = /Y/i.test(s); // If it contains 'Y' for years
+        return isYear ? num * 12 : num; // Convert Years to Months to rank properly
+      };
+      
+      const kA = getKidValue(a);
+      const kB = getKidValue(b);
+      
+      if (kA !== 9999 || kB !== 9999) {
+          if (kA !== kB) return kA - kB;
+      }
+
+      return a.localeCompare(b);
+    });
+  }, [products]);
+
+  // SMART SPLIT: Separates adult sizes from kid sizes
+  const { standardSizes, kidsSizes } = useMemo(() => {
+    const standard: string[] = [];
+    const kids: string[] = [];
+    
+    availableSizes.forEach(size => {
+      // Logic: If it contains a hyphen between digits (e.g. 1-2Y, 0-3M) or ends with Y/M/YRS
+      if (/\d+-\d+/i.test(size) || /^\d+\s*(Y|M|YRS|YEARS|MONTHS|YEAR|MONTH)$/i.test(size)) {
+        kids.push(size);
+      } else {
+        standard.push(size);
+      }
+    });
+    
+    return { standardSizes: standard, kidsSizes: kids };
+  }, [availableSizes]);
+
+  const processedProducts = useMemo(() => {
+    const nowMs = new Date().getTime();
+    
+    return products.map(p => {
+      let currentPrice = Number(p.pricing?.offerPrice) || Number(p.pricing?.mrp) || 0;
+      let currentDiscount = Number(p.pricing?.discountPercent) || 0;
+      let flashActive = false;
+
+      if (p.flashSale && (p.flashSale.active === true || String(p.flashSale.active) === "true")) {
+        const fPrice = Number(p.flashSale.price);
+        let isNotExpired = true;
+
+        if (p.flashSale.endTime) {
+          const endMs = new Date(p.flashSale.endTime).getTime();
+          if (!isNaN(endMs) && nowMs >= endMs) {
+             isNotExpired = false; 
+          }
+        }
+
+        if (fPrice > 0 && isNotExpired) {
+          currentPrice = fPrice;
+          flashActive = true;
+          const mrp = Number(p.pricing?.mrp) || 0;
+          if (mrp > currentPrice) {
+            currentDiscount = Math.round(((mrp - currentPrice) / mrp) * 100);
+          }
+        }
+      }
+
+      return { ...p, currentPrice, currentDiscount, flashActive };
+    });
+  }, [products]);
+
+  const filteredAndSortedProducts = useMemo(() => {
+    let result = [...processedProducts];
+
     if (priceParam && priceRanges[priceParam as keyof typeof priceRanges]) {
       const range = priceRanges[priceParam as keyof typeof priceRanges];
+      result = result.filter(p => p.currentPrice >= range.min && p.currentPrice <= range.max);
+    }
+
+    if (selectedDeps.length > 0) {
       result = result.filter(p => {
-        const itemPrice = p.pricing?.offerPrice || 0;
-        return itemPrice >= range.min && itemPrice <= range.max;
+        let categories: string[] = [];
+        if (Array.isArray(p.category)) categories.push(...p.category);
+        else if (typeof p.category === 'string') categories.push(p.category);
+        if (Array.isArray(p.department)) categories.push(...p.department);
+        else if (typeof p.department === 'string') categories.push(p.department);
+        
+        const catString = categories.join(" ").toLowerCase();
+        const titleString = (p.title || "").toLowerCase();
+
+        return selectedDeps.some(dep => {
+          const lowerDep = dep.toLowerCase();
+          return catString.includes(lowerDep) || titleString.includes(lowerDep);
+        });
       });
     }
 
-    // Apply Sorting
+    if (selectedSizes.length > 0) {
+      result = result.filter(p => {
+        const prodSizes = getProductSizes(p);
+        return selectedSizes.some(s => prodSizes.includes(s));
+      });
+    }
+
+    if (selectedColors.length > 0) {
+      result = result.filter(p => {
+        const prodColors = getProductColors(p);
+        return selectedColors.some(c => prodColors.includes(c));
+      });
+    }
+
+    if (selectedDiscount) {
+      const range = discountRanges.find(d => d.id === selectedDiscount);
+      if (range) {
+        result = result.filter(p => p.currentDiscount >= range.min && p.currentDiscount <= range.max);
+      }
+    }
+
+    if (selectedRating !== null) {
+      result = result.filter(p => (p.rating || 0) >= selectedRating);
+    }
+
     if (sortOption === "price-low") {
-      result.sort((a, b) => (a.pricing?.offerPrice || 0) - (b.pricing?.offerPrice || 0));
+      result.sort((a, b) => a.currentPrice - b.currentPrice);
     } else if (sortOption === "price-high") {
-      result.sort((a, b) => (b.pricing?.offerPrice || 0) - (a.pricing?.offerPrice || 0));
+      result.sort((a, b) => b.currentPrice - a.currentPrice);
     }
 
     return result;
-  }, [products, priceParam, sortOption]);
+  }, [processedProducts, priceParam, sortOption, selectedDeps, selectedColors, selectedSizes, selectedDiscount, selectedRating]);
+
+  const toggleArrayItem = (setter: React.Dispatch<React.SetStateAction<string[]>>, item: string) => {
+    setter(prev => prev.includes(item) ? prev.filter(i => i !== item) : [...prev, item]);
+  };
+
+  const clearAllFilters = () => {
+    router.push('/shop');
+    setSortOption("recommended");
+    setSelectedDeps([]);
+    setSelectedColors([]);
+    setSelectedSizes([]);
+    setSelectedDiscount(null);
+    setSelectedRating(null);
+  };
 
   const currentTitle = priceParam && priceRanges[priceParam as keyof typeof priceRanges] 
     ? priceRanges[priceParam as keyof typeof priceRanges].label 
     : "All Collections";
 
+  const hasActiveFilters = priceParam || selectedDeps.length > 0 || selectedColors.length > 0 || selectedSizes.length > 0 || selectedDiscount || selectedRating;
+
   return (
     <>
-      {/* HEADER SECTION */}
       <section className="pt-32 pb-8 px-6 lg:px-12 max-w-[1600px] mx-auto border-b border-[#0A0A0A]/10">
         <div className="flex flex-col md:flex-row justify-between items-end gap-6">
           <div>
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-3">
               <Link href="/" className="hover:text-[#0A0A0A] transition-colors">Home</Link>
               <span>/</span>
-              <span className="text-[#0A0A0A]">Shop By Price</span>
+              <span className="text-[#0A0A0A]">Shop</span>
             </div>
             <h1 className="text-3xl md:text-5xl font-light tracking-[0.1em] uppercase text-[#0A0A0A]">
               {currentTitle}
@@ -118,27 +409,22 @@ function GlobalShopContent() {
         </div>
       </section>
 
-      {/* MAIN CONTENT AREA: SIDEBAR + GRID */}
       <section className="py-12 px-6 lg:px-12 max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-10 lg:gap-16 items-start pb-32">
         
-        {/* --- LEFT SIDEBAR --- */}
-        <aside className="w-full lg:w-[280px] flex-shrink-0 flex flex-col gap-10 lg:sticky lg:top-32">
+        {/* SIDEBAR */}
+        <aside className="w-full lg:w-[280px] flex-shrink-0 flex flex-col gap-10 lg:sticky lg:top-32 lg:max-h-[calc(100vh-160px)] overflow-y-auto no-scrollbar pb-10 pr-2">
           
-          <div className="flex items-center justify-between pb-4 border-b border-[#0A0A0A]/10">
+          <div className="flex items-center justify-between pb-4 border-b border-[#0A0A0A]/10 sticky top-0 bg-[#FAFAFA] z-10">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Filter & Sort</h2>
-            {priceParam && (
-              <button 
-                onClick={() => router.push('/shop')}
-                className="text-[9px] font-bold uppercase tracking-widest text-[#0A3622] hover:underline"
-              >
+            {hasActiveFilters && (
+              <button onClick={clearAllFilters} className="text-[9px] font-bold uppercase tracking-widest text-[#0A3622] hover:underline">
                 Clear All
               </button>
             )}
           </div>
 
-          {/* SORTING */}
           <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-5">Sort By</h3>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Sort By</h3>
             <div className="flex flex-col gap-3.5">
               {[
                 { id: "recommended", label: "Recommended" },
@@ -147,10 +433,7 @@ function GlobalShopContent() {
               ].map((sort) => (
                 <label key={sort.id} className="flex items-center gap-3 cursor-pointer group">
                   <input 
-                    type="radio" 
-                    name="sortSelection" 
-                    value={sort.id}
-                    checked={sortOption === sort.id}
+                    type="radio" name="sortSelection" value={sort.id} checked={sortOption === sort.id}
                     onChange={(e) => setSortOption(e.target.value)}
                     className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
                   />
@@ -164,18 +447,15 @@ function GlobalShopContent() {
 
           <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
 
-          {/* FILTER BY PRICE */}
           <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-5">Shop By Price</h3>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Price</h3>
             <div className="grid grid-cols-2 gap-2.5">
               {Object.entries(priceRanges).map(([key, range]) => (
                 <button
                   key={key}
                   onClick={() => router.push(`/shop?price=${key}`)}
-                  className={`py-3.5 px-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
-                    priceParam === key 
-                      ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-sm' 
-                      : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
+                  className={`py-3 px-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
+                    priceParam === key ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-sm' : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
                   }`}
                 >
                   {range.label.replace('Above ', '> ').replace('Under ', '< ')}
@@ -183,15 +463,151 @@ function GlobalShopContent() {
               ))}
             </div>
           </div>
+
+          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+
+          <div>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Department</h3>
+            <div className="flex flex-col gap-3.5">
+              {departmentsList.map((dep) => (
+                <label key={dep} className="flex items-center gap-3 cursor-pointer group">
+                  <input 
+                    type="checkbox" checked={selectedDeps.includes(dep)} onChange={() => toggleArrayItem(setSelectedDeps, dep)}
+                    className="w-3.5 h-3.5 text-[#0A3622] rounded-sm border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
+                  />
+                  <span className={`text-[10px] uppercase tracking-widest ${selectedDeps.includes(dep) ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
+                    {dep}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+
+          {/* SPLIT: STANDARD SIZES */}
+          <div>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Size</h3>
+            {standardSizes.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {standardSizes.map(size => (
+                  <button
+                    key={size}
+                    onClick={() => toggleArrayItem(setSelectedSizes, size)}
+                    className={`min-w-[40px] px-3 py-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
+                      selectedSizes.includes(size) ? 'border-[#0A3622] bg-[#0A3622] text-white' : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[9px] uppercase tracking-widest text-[#0A0A0A]/30">No Sizes Found</p>
+            )}
+          </div>
+
+          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+
+          {/* SPLIT: KIDS SIZES (Only shows if Kids sizes exist in DB) */}
+          {kidsSizes.length > 0 && (
+            <>
+              <div>
+                <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Kids Size (Age)</h3>
+                <div className="flex flex-wrap gap-2">
+                  {kidsSizes.map(size => (
+                    <button
+                      key={size}
+                      onClick={() => toggleArrayItem(setSelectedSizes, size)}
+                      className={`min-w-[40px] px-3 py-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
+                        selectedSizes.includes(size) ? 'border-[#0A3622] bg-[#0A3622] text-white' : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+            </>
+          )}
+
+          {/* COLORS */}
+          <div>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Color</h3>
+            {availableColors.length > 0 ? (
+              <div className="flex flex-col gap-3.5 max-h-48 overflow-y-auto custom-scrollbar">
+                {availableColors.map((color) => (
+                  <label key={color} className="flex items-center gap-3 cursor-pointer group">
+                    <input 
+                      type="checkbox" checked={selectedColors.includes(color)} onChange={() => toggleArrayItem(setSelectedColors, color)}
+                      className="w-3.5 h-3.5 text-[#0A3622] rounded-sm border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
+                    />
+                    <span className={`text-[10px] uppercase tracking-widest ${selectedColors.includes(color) ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
+                      {color}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[9px] uppercase tracking-widest text-[#0A0A0A]/30">No Colors Found</p>
+            )}
+          </div>
+
+          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+
+          {/* DISCOUNT */}
+          <div>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Discount</h3>
+            <div className="flex flex-col gap-3.5">
+              {discountRanges.map((disc) => (
+                <label key={disc.id} className="flex items-center gap-3 cursor-pointer group">
+                  <input 
+                    type="radio" name="discountSelection" checked={selectedDiscount === disc.id} onChange={() => setSelectedDiscount(disc.id)}
+                    className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
+                  />
+                  <span className={`text-[10px] uppercase tracking-widest ${selectedDiscount === disc.id ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
+                    {disc.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+
+          {/* RATING */}
+          <div>
+            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Rating</h3>
+            <div className="flex flex-col gap-3.5">
+              {[4, 3, 2, 1].map((rating) => (
+                <label key={rating} className="flex items-center gap-3 cursor-pointer group">
+                  <input 
+                    type="radio" name="ratingSelection" checked={selectedRating === rating} onChange={() => setSelectedRating(rating)}
+                    className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex items-center">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} size={12} className={i < rating ? "fill-[#0A3622] text-[#0A3622]" : "text-[#0A0A0A]/20"} />
+                      ))}
+                    </div>
+                    <span className={`text-[9px] uppercase tracking-widest ml-1 ${selectedRating === rating ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
+                      & Up
+                    </span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
         </aside>
 
-
-        {/* --- RIGHT PRODUCT GRID --- */}
+        {/* GRID */}
         <div className="flex-1 w-full">
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-10 lg:gap-x-6 lg:gap-y-12">
             
             {loading ? (
-              // Loading Skeletons
               Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="flex flex-col">
                   <div className="relative aspect-[3/4] bg-[#F0F0F0] animate-pulse mb-4 rounded-sm" />
@@ -208,19 +624,30 @@ function GlobalShopContent() {
                   <Link href={`/product/${product.id}`} key={product.id} className="group cursor-pointer focus:outline-none flex flex-col h-full">
                     <div className="relative aspect-[3/4] bg-[#F5F5F5] overflow-hidden mb-4 rounded-sm border border-[#0A0A0A]/5">
                       <img 
-                        src={displayImage} 
-                        alt={product.title} 
+                        src={displayImage} alt={product.title} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out mix-blend-multiply" 
                       />
                       
+                      {/* DYNAMIC DISCOUNT BADGE */}
+                      {product.flashActive ? (
+                        <div className="absolute top-3 left-3 bg-red-600 text-white text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-sm z-10 shadow-sm flex items-center gap-1">
+                          {product.currentDiscount}% OFF <span className="opacity-90 border-l border-white/30 pl-1 ml-1 inline-flex items-center gap-1"><Clock size={8}/> FLASH</span>
+                        </div>
+                      ) : (
+                        (product.currentDiscount ?? 0) > 0 && (
+                          <div className="absolute top-3 left-3 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-sm z-10 shadow-sm">
+                            {product.currentDiscount}% OFF
+                          </div>
+                        )
+                      )}
+
                       {product.variants && product.variants.length > 0 && (
                         <div className="absolute top-3 right-3 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                           {product.variants.map((variant, idx) => (
                             <span 
-                              key={idx} 
-                              className="w-3.5 h-3.5 rounded-full border border-[#0A0A0A]/20 shadow-sm"
-                              style={{ backgroundColor: variant.colorHex }}
-                              title={variant.colorName}
+                              key={idx} className="w-3.5 h-3.5 rounded-full border border-[#0A0A0A]/20 shadow-sm"
+                              style={{ backgroundColor: variant.colorHex || variant.color || '#000' }}
+                              title={variant.colorName || variant.color || 'Color'}
                             />
                           ))}
                         </div>
@@ -239,15 +666,25 @@ function GlobalShopContent() {
                           {product.brand}
                         </span>
                       )}
-                      <h3 className="text-xs md:text-sm font-medium text-[#0A0A0A] truncate tracking-wide">
+                      
+                      {/* ENLARGED TITLE */}
+                      <h3 className="text-sm font-medium text-[#0A0A0A] truncate tracking-wide">
                         {product.title}
                       </h3>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-xs font-bold text-[#0A0A0A]">
-                          {product.pricing?.offerPrice ? `₹${product.pricing.offerPrice.toLocaleString('en-IN')}` : "Price Unavailable"}
+                      
+                      {/* ENLARGED DYNAMIC PRICING DISPLAY + TIMER */}
+                      <div className="flex items-center flex-wrap gap-2.5 mt-1">
+                        <span className={`text-base font-bold ${product.flashActive ? 'text-red-600' : 'text-[#0A0A0A]'}`}>
+                          {product.currentPrice ? `₹${product.currentPrice.toLocaleString('en-IN')}` : "Price Unavailable"}
                         </span>
-                        {product.pricing?.mrp && product.pricing.mrp > product.pricing.offerPrice && (
-                          <span className="text-[10px] text-[#0A0A0A]/40 line-through">
+                        
+                        {/* THE NEW LIVE COUNTDOWN TIMER */}
+                        {product.flashActive && product.flashSale?.endTime && (
+                          <CountdownTimer endTime={product.flashSale.endTime} />
+                        )}
+
+                        {product.pricing?.mrp && product.pricing.mrp > (product.currentPrice ?? 0) && (
+                          <span className="text-xs font-medium text-[#0A0A0A]/40 line-through">
                             ₹{product.pricing.mrp.toLocaleString('en-IN')}
                           </span>
                         )}
@@ -257,32 +694,34 @@ function GlobalShopContent() {
                 );
               })
             ) : (
-              // Empty State
               <div className="col-span-full py-24 flex flex-col items-center justify-center text-center border border-[#0A0A0A]/10 bg-white shadow-sm rounded-sm">
                 <SlidersHorizontal size={24} className="text-[#0A0A0A]/20 mb-4" />
                 <p className="text-sm text-[#0A0A0A] font-medium tracking-wide uppercase mb-2">
                   No matches found
                 </p>
-                <p className="text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 mb-6">
-                  We don't have any items in this price bracket right now.
+                <p className="text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 mb-6 max-w-sm">
+                  We don't have any items matching your exact filters right now. Try adjusting your selections.
                 </p>
                 <button 
-                  onClick={() => router.push('/shop')}
+                  onClick={clearAllFilters}
                   className="px-8 py-3 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm"
                 >
-                  View All Prices
+                  Clear All Filters
                 </button>
               </div>
             )}
           </div>
         </div>
       </section>
+
+      <style dangerouslySetInnerHTML={{__html: `
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}} />
     </>
   );
 }
 
-// --- MAIN WRAPPER COMPONENT ---
-// Next.js requires pages using useSearchParams() to be wrapped in a <Suspense> boundary.
 export default function GlobalShopPage() {
   return (
     <main className="min-h-screen bg-[#FAFAFA]">
@@ -295,7 +734,6 @@ export default function GlobalShopPage() {
       }>
         <GlobalShopContent />
       </Suspense>
-      <Footer />
     </main>
   );
 }

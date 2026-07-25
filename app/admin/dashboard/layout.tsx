@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { 
   LayoutDashboard, LogOut, Loader2, ShoppingBag, 
-  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar 
+  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket 
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -67,7 +67,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: "Orders", path: "/admin/dashboard/orders", icon: <Package size={16} strokeWidth={1.5} /> },
     { name: "Collabs", path: "/admin/dashboard/collabs", icon: <Users size={16} strokeWidth={1.5} /> },
     { name: "Products", path: "/admin/dashboard/products", icon: <ShoppingBag size={16} strokeWidth={1.5} /> },
+    { name: "Broadcast", path: "/admin/dashboard/broadcast", icon: <Send size={16} strokeWidth={1.5} /> },
     { name: "Warehouse", path: "/admin/dashboard/warehouse", icon: <Archive size={16} strokeWidth={1.5} /> },
+    { name: "Live Stats", path: "/admin/dashboard/live-stats", icon: <Activity size={16} strokeWidth={1.5} /> },
+    { name: "Issue Coupons", path: "/admin/dashboard/issue-coupons", icon: <Ticket size={16} strokeWidth={1.5} /> },
     { name: "Custom Design", path: "/admin/dashboard/custom", icon: <Scissors size={16} strokeWidth={1.5} /> },
     { name: "Custom Orders", path: "/admin/dashboard/custom-orders", icon: <PenTool size={16} strokeWidth={1.5} /> },
     { name: "Consultations", path: "/admin/dashboard/consultations", icon: <Calendar size={16} strokeWidth={1.5} /> },
@@ -79,23 +82,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
       
       {/* Persistent Sidebar */}
-      <aside className="w-64 border-r border-[#0A0A0A]/10 hidden lg:flex flex-col py-12 px-10 sticky top-0 h-screen bg-[#FAFAFA] z-20 flex-shrink-0">
+      <aside className="w-64 border-r border-[#0A0A0A]/10 hidden lg:flex flex-col py-12 sticky top-0 h-screen bg-[#FAFAFA] z-20 flex-shrink-0">
         
         {/* Logo Section */}
-        <div className="mb-12 flex-shrink-0">
+        <div className="mb-12 flex-shrink-0 px-10">
           <h1 className="text-xs font-light tracking-[0.3em] text-[#0A0A0A] uppercase whitespace-nowrap">Harisha</h1>
           <h1 className="text-xs font-light tracking-[0.3em] text-[#0A0A0A] uppercase whitespace-nowrap mb-6">Designers</h1>
           <div className="w-8 h-[1px] bg-[#0A0A0A]/20"></div>
         </div>
         
         {/* Scrollable Navigation Area */}
-        <div className="flex-1 overflow-y-auto no-scrollbar pr-2 flex flex-col">
-          <nav className="flex flex-col gap-8">
+        <div className="flex-1 overflow-y-auto pr-1 flex flex-col custom-scrollbar">
+          <nav className="flex flex-col gap-8 px-10">
             {menuItems.map((item) => {
-              
-              // FIXED ACTIVE STATE LOGIC:
-              // Requires an exact match OR a strict sub-directory match (using + '/')
-              // This prevents '/custom-orders' from triggering '/custom'
               const isActive = item.path === "/admin/dashboard" 
                 ? pathname === item.path 
                 : pathname === item.path || pathname?.startsWith(`${item.path}/`);
@@ -116,7 +115,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           {/* DYNAMIC COLLABORATORS SECTION */}
-          <div className="mt-12 mb-4">
+          <div className="mt-12 mb-4 px-10">
             <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/30 block mb-6">
               Active Partners
             </span>
@@ -149,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
         
         {/* Logout Section */}
-        <div className="pt-8 mt-4 border-t border-[#0A0A0A]/10 flex-shrink-0">
+        <div className="pt-8 mt-4 border-t border-[#0A0A0A]/10 flex-shrink-0 px-10">
           <button onClick={handleLogout} className="group flex items-center gap-4 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-all duration-300 w-fit">
             <LogOut size={14} strokeWidth={1.5} className="group-hover:-translate-x-1 transition-transform duration-300" />
             Terminate Session

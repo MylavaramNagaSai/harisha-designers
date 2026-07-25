@@ -49,7 +49,6 @@ export default function Navbar() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   
   // --- GLOBAL CONTEXT STATES ---
-  // Added 'as any' to safely bypass strict typing on context hooks
   const { cartCount, addToCart } = useCart() as any;
   const { wishlistCount } = useWishlist() as any;
   
@@ -245,8 +244,9 @@ export default function Navbar() {
               </Link>
             </div>
 
+            {/* RELATIVE ANCHOR */}
             {["Women", "Men", "Kids", "Designer", "Studio", "Accessories"].map((menu) => (
-              <div key={menu} className={`relative h-full flex items-center py-4 menu-wrapper-${menu}`}>
+              <div key={menu} className={`relative h-full flex items-center py-4 dropdown-anchor`}>
                 <button 
                   type="button"
                   onClick={() => handleToggle(menu)}
@@ -310,7 +310,6 @@ export default function Navbar() {
                           </span>
                         </div>
                         {searchResults.map((product) => {
-                          // --- UPDATED PRICE LOGIC ---
                           const finalPrice = getProductPrice(product);
 
                           return (
@@ -349,7 +348,6 @@ export default function Navbar() {
                                 </Link>
                                 <button
                                   onClick={() => {
-                                    // FIXED: Changed 'title' to 'name' and added 'productId'
                                     addToCart({
                                       id: product.id,
                                       productId: product.id,
@@ -469,7 +467,6 @@ export default function Navbar() {
                   </div>
                   
                   <div className="flex flex-col py-2">
-                    {/* FULLY SYNCED PROFILE DROPDOWN MENU */}
                     {[
                       { name: "My Account", path: "/account" },
                       { name: "Returns", path: "/account/returns" },
@@ -488,7 +485,6 @@ export default function Navbar() {
                     
                     <div className="h-[1px] bg-[#0A3622]/10 my-2"></div>
                     
-                    {/* BANK-LEVEL SECURE LOGOUT BUTTON */}
                     <button 
                       onClick={handleSecureLogout}
                       className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-red-700 hover:bg-red-50 transition-colors"
@@ -546,6 +542,7 @@ export default function Navbar() {
             ))}
           </div>
 
+          {/* FIXED: Text-aligned anchoring! The actual first column of text inside the mega menu will line up with the navbar button! */}
           <style dangerouslySetInnerHTML={{__html: `
             @keyframes marquee-scroll {
               0% { transform: translateX(0); }
@@ -560,8 +557,15 @@ export default function Navbar() {
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
 
-            .menu-wrapper-Women > div { margin-left: 240px !important; }
-            .menu-wrapper-Men > div { margin-left: 120px !important; }
+            /* PERFECT TEXT-ALIGNED MEGA MENUS */
+            .dropdown-anchor > div {
+              position: absolute !important;
+              top: 100% !important; 
+              /* Pulls the box to the left so the text inside aligns exactly with the text of the button */
+              left: -32px !important; 
+              translate: 0 0 !important; 
+              margin-left: 0 !important;
+            }
           `}} />
         </div>
       </header>

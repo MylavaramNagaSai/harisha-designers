@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Footer from "@/components/Footer";
+import LiveTrafficTracker from "@/components/LiveTrafficTracker";
 
 // --- IMPORT THE GLOBAL CONTEXT ENGINES ---
 // Cart points to the new root folder, Wishlist points to the original app folder
@@ -89,6 +90,9 @@ export default function RootLayout({
       {/* ADDED 'overflow-y-scroll' TO THE BODY TAG BELOW */}
       <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen overflow-y-scroll">
         
+        {/* INVISIBLE REAL-TIME TRAFFIC TRACKER */}
+        <LiveTrafficTracker />
+
         {/* GLOBAL CONTEXT PROVIDERS */}
         <CartProvider>
           <WishlistProvider>

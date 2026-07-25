@@ -2,48 +2,58 @@ import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
-    const { pincode } = await request.json();
+    const body = await request.json();
+    
+    // 1. Extract pincode AND dynamic weight sent from your Checkout page
+    // Defaults to 500g if for some reason the frontend doesn't send a weight
+    const { pincode, weightInGrams = 500 } = body;
 
     if (!pincode || pincode.length < 6) {
       return NextResponse.json({ success: false, error: "Invalid Pincode" }, { status: 400 });
     }
 
-    // 1. CONSTRUCT DELHIVERY PRICING API URL
-    // Using Delhivery's Kinko API for exact freight and tax calculations
+    // 2. CONSTRUCT DELHIVERY PRICING API URL
     const url = new URL("https://track.delhivery.com/api/kinko/v1/invoice/charges/.json");
-    url.searchParams.append("md", "S"); // "S" = Surface (Standard). Use "E" for Express.
+    url.searchParams.append("md", "S"); // "S" = Surface, "E" = Express
     url.searchParams.append("ss", "Delivered"); 
-    url.searchParams.append("d_pin", pincode); // The Customer's Pincode
+    url.searchParams.append("d_pin", pincode); // Customer's Pincode
     url.searchParams.append("o_pin", "523301"); // Your Martur Boutique Origin Pincode
-    url.searchParams.append("cgm", "500"); // Package Weight in Grams (500g)
+    
+    // Delhivery requires BOTH Grams (cgm) and Kilos (wt) to calculate accurately
+    url.searchParams.append("cgm", weightInGrams.toString()); 
+    url.searchParams.append("wt", (weightInGrams / 1000).toString()); 
+    url.searchParams.append("pt", "Pre-paid");
 
-    // 2. FETCH LIVE RATES
+    // Grab the token (Checks both common naming conventions so it doesn't fail)
+    const apiKey = process.env.DELHIVERY_API_TOKEN || process.env.DELHIVERY_API_KEY;
+
+    // 3. FETCH LIVE RATES
     const response = await fetch(url.toString(), {
       method: "GET",
       headers: {
-        "Authorization": `Token ${process.env.DELHIVERY_API_TOKEN}`,
+        "Authorization": `Token ${apiKey}`,
         "Content-Type": "application/json"
-      }
+      },
+      cache: "no-store" // Ensure Next.js doesn't cache an old price
     });
 
     const data = await response.json();
 
-    // 3. HANDLE RESPONSE & EXTRACT TOTAL
-    // Delhivery returns an array with detailed tax breakdowns. We just need the final 'total_amount'.
-    if (!response.ok || !data || data.length === 0 || !data[0].total_amount) {
-      console.error("Delhivery Pricing Error:", data);
-      throw new Error("Could not calculate exact rate from Delhivery");
+    // 4. HANDLE RESPONSE & EXTRACT TOTAL
+    if (Array.isArray(data) && data[0] && data[0].total_amount) {
+      // Round up the float value to the nearest Rupee for a clean checkout UI
+      const finalCost = Math.ceil(data[0].total_amount);
+      return NextResponse.json({ success: true, cost: finalCost });
+    } else {
+      // If Delhivery returns an error (e.g. unserviceable pincode)
+      console.warn("Delhivery Pricing Warn:", data);
+      return NextResponse.json({ success: true, cost: 95 });
     }
-
-    // Round up the float value to the nearest Rupee for clean UI
-    const finalCost = Math.ceil(data[0].total_amount);
-
-    return NextResponse.json({ success: true, cost: finalCost });
 
   } catch (error: any) {
     console.error("Shipping Calculation Exception:", error);
-    // Fallback: If Delhivery's server is down, apply a safe flat-rate Pan-India fee
-    // so the customer can still successfully check out.
+    // Fallback: If Delhivery's server goes down, apply a safe flat-rate fee
+    // so your customer can still successfully check out.
     return NextResponse.json({ success: true, cost: 95 }); 
   }
 }

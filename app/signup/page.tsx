@@ -169,12 +169,18 @@ export default function SignUpPage() {
         createdAt: new Date().toISOString()
       });
 
-      // Optional: Send Welcome Email
-      await fetch('/api/send-welcome-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: standardizedEmail, fullName })
-      });
+      // --- DISPATCH PREMIUM WELCOME EMAIL ---
+      // Wrapped in a try/catch so a failing email doesn't break the user's login flow
+      try {
+        await fetch('/api/send-welcome-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // Passed 'name: fullName' to match what our API route expects
+          body: JSON.stringify({ email: standardizedEmail, name: fullName })
+        });
+      } catch (emailError) {
+        console.error("Non-fatal: Welcome email dispatch failed", emailError);
+      }
 
       router.push("/account");
       

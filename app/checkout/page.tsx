@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package, ShoppingBag } from "lucide-react";
+import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package, ShoppingBag, LocateFixed, Loader2, Sparkles } from "lucide-react";
 
 // FIREBASE & CONTEXT
 import { db, auth } from "@/lib/firebase";
@@ -70,6 +70,9 @@ function CheckoutContent() {
   
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [isFetchingLocation, setIsFetchingLocation] = useState(false);
+  const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
+  const [locationError, setLocationError] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "", houseNumber: "", street: "", district: "", state: "", pincode: "", mobileNumber: ""
@@ -77,7 +80,11 @@ function CheckoutContent() {
   
   const [shippingCost, setShippingCost] = useState<number>(0);
 
-  // --- 1. INITIALIZE AUTH, DB, & ADDRESS ---
+  // --- ATELIER POINTS STATE ---
+  const [availablePoints, setAvailablePoints] = useState(0);
+  const [usePoints, setUsePoints] = useState(false);
+
+  // --- 1. INITIALIZE AUTH, DB, ADDRESS & POINTS ---
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
@@ -99,12 +106,38 @@ function CheckoutContent() {
             fullName: addrData.fullName || "",
             houseNumber: addrData.houseNumber || "",
             street: addrData.street || "",
-            district: addrData.district || "",
+            district: addrData.district || addrData.mandal || "",
             state: addrData.state || "",
             pincode: addrData.pincode || "",
             mobileNumber: addrData.mobileNumber || ""
           });
         }
+
+        // --- FETCH & CALCULATE MASTER POINTS WALLET (ONLINE + OFFLINE) ---
+        let earned = 0;
+        let spent = 0;
+        
+        // 1. Online Purchases
+        const ordersRef = collection(db, "users", currentUser.uid, "orders");
+        const ordersSnap = await getDocs(ordersRef);
+        ordersSnap.forEach(doc => {
+          const o = doc.data();
+          if (o.status !== "Cancelled" && o.status !== "Return Approved" && o.status !== "Return Requested") {
+            earned += Math.floor((o.totalAmount || 0) / 100);
+          }
+          if (o.pointsUsed) {
+            spent += o.pointsUsed;
+          }
+        });
+
+        // 2. Offline Redeemed Coupons (Admin Issued)
+        const offlineCouponsRef = collection(db, "users", currentUser.uid, "redeemed_coupons");
+        const offlineCouponsSnap = await getDocs(offlineCouponsRef);
+        offlineCouponsSnap.forEach(doc => {
+          earned += doc.data().pointsValue || 0;
+        });
+
+        setAvailablePoints(earned - spent);
 
         // If Buy Now: Fetch the specific product from DB
         if (itemId) {
@@ -114,7 +147,6 @@ function CheckoutContent() {
           if (productSnap.exists()) {
             const data = { id: productSnap.id, ...productSnap.data() } as Product;
             
-            // Resolve Image
             let displayImage = "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
             if (selectedColor && data.variants) {
               const matchedVariant = data.variants.find((v) => v.colorName.toUpperCase() === selectedColor.toUpperCase());
@@ -171,34 +203,130 @@ function CheckoutContent() {
     }
   }, [itemId, cartItems, cartLoading, cartTotal]);
 
-  // --- 3. LIVE DELHIVERY API PRICING ---
+  // --- 3. BULLETPROOF LIVE DELHIVERY API PRICING ---
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
       if (!formData.pincode || formData.pincode.length < 6) {
         setShippingCost(0);
         return;
       }
+      
+      setIsCalculatingShipping(true);
+      
       try {
+        const totalItemsCount = checkoutItems.reduce((acc, item) => acc + item.quantity, 0) || 1;
+        const calculatedWeight = totalItemsCount * 200; 
+
         const res = await fetch("/api/calculate-shipping", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pincode: formData.pincode })
+          body: JSON.stringify({ 
+            pincode: formData.pincode,
+            destinationPincode: formData.pincode,
+            weightInGrams: calculatedWeight 
+          })
         });
+        
         const data = await res.json();
-        setShippingCost(data.success ? data.cost : 95); 
+        const rate = data.shippingCost || data.cost || 95;
+        setShippingCost(data.success ? rate : 95); 
+        
       } catch (error) {
+        console.error("Shipping calculation failed:", error);
         setShippingCost(95); 
+      } finally {
+        setIsCalculatingShipping(false);
       }
     }, 500); 
+    
     return () => clearTimeout(timeoutId);
-  }, [formData.pincode]);
+  }, [formData.pincode, checkoutItems]); 
+
+  // --- PINPOINT LIVE LOCATION AUTO-FILL FOR CHECKOUT ---
+  const handleGetLocation = () => {
+    setLocationError(""); 
+    setIsFetchingLocation(true);
+
+    const fetchIpLocationFallback = async () => {
+      try {
+        const res = await fetch("https://ipapi.co/json/");
+        const data = await res.json();
+        
+        if (data && !data.error) {
+          setFormData(prev => ({
+            ...prev,
+            district: data.city || prev.district,
+            state: data.region || prev.state,
+            pincode: data.postal || prev.pincode
+          }));
+          setLocationError("GPS fallback: Auto-filled via network location.");
+        } else {
+          setLocationError("Location detection failed. Please enter manually.");
+        }
+      } catch (e) {
+        setLocationError("Location detection failed. Please enter manually.");
+      } finally {
+        setIsFetchingLocation(false);
+      }
+    };
+
+    if (!navigator.geolocation) {
+      fetchIpLocationFallback();
+      return;
+    }
+
+    const isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const data = await res.json();
+
+          if (data && data.address) {
+            const addr = data.address;
+            
+            setFormData(prev => ({
+              ...prev,
+              street: addr.road || addr.suburb || addr.neighbourhood || prev.street,
+              district: addr.city || addr.town || addr.village || addr.state_district || prev.district,
+              state: addr.state || prev.state,
+              pincode: addr.postcode || prev.pincode
+            }));
+            setIsFetchingLocation(false);
+          } else {
+            fetchIpLocationFallback();
+          }
+        } catch (error) {
+          console.error("Error fetching OSM address details:", error);
+          fetchIpLocationFallback(); 
+        }
+      },
+      (error) => {
+        console.warn("Native GPS denied or unavailable:", error);
+        fetchIpLocationFallback();
+      },
+      { 
+        enableHighAccuracy: isMobileDevice, 
+        timeout: 15000, 
+        maximumAge: 10000 
+      }
+    );
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const totalAmount = subtotal + shippingCost;
+  // --- FINANCIAL CALCULATIONS (STRICT 50 POINT CHECK) ---
+  // Ensure we don't redeem more points than the cost of the products themselves
+  const maximumRedeemable = Math.min(availablePoints, subtotal);
+  // STRICTLY locked to 50 points minimum
+  const pointsDiscount = (usePoints && availablePoints >= 50) ? maximumRedeemable : 0;
+  
+  const totalAmount = subtotal + shippingCost - pointsDiscount;
 
   // --- 4. SECURE RAZORPAY HANDLER ---
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -215,7 +343,6 @@ function CheckoutContent() {
         return;
       }
 
-      // Send the entire array & calculated amount to backend
       const res = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -243,7 +370,6 @@ function CheckoutContent() {
           setIsProcessingPayment(true); 
           
           try {
-            // Generate Waybill
             const courierRes = await fetch("/api/generate-awb", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -260,23 +386,19 @@ function CheckoutContent() {
             const trackingAwb = courierData.awb || "PENDING";
             const expectedDeliveryDate = courierData.expectedDelivery || new Date().toISOString();
 
-            // --- COMPLETE ORDER OBJECT ---
             const fullOrderPayload = {
               items: checkoutItems,
               userId: user!.uid,
               customerName: formData.fullName,
               customerPhone: formData.mobileNumber,
               customerEmail: user?.email || "",
-              
-              // Legacy flat fields for compatibility
               productId: checkoutItems.length === 1 ? checkoutItems[0].productId : "CART_ORDER",
               productTitle: checkoutItems.length === 1 ? checkoutItems[0].title : "Multiple Items",
               brandName: checkoutItems[0].brandName || "Harisha Designers",
               image: checkoutItems[0].image,
-              
-              // Financials & Logistics
               totalAmount: totalAmount, 
               shippingCost: shippingCost,
+              pointsUsed: pointsDiscount, // Track points spent securely
               deliveryAddress: formData,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpayOrderId: response.razorpay_order_id,
@@ -286,18 +408,15 @@ function CheckoutContent() {
               createdAt: new Date().toISOString(),
             };
 
-            // 1. WRITE TO USER SUBCOLLECTION (For Client Portal)
             const userOrdersRef = collection(db, "users", user!.uid, "orders");
             const newOrderDoc = await addDoc(userOrdersRef, fullOrderPayload);
 
-            // 2. WRITE TO ROOT 'orders' COLLECTION (For Admin Dashboard Operations)
             const adminOrderRef = doc(db, "orders", newOrderDoc.id);
             await setDoc(adminOrderRef, {
               ...fullOrderPayload,
               id: newOrderDoc.id
             });
 
-            // 3. --- DYNAMIC LIVE STOCK REDUCTION LOGIC ---
             for (const item of checkoutItems) {
               const productRef = doc(db, "products", item.productId);
               await updateDoc(productRef, {
@@ -306,9 +425,6 @@ function CheckoutContent() {
               });
             }
 
-            console.log("Order successfully mirrored & Stock Reduced in Database!");
-
-            // 4. --- TRIGGER INSTANT ORDER RECEIPT EMAIL ---
             fetch('/api/email/order-confirmation', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -324,7 +440,6 @@ function CheckoutContent() {
               })
             }).catch(err => console.error("Failed to send receipt email:", err));
 
-            // Wipe the global cart if they checked out from the bag
             if (!itemId) {
               await clearCart();
             }
@@ -336,7 +451,6 @@ function CheckoutContent() {
           setOrderPlaced(true); 
           setIsProcessingPayment(false);
 
-          // --- AUTO REDIRECT TO ORDERS PAGE ---
           setTimeout(() => {
             router.push("/account/orders");
           }, 2500);
@@ -375,7 +489,6 @@ function CheckoutContent() {
     );
   }
 
-  // --- UPDATED SUCCESS UI: DIRECTS TO ORDER HISTORY ---
   if (orderPlaced) {
     return (
       <div className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center text-center px-6">
@@ -426,9 +539,29 @@ function CheckoutContent() {
           <div className="lg:col-span-7">
             <form id="checkout-form" onSubmit={handlePlaceOrder} className="flex flex-col gap-12">
               <div>
-                <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase mb-6 flex items-center gap-3">
-                  <MapPin size={20} className="text-[#0A3622]" /> 1. Delivery Address
-                </h2>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                  <h2 className="text-lg font-light tracking-[0.1em] text-[#0F1C16] uppercase flex items-center gap-3">
+                    <MapPin size={20} className="text-[#0A3622]" /> 1. Delivery Address
+                  </h2>
+
+                  <div className="flex flex-col items-start md:items-end gap-1">
+                    <button 
+                      type="button"
+                      onClick={handleGetLocation}
+                      disabled={isFetchingLocation}
+                      className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A3622]/10 text-[#0A3622] border border-[#0A3622]/20 px-4 py-2.5 rounded-sm hover:bg-[#0A3622] hover:text-white transition-all disabled:opacity-50"
+                    >
+                      {isFetchingLocation ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} />}
+                      {isFetchingLocation ? "Locating..." : "Auto-Fill via Live Location"}
+                    </button>
+                    {locationError && (
+                      <span className={`text-[8px] font-bold uppercase tracking-widest ${locationError.includes("failed") || locationError.includes("denied") ? "text-red-500" : "text-[#0A3622]"}`}>
+                        {locationError}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-8 border border-[#0A3622]/10 shadow-[0_10px_30px_rgba(10,54,34,0.02)] rounded-sm">
                   <div className="relative md:col-span-2">
                     <input required type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="FULL NAME" className="w-full bg-transparent border-b border-[#0A3622]/20 py-3 text-xs font-bold tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 outline-none focus:border-[#0A3622] transition-colors peer" />
@@ -473,8 +606,14 @@ function CheckoutContent() {
                     </div>
                   </div>
                   <span className="text-[10px] text-[#0F1C16]/60 uppercase tracking-wider mb-3">Pan-India Standard Delivery</span>
-                  <span className="text-[9px] font-bold text-[#0A3622] uppercase tracking-widest bg-white w-max px-2 py-1 border border-[#0A3622]/10 rounded-sm">
-                    {shippingCost === 0 ? "Calculating..." : `Calculated Rate: ₹${shippingCost}`}
+                  <span className="text-[9px] font-bold text-[#0A3622] uppercase tracking-widest bg-white w-max px-2.5 py-1 border border-[#0A3622]/10 rounded-sm flex items-center gap-2">
+                    {isCalculatingShipping ? (
+                      <>
+                        <Loader2 size={10} className="animate-spin text-[#0A3622]" /> Calculating Live Rate...
+                      </>
+                    ) : (
+                      `Calculated Rate: ₹${shippingCost}`
+                    )}
                   </span>
                 </div>
               </div>
@@ -509,6 +648,38 @@ function CheckoutContent() {
                 ))}
               </div>
 
+              {/* --- NEW ATELIER POINTS REDEMPTION MODULE (STRICT 50 POINTS) --- */}
+              <div className="mb-8 border-b border-[#0A3622]/10 pb-8">
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles size={14} className="text-[#F2A900]" />
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]">Atelier Points</h3>
+                </div>
+                {availablePoints >= 50 ? (
+                  <div className="bg-[#0A3622]/5 border border-[#0A3622]/20 p-4 rounded-sm flex items-center justify-between">
+                    <div>
+                      <span className="block text-xs font-bold text-[#0A3622] mb-1">{availablePoints} Points Available</span>
+                      <span className="text-[9px] uppercase tracking-widest text-[#0F1C16]/60 font-bold">Value: ₹{availablePoints.toLocaleString('en-IN')}</span>
+                    </div>
+                    <button 
+                      type="button"
+                      onClick={() => setUsePoints(!usePoints)}
+                      className={`px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors rounded-sm border ${
+                        usePoints 
+                          ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100' 
+                          : 'bg-[#0A3622] text-white border-[#0A3622] hover:bg-[#062115]'
+                      }`}
+                    >
+                      {usePoints ? "Remove" : "Redeem"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="bg-[#FAFAFA] border border-[#0A3622]/10 p-4 rounded-sm flex flex-col gap-1.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0F1C16]/50">Balance: {availablePoints} / 50</span>
+                    <span className="text-[9px] text-[#0F1C16]/40 uppercase tracking-wider">Accumulate 50 points to unlock redemption.</span>
+                  </div>
+                )}
+              </div>
+
               <div className="flex flex-col gap-4 mb-8">
                 <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
                   <span>Subtotal</span>
@@ -517,9 +688,15 @@ function CheckoutContent() {
                 <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
                   <span>Shipping (Delhivery)</span>
                   <span className="text-[#0A3622] font-bold">
-                    {shippingCost === 0 ? "Pending Pincode" : `₹${shippingCost.toLocaleString('en-IN')}`}
+                    {isCalculatingShipping ? "Calculating..." : (shippingCost === 0 ? "Pending Pincode" : `₹${shippingCost.toLocaleString('en-IN')}`)}
                   </span>
                 </div>
+                {usePoints && pointsDiscount > 0 && (
+                  <div className="flex justify-between text-xs text-[#F2A900] uppercase tracking-widest font-bold">
+                    <span>Points Redeemed</span>
+                    <span>- ₹{pointsDiscount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-xs text-[#0F1C16]/70 uppercase tracking-widest">
                   <span>Estimated Taxes</span>
                   <span>Included</span>
@@ -536,7 +713,7 @@ function CheckoutContent() {
               <button 
                 form="checkout-form"
                 type="submit" 
-                disabled={!formData.pincode || isProcessingPayment}
+                disabled={!formData.pincode || isProcessingPayment || isCalculatingShipping}
                 className="w-full bg-[#0A3622] text-white py-5 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-3 shadow-xl shadow-[#0A3622]/20 rounded-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShieldCheck size={16} /> {isProcessingPayment ? "Connecting to Bank..." : "Place Secure Order"}

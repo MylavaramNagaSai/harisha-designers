@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation"; 
 import Link from "next/link";
-import { ShoppingBag, Heart, ChevronRight, Ruler, Truck, ShieldCheck, Zap, CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { ShoppingBag, Heart, ChevronRight, Ruler, Truck, ShieldCheck, Zap, CheckCircle2, Clock, Loader2, Scissors } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ProductReviews from "@/components/ProductReviews"; 
 import { motion, AnimatePresence } from "framer-motion";
@@ -42,6 +42,17 @@ interface Product {
   specifications?: { field: string; value: string }[];
   stock?: number;
 }
+
+// 1. SAFE SCRIPT LOADER UTILITY
+const loadScript = (src: string) => {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -190,7 +201,6 @@ export default function ProductDetailPage() {
   };
 
   const handleAction = (type: "buy" | "cart") => {
-    // FIXED: Added null check here to satisfy TypeScript!
     if (!product) return; 
 
     if (availableSizes.length > 0 && !selectedSize) {
@@ -457,17 +467,18 @@ export default function ProductDetailPage() {
                             setSelectedSize(size);
                             setSizeError(false);
                           }}
-                          className={`w-12 h-12 border rounded-sm flex items-center justify-center text-xs font-bold uppercase tracking-wider transition-all relative overflow-hidden
+                          /* FIXED: Changed to min-w-[48px] and added px-4 so it expands elegantly for 'CUSTOM FIT' */
+                          className={`min-w-[48px] px-3 h-12 border rounded-sm flex items-center justify-center text-xs font-bold uppercase tracking-wider transition-all relative overflow-hidden
                             ${isSelected 
                               ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-md' 
                               : isOutOfStock 
                                 ? 'border-[#E5E5E5] text-[#A3A3A3] bg-[#F5F5F5] cursor-not-allowed opacity-60' 
                                 : 'border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A3622]'}`}
                         >
-                          {size}
+                          <span className="relative z-10">{size}</span>
                           {/* OUT OF STOCK GRAY STRIKE-THROUGH */}
                           {isOutOfStock && (
-                            <div className="absolute w-[150%] h-[1.5px] bg-[#A3A3A3] rotate-45 pointer-events-none"></div>
+                            <div className="absolute w-[150%] h-[1.5px] bg-[#A3A3A3] rotate-45 pointer-events-none z-0"></div>
                           )}
                         </button>
                       </div>
@@ -488,6 +499,22 @@ export default function ProductDetailPage() {
                       </motion.p>
                     )}
                   </AnimatePresence>
+                </div>
+              </div>
+            )}
+
+            {/* BESPOKE CREATION NOTICE (ONLY FOR DESIGNER WEAR) */}
+            {(product.department?.toLowerCase() === "designer" || product.category?.toLowerCase() === "designer") && (
+              /* FIXED: Increased padding (p-6), bigger text (text-sm/text-xs), larger icon (size={24}) */
+              <div className="mb-8 p-6 bg-[#0A3622]/5 border border-[#0A3622]/20 shadow-sm rounded-sm flex items-start gap-4">
+                <Scissors size={24} className="text-[#0A3622] mt-1 flex-shrink-0" />
+                <div className="flex flex-col">
+                  <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-[#0A3622] mb-2">
+                    Made-To-Order Atelier
+                  </h4>
+                  <p className="text-xs text-[#0F1C16]/70 leading-relaxed tracking-wider">
+                    This exclusive designer piece is meticulously stitched to order. Please allow <span className="font-bold text-[#0A3622]">6 to 7 business days</span> for our artisans to prepare your custom fit prior to dispatch.
+                  </p>
                 </div>
               </div>
             )}
