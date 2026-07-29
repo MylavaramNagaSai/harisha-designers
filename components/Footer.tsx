@@ -4,12 +4,24 @@ import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function Footer() {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
 
-  // Hides the footer completely on all admin routes
-  if (pathname?.startsWith("/admin")) return null;
+  // Prevent hydration mismatch by waiting for client mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Show nothing while mounting to prevent flashing
+  if (!mounted) return null;
+
+  // HIDES THE FOOTER COMPLETELY ON ALL DASHBOARD ROUTES
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/collab")) {
+    return null;
+  }
 
   const footerLinks = {
     "Collections": [
@@ -32,19 +44,17 @@ export default function Footer() {
       "Terms & Conditions", "Privacy Policy", "Cookie Policy", 
       "Accessibility Statement"
     ],
+    "Service Areas": [
+      "Hyderabad", "Vijayawada", "Visakhapatnam", "Nellore", "Tirupati"
+    ],
     "Connect": [
       "Instagram", "Pinterest", "YouTube", "Twitter / X", "LinkedIn"
     ],
     "Access": [
       "Collab Login", "Admin Login", "Developer Login", "Collab Registration" 
-    ],
-    // --- ADDED: Service Areas to trigger Google indexing for the 50 cities ---
-    "Service Areas": [
-      "Hyderabad", "Vijayawada", "Visakhapatnam", "Nellore", "Tirupati"
     ]
   };
 
-  // Vercel-Proof TypeScript Animation Types
   const marqueeVariants = {
     animate: {
       x: ["0%", "-50%"],
@@ -137,7 +147,6 @@ export default function Footer() {
     if (name === "Autumn/Winter '26") return "/collections/autumn-winter-26";
     if (name === "Spring/Summer '26") return "/collections/spring-summer-26";
     
-    // --- ADDED: Route handler for the new location links ---
     if (name === "Hyderabad") return "/locations/hyderabad";
     if (name === "Vijayawada") return "/locations/vijayawada";
     if (name === "Visakhapatnam") return "/locations/visakhapatnam";
@@ -148,23 +157,25 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-[#FAFAFA] pt-16 pb-12 relative overflow-hidden flex flex-col z-0">
+    <footer className="bg-[#FAFAFA] pt-12 lg:pt-16 relative overflow-hidden flex flex-col z-0 mt-auto">
       
-      <div className="max-w-[1500px] mx-auto w-full px-6 lg:px-12 z-10 relative">
+      {/* 1. TOP SECTION: Links & Newsletter */}
+      <div className="max-w-[1600px] mx-auto w-full px-6 lg:px-12 z-10 relative">
         
-        <div className="flex flex-col lg:flex-row justify-between items-start gap-16 mb-16">
+        {/* Top Header Section */}
+        <div className="flex flex-col lg:flex-row justify-between items-start gap-10 lg:gap-24 mb-12 lg:mb-16">
           <div className="w-full lg:w-1/2 max-w-md">
-            <h3 className="text-2xl font-light tracking-wide text-[#0A0A0A] mb-5">
+            <h3 className="text-xl sm:text-2xl font-light tracking-wide text-[#0A0A0A] mb-4 sm:mb-5">
               Join The Atelier
             </h3>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] leading-[2] mb-10">
+            <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] leading-loose sm:leading-[2] mb-8 sm:mb-10">
               Subscribe to receive exclusive invitations, early access to collections, and bespoke editorial content.
             </p>
             <form className="relative flex items-center border-b border-[#0A0A0A]/50 pb-2.5 group">
               <input 
                 type="email" 
                 placeholder="YOUR EMAIL ADDRESS" 
-                className="w-full bg-transparent text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] placeholder-[#0A0A0A]/50 outline-none"
+                className="w-full bg-transparent text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 outline-none"
               />
               <button type="submit" className="text-[#0A0A0A]/60 group-hover:text-[#0A0A0A] group-hover:translate-x-1 transition-all duration-300">
                 <ArrowRight size={18} strokeWidth={1.2} />
@@ -173,57 +184,73 @@ export default function Footer() {
           </div>
 
           <div className="w-full lg:w-1/3">
-            <p className="text-sm font-light text-[#0A0A0A] leading-loose text-justify lg:text-right">
+            <p className="text-xs sm:text-sm font-light text-[#0A0A0A] leading-loose text-justify lg:text-right">
               Harisha Designers represents the pinnacle of modern craftsmanship. Every piece is a dialogue between traditional artistry and contemporary vision, meticulously handcrafted to design your dreams.
             </p>
           </div>
         </div>
 
-        {/* --- MODIFIED GRID: Adjusted to xl:grid-cols-8 to fit the new Service Areas column --- */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-x-10 gap-y-16 xl:gap-x-10 mb-12">
+        {/* Links Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-x-4 lg:gap-x-4 xl:gap-x-8 gap-y-12 lg:gap-y-0">
           {Object.entries(footerLinks).map(([title, links]) => (
-            <div key={title} className="flex flex-col">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-8 border-b border-[#0A0A0A]/10 pb-3 whitespace-nowrap">
-                {title}
-              </h4>
-              <ul className="flex flex-col gap-4">
-                {links.map((link) => (
-                  <li key={link}>
-                    <Link href={getLinkUrl(link)} className="group text-sm font-medium text-[#0A0A0A] hover:text-[#0A0A0A]/60 hover:translate-x-1.5 transition-all flex items-center gap-3 w-fit">
-                      {getSocialIcon(link)}
-                      <span className="whitespace-nowrap">{link}</span>
-                    </Link>
-                  </li>
-                ))}
+            <div key={title} className="flex flex-col h-full">
+              
+              <div className="border-b border-[#0A0A0A]/10 pb-2.5 mb-5 sm:mb-8 w-full">
+                <h4 className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.15em] xl:tracking-[0.2em] text-[#0A0A0A] whitespace-nowrap">
+                  {title}
+                </h4>
+              </div>
+
+              <ul className="flex flex-col gap-3.5 sm:gap-4">
+                {links.map((link) => {
+                  const icon = getSocialIcon(link);
+                  return (
+                    <li key={link}>
+                      <Link href={getLinkUrl(link)} className="group text-[12px] sm:text-[13px] font-medium text-[#0A0A0A] hover:text-[#0A0A0A]/60 hover:translate-x-1.5 transition-all flex items-start gap-3 w-fit">
+                        {icon && <span className="mt-[2px] shrink-0">{icon}</span>}
+                        <span className="leading-tight">{link}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="w-full max-w-[1500px] mx-auto px-6 lg:px-12 flex flex-col xl:flex-row justify-between items-center gap-4 xl:gap-0 mt-32 z-10 relative">
-        <div className="xl:w-1/3 text-center xl:text-left text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">
-          © 2026 Harisha Designers.
+      {/* 2. BOTTOM SECTION: Marquee + Legal Line */}
+      <div className="w-full relative mt-32 sm:mt-40 lg:mt-48">
+        
+        {/* BIG MARQUEE WATERMARK */}
+        <div className="absolute bottom-full left-0 w-[200vw] overflow-hidden pointer-events-none -z-10 translate-y-[15%]">
+          <motion.div
+            className="flex whitespace-nowrap min-w-max"
+            variants={marqueeVariants}
+            animate="animate"
+          >
+            {repeatedText}
+            {repeatedText} 
+          </motion.div>
         </div>
-        <div className="xl:w-1/3 flex justify-center items-center text-[10px] font-bold uppercase tracking-[0.2em] text-center">
-          <span className="text-[#0A0A0A]/70">
-            Designed & Developed by <span className="text-[#0A0A0A] hover:text-[#0A0A0A]/70 transition-colors cursor-default">Mylavaram Naga Sai</span>
-          </span>
-        </div>
-        <div className="xl:w-1/3 text-center xl:text-right text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">
-          Worldwide Atelier Delivery
-        </div>
-      </div>
 
-      <div className="absolute bottom-10 left-0 w-[200vw] overflow-hidden pointer-events-none -z-10 flex items-center">
-        <motion.div
-          className="flex whitespace-nowrap min-w-max"
-          variants={marqueeVariants}
-          animate="animate"
-        >
-          {repeatedText}
-          {repeatedText} 
-        </motion.div>
+        {/* ANCHORED LEGAL SECTION */}
+        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-12 relative z-10 bg-[#FAFAFA]">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6 md:gap-0 pt-6 sm:pt-8 pb-8 lg:pb-10">
+            <div className="md:w-1/3 text-center md:text-left text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">
+              © 2026 Harisha Designers.
+            </div>
+            <div className="md:w-1/3 flex justify-center items-center text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-center">
+              <span className="text-[#0A0A0A]/70">
+                Designed & Developed by <span className="text-[#0A0A0A] hover:text-[#0A0A0A]/70 transition-colors cursor-default">Mylavaram Naga Sai</span>
+              </span>
+            </div>
+            <div className="md:w-1/3 text-center md:text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">
+              Worldwide Atelier Delivery
+            </div>
+          </div>
+        </div>
+
       </div>
       
     </footer>

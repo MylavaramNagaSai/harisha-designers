@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  TrendingUp, CheckCircle2, Clock, 
-  Scissors, Users, Package, Box, Loader2, X, Eye, ImageIcon
+  TrendingUp, CheckCircle2, Clock, Scissors, Users, Package, 
+  Box, Loader2, X, Eye, ImageIcon, Globe, ShoppingBag, AlertTriangle, IndianRupee 
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, collectionGroup, getDocs, query } from "firebase/firestore";
@@ -30,36 +30,41 @@ const getTime = (dateVal: any) => {
   return new Date(dateVal).getTime();
 };
 
+// REUSABLE VIEW BADGE FOR ALL SCREENS
+const ViewBadge = () => (
+  <div className="flex items-center gap-1 px-1.5 md:px-2 py-1 bg-white border border-[#0A0A0A]/10 text-[#0A0A0A]/40 group-hover:border-[#0A0A0A]/30 group-hover:text-[#0A0A0A] transition-all rounded-sm text-[6px] md:text-[7px] font-bold uppercase tracking-[0.2em] shadow-sm shrink-0">
+    View <Eye size={8} className="hidden sm:block" />
+  </div>
+);
+
 export default function AdminDashboardOverview() {
   const [isLoading, setIsLoading] = useState(true);
   const [currentDate, setCurrentDate] = useState("");
 
-  // --- RAW DATA CACHE FOR DETAILED VIEWS ---
-  const [dbCache, setDbCache] = useState<{orders: any[], products: any[], collabs: any[]}>({
-    orders: [], products: [], collabs: []
+  const [dbCache, setDbCache] = useState<{orders: any[], products: any[], collabs: any[], customOrders: any[]}>({
+    orders: [], products: [], collabs: [], customOrders: []
   });
 
-  // --- MODAL STATE ---
   const [detailView, setDetailView] = useState<{
     title: string;
     description: string;
-    type: 'orders' | 'products' | 'brands' | 'collabs';
+    type: 'orders' | 'products' | 'brands' | 'collabs' | 'customOrders';
     data: any[];
   } | null>(null);
 
-  // Computed Metric States
-  const [inventory, setInventory] = useState({ women: 0, men: 0, kids: 0, designer: 0 });
-  const [partners, setPartners] = useState({ active: 0, pending: 0 });
-  const [revenue, setRevenue] = useState({ total: 0, advances: 0, pending: 0, partnerRevenue: 0 });
-  const [ordersSummary, setOrdersSummary] = useState({ active: 0, priority: 0, fitted: 0, pendingDispatch: 0, dispatched: 0, inTransit: 0 });
+  const [onlineStats, setOnlineStats] = useState({ revenue: 0, totalOrders: 0, pendingDispatch: 0 });
+  const [customStats, setCustomStats] = useState({ totalGenerated: 0, totalAdvances: 0, totalPending: 0, activeOrders: 0, priorityOrders: 0 });
+  const [inventory, setInventory] = useState({ women: 0, men: 0, kids: 0, designer: 0, total: 0 });
+  const [partners, setPartners] = useState({ active: 0, pending: 0, partnerRevenue: 0 });
+  const [logistics, setLogistics] = useState({ pendingDispatch: 0, dispatchedToday: 0, inTransit: 0 });
 
   useEffect(() => {
     const today = new Date();
     setCurrentDate(today.toLocaleDateString('en-GB'));
+    const todayString = today.toDateString();
 
     const fetchLiveMetrics = async () => {
       try {
-        // 1. FETCH PRODUCTS
         const productsSnap = await getDocs(collection(db, "products"));
         let allProducts: any[] = [];
         let w = 0, m = 0, k = 0, d = 0;
@@ -67,7 +72,6 @@ export default function AdminDashboardOverview() {
         productsSnap.forEach(doc => {
           const data = { id: doc.id, ...doc.data() } as any;
           allProducts.push(data);
-
           const category = (data.category || "").toLowerCase();
           const department = (data.department || "").toLowerCase();
           
@@ -77,29 +81,25 @@ export default function AdminDashboardOverview() {
           else if (department.includes("designer") || category.includes("couture")) d++;
           else w++; 
         });
-        setInventory({ women: w, men: m, kids: k, designer: d });
+        setInventory({ women: w, men: m, kids: k, designer: d, total: productsSnap.size });
 
-        // 2. FETCH PARTNERS
         const collabsSnap = await getDocs(collection(db, "collab_applications"));
         let allCollabs: any[] = [];
-        let activeCollabs = 1; 
+        let activeCollabs = 0; 
         let pendingCollabs = 0;
         
         collabsSnap.forEach(doc => {
           const data = { id: doc.id, ...doc.data() } as any;
           allCollabs.push(data);
-          if (data.status === "approved") activeCollabs++;
+          if (data.status === "approved" || data.status === "ACTIVE") activeCollabs++;
           if (data.status === "pending" || data.status === "pending_review") pendingCollabs++;
         });
-        setPartners({ active: activeCollabs, pending: pendingCollabs });
 
-        // 3. FETCH ORDERS
         const ordersQuery = query(collectionGroup(db, "orders"));
         const ordersSnap = await getDocs(ordersQuery);
         
         let allOrders: any[] = [];
-        let totalRev = 0, partnerRev = 0, activeOrd = 0, priorityOrd = 0, pDispatch = 0, dToday = 0, iTransit = 0;
-        const todayString = today.toDateString();
+        let oRev = 0, pRev = 0, pDispatch = 0, dToday = 0, iTransit = 0;
 
         ordersSnap.forEach((doc) => {
           const data = { id: doc.id, ...doc.data() } as any;
@@ -107,7 +107,7 @@ export default function AdminDashboardOverview() {
           const status = (data.status || "pending").toLowerCase();
           
           if (!status.includes("return") && !status.includes("cancel") && !status.includes("reject")) {
-            totalRev += (data.totalAmount || 0);
+            oRev += (data.totalAmount || 0);
           }
 
           let hasPartnerItem = false;
@@ -115,41 +115,60 @@ export default function AdminDashboardOverview() {
             data.items.forEach((item: any) => {
               const brand = (item.brandName || item.brand || "Harisha Designers").toUpperCase();
               if (brand !== "HARISHA DESIGNERS") {
-                partnerRev += ((item.price || 0) * (item.quantity || 1));
+                pRev += ((item.price || 0) * (item.quantity || 1));
                 hasPartnerItem = true;
               }
             });
           } else {
             const brand = (data.brandName || data.brand || "Harisha Designers").toUpperCase();
             if (brand !== "HARISHA DESIGNERS" && !status.includes("return") && !status.includes("cancel")) {
-              partnerRev += (data.totalAmount || 0);
+              pRev += (data.totalAmount || 0);
               hasPartnerItem = true;
             }
           }
-          data._isPartnerOrder = hasPartnerItem; // tag for easy filtering later
+          data._isPartnerOrder = hasPartnerItem; 
 
-          if (status === "pending" || status === "processing" || status === "confirmed") {
+          if (status === "pending" || status === "processing" || status === "confirmed" || status === "placed") {
             pDispatch++;
-            activeOrd++;
-            if ((data.totalAmount || 0) >= 15000) priorityOrd++; 
           }
-          
           if (status === "dispatched") {
             iTransit++;
-            activeOrd++;
             if (data.dispatchedAt && new Date(data.dispatchedAt).toDateString() === todayString) dToday++;
           }
         });
 
-        // Save raw data to cache
+        setOnlineStats({ revenue: oRev, totalOrders: ordersSnap.size, pendingDispatch: pDispatch });
+        setPartners({ active: activeCollabs, pending: pendingCollabs, partnerRevenue: pRev });
+        setLogistics({ pendingDispatch: pDispatch, dispatchedToday: dToday, inTransit: iTransit });
+
+        const customSnap = await getDocs(collection(db, "custom_orders"));
+        let allCustom: any[] = [];
+        let cTotal = 0, cAdvance = 0, cPending = 0, cActive = 0, cPriority = 0;
+        
+        customSnap.forEach((doc) => {
+          const data = { id: doc.id, ...doc.data() } as any;
+          allCustom.push(data);
+          cTotal += Number(data.total || 0);
+          cAdvance += Number(data.advance || 0);
+          cPending += Number(data.pending || 0);
+          cActive++; 
+          if (data.priority) cPriority++;
+        });
+
+        setCustomStats({ 
+          totalGenerated: cTotal, 
+          totalAdvances: cAdvance, 
+          totalPending: cPending, 
+          activeOrders: cActive,
+          priorityOrders: cPriority
+        });
+
         setDbCache({
           orders: allOrders.sort((a, b) => getTime(b.createdAt) - getTime(a.createdAt)),
           products: allProducts.sort((a, b) => getTime(b.createdAt) - getTime(a.createdAt)),
-          collabs: allCollabs.sort((a, b) => getTime(b.createdAt) - getTime(a.createdAt))
+          collabs: allCollabs.sort((a, b) => getTime(b.createdAt) - getTime(a.createdAt)),
+          customOrders: allCustom.sort((a, b) => getTime(b.createdAt) - getTime(a.createdAt))
         });
-
-        setRevenue({ total: totalRev, advances: totalRev * 0.4, pending: totalRev * 0.1, partnerRevenue: partnerRev });
-        setOrdersSummary({ active: activeOrd, priority: priorityOrd, fitted: 0, pendingDispatch: pDispatch, dispatched: dToday, inTransit: iTransit });
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -161,14 +180,13 @@ export default function AdminDashboardOverview() {
     fetchLiveMetrics();
   }, []);
 
-  // --- INTERACTION HANDLERS: Opening the detailed modals ---
-  const openDetail = (title: string, description: string, type: 'orders'|'products'|'brands'|'collabs', filterFn: (item: any) => boolean) => {
+  const openDetail = (title: string, description: string, type: 'orders'|'products'|'brands'|'collabs'|'customOrders', filterFn: (item: any) => boolean) => {
     let sourceData: any[] = [];
     if (type === 'orders') sourceData = dbCache.orders;
     if (type === 'products') sourceData = dbCache.products;
     if (type === 'collabs') sourceData = dbCache.collabs;
+    if (type === 'customOrders') sourceData = dbCache.customOrders;
     
-    // For brands, we derive unique names from products
     if (type === 'brands') {
       const brandSet = new Set(dbCache.products.map(p => p.brandName || p.brand || "Harisha Designers"));
       sourceData = Array.from(brandSet).map(name => ({ name }));
@@ -184,7 +202,7 @@ export default function AdminDashboardOverview() {
 
   if (isLoading) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center text-[#0A0A0A]/40 pb-32">
+      <div className="h-screen w-full flex flex-col items-center justify-center text-[#0A0A0A]/40 pb-32 bg-[#FDFDFB]">
         <Loader2 size={32} className="animate-spin mb-4" />
         <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-center px-4">Aggregating Live Telemetry...</span>
       </div>
@@ -196,184 +214,249 @@ export default function AdminDashboardOverview() {
       initial={{ opacity: 0, y: 15 }} 
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} 
-      // Added horizontal padding for mobile screens
-      className="max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 pb-20 relative"
+      className="max-w-[1600px] 2xl:max-w-[2000px] w-full mx-auto pb-20 relative bg-[#FDFDFB]"
     >
       
-      {/* HEADER: Flex-col on mobile, Flex-row on desktop */}
+      {/* HEADER */}
       <header className="mb-8 md:mb-12 flex flex-col md:flex-row justify-between items-start md:items-end gap-6 md:gap-0 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
         <div>
-          <h2 className="text-2xl md:text-3xl lg:text-4xl font-light tracking-[0.2em] uppercase mb-2 md:mb-3 text-[#0A0A0A]">
+          <h2 className="text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-light tracking-[0.2em] uppercase mb-2 md:mb-3 text-[#0A0A0A]">
             Atelier Overview
           </h2>
-          <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          <p className="text-[9px] md:text-[10px] 2xl:text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
             Command Center: Master aggregated metrics across all departments.
           </p>
         </div>
         <div className="flex flex-col items-start md:items-end">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
-            <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">System Live</span>
+            <div className="w-1.5 h-1.5 rounded-full bg-green-600 animate-pulse"></div>
+            <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">System Live</span>
           </div>
-          <span className="text-[10px] tracking-widest text-[#0A0A0A]/40">{currentDate}</span>
+          <span className="text-[9px] md:text-[10px] tracking-widest text-[#0A0A0A]/40">{currentDate}</span>
         </div>
       </header>
 
-      {/* TOP ROW: FINANCIALS - Stacks on mobile */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-6">
-        <div 
-          onClick={() => openDetail("Total Revenue Breakdown", "All completed and confirmed orders generating income.", "orders", o => !o.status?.toLowerCase().includes("return") && !o.status?.toLowerCase().includes("cancel"))}
-          className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-4 md:mb-6">
-            <div className="flex items-center gap-2">
-              <TrendingUp size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
-              <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Total Revenue (YTD)</h3>
-            </div>
-            <Eye size={12} className="text-[#0A0A0A]/0 group-hover:text-[#0A0A0A]/20 transition-all flex-shrink-0" />
-          </div>
-          <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{formatCurrency(revenue.total)}</span>
+      {/* --- SECTION 1: GLOBAL E-COMMERCE --- */}
+      <div className="mb-10 md:mb-12">
+        <div className="flex items-center gap-3 mb-6">
+          <Globe className="text-[#0A0A0A]/40" size={16} />
+          <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]">Global E-Commerce</h3>
+          <div className="flex-1 h-[1px] bg-[#0A0A0A]/10 ml-4"></div>
         </div>
-        
-        <div 
-          onClick={() => openDetail("Advances Secured", "40% upfront payments calculated from live bespoke orders.", "orders", o => !o.status?.toLowerCase().includes("return"))}
-          className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-4 md:mb-6">
-            <div className="flex items-center gap-2">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          <div 
+            onClick={() => openDetail("Global E-Commerce Revenue", "All completed and confirmed online orders.", "orders", o => !o.status?.toLowerCase().includes("return") && !o.status?.toLowerCase().includes("cancel"))}
+            className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group relative overflow-hidden rounded-sm flex flex-col justify-between"
+          >
+            <div className="absolute top-0 right-0 p-6 opacity-[0.03] group-hover:scale-110 transition-transform duration-500 pointer-events-none">
+              <TrendingUp size={100} />
+            </div>
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
+              <ShoppingBag size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Total Online Revenue</h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{formatCurrency(onlineStats.revenue)}</span>
+              <ViewBadge />
+            </div>
+          </div>
+          
+          <div 
+            onClick={() => openDetail("Total Orders Placed", "Complete ledger of all online transactions.", "orders", () => true)}
+            className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group rounded-sm flex flex-col justify-between"
+          >
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
+              <CheckCircle2 size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Total Orders Placed</h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{onlineStats.totalOrders}</span>
+              <ViewBadge />
+            </div>
+          </div>
+
+          <div 
+            onClick={() => openDetail("Pending Dispatch", "Online orders queued for processing.", "orders", o => o.status === "pending" || o.status === "processing" || o.status === "placed" || o.status === "confirmed")}
+            className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group rounded-sm sm:col-span-2 lg:col-span-1 flex flex-col justify-between"
+          >
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
               <Clock size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
-              <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Advances Secured</h3>
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Pending Dispatch</h3>
             </div>
-            <Eye size={12} className="text-[#0A0A0A]/0 group-hover:text-[#0A0A0A]/20 transition-all flex-shrink-0" />
-          </div>
-          <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{formatCurrency(revenue.advances)}</span>
-        </div>
-
-        <div 
-          onClick={() => openDetail("Pending Collections", "Remaining balances to be collected upon fulfillment.", "orders", o => o.status === "pending" || o.status === "processing" || o.status === "Confirmed")}
-          className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-4 md:mb-6">
-            <div className="flex items-center gap-2">
-              <Clock size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
-              <h3 className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Pending Collections</h3>
-            </div>
-            <Eye size={12} className="text-[#0A0A0A]/0 group-hover:text-[#0A0A0A]/20 transition-all flex-shrink-0" />
-          </div>
-          <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{formatCurrency(revenue.pending)}</span>
-        </div>
-      </div>
-
-      {/* MIDDLE ROW: ATELIER & PARTNERS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
-        
-        {/* BESPOKE ATELIER */}
-        <div className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm">
-          <div className="flex items-center gap-2 mb-6 md:mb-8 border-b border-[#0A0A0A]/5 pb-4">
-            <Scissors size={14} className="text-[#0A0A0A]" />
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Bespoke Atelier</h3>
-          </div>
-          {/* Inner Grid: Stacks on mobile, inline on tablets/desktops */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[#0A0A0A]/5">
-            <div onClick={() => openDetail("Active Orders", "All unfulfilled orders currently in production.", "orders", o => o.status === "pending" || o.status === "processing" || o.status === "Confirmed" || o.status === "dispatched")} className="flex flex-col cursor-pointer group sm:pr-4 lg:pr-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{ordersSummary.active}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Active Orders <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Priority Delivery", "High-value orders exceeding ₹15,000.", "orders", o => (o.totalAmount || 0) >= 15000)} className="flex flex-col cursor-pointer group sm:px-4 lg:px-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{ordersSummary.priority}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Priority Delivery <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
-            </div>
-            <div className="flex flex-col sm:pl-4 lg:pl-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2">{ordersSummary.fitted}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Fitted Today</span>
-            </div>
-          </div>
-        </div>
-
-        {/* PARTNER NETWORK */}
-        <div className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm">
-          <div className="flex items-center gap-2 mb-6 md:mb-8 border-b border-[#0A0A0A]/5 pb-4">
-            <Users size={14} className="text-[#0A0A0A]" />
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Partner Network</h3>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[#0A0A0A]/5">
-            <div onClick={() => openDetail("Active Brands", "Unique designers hosting inventory.", "brands", () => true)} className="flex flex-col cursor-pointer group sm:pr-4 lg:pr-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{partners.active}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Active Brands <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Applications", "Collaborators pending admin review.", "collabs", c => c.status === "pending" || c.status === "pending_review")} className="flex flex-col cursor-pointer group sm:px-4 lg:px-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{partners.pending}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Applications <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Partner Revenue", "Revenue generated by third-party designers.", "orders", o => o._isPartnerOrder)} className="flex flex-col cursor-pointer group sm:pl-4 lg:pl-6">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{formatK(revenue.partnerRevenue)}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Partner Revenue <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className={`text-2xl md:text-3xl lg:text-4xl font-light tracking-wider block truncate ${onlineStats.pendingDispatch > 0 ? 'text-[#F2A900]' : 'text-[#0A0A0A]'}`}>{onlineStats.pendingDispatch}</span>
+              <ViewBadge />
             </div>
           </div>
         </div>
       </div>
 
-      {/* BOTTOM ROW: LOGISTICS & INVENTORY */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        
-        {/* GLOBAL LOGISTICS */}
-        <div className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm">
-          <div className="flex items-center gap-2 mb-6 md:mb-8 border-b border-[#0A0A0A]/5 pb-4">
-            <Package size={14} className="text-[#0A0A0A]" />
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Global Logistics</h3>
+      {/* --- SECTION 2: BESPOKE ATELIER --- */}
+      <div className="mb-10 md:mb-12">
+        <div className="flex items-center gap-3 mb-6">
+          <Scissors className="text-[#0A0A0A]/40" size={16} />
+          <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]">Bespoke Atelier Financials</h3>
+          <div className="flex-1 h-[1px] bg-[#0A0A0A]/10 ml-4"></div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          <div 
+            onClick={() => openDetail("Custom Design Revenue", "Total gross value of all logged bespoke orders.", "customOrders", () => true)}
+            className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all cursor-pointer group rounded-sm flex flex-col justify-between"
+          >
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
+              <IndianRupee size={12} className="text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors" />
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] transition-colors truncate">Total Custom Revenue</h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A0A0A] block truncate">{formatCurrency(customStats.totalGenerated)}</span>
+              <ViewBadge />
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[#0A0A0A]/5">
-            <div onClick={() => openDetail("Pending Dispatch", "Orders queued for waybill generation.", "orders", o => o.status === "pending" || o.status === "processing" || o.status === "Confirmed")} className="flex flex-col cursor-pointer group sm:pr-4 lg:pr-6">
-              <div className="flex items-center gap-2 mb-1 md:mb-2">
-                 <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.pendingDispatch}</span>
-                 <Clock size={12} className="text-[#0A0A0A]/20" />
-              </div>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Pending Dispatch <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
+          
+          <div 
+            onClick={() => openDetail("Bespoke Advances", "Upfront payments collected for custom orders.", "customOrders", o => Number(o.advance) > 0)}
+            className="bg-[#0A3622]/5 border border-[#0A3622]/20 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-[#0A3622]/40 transition-all cursor-pointer group rounded-sm flex flex-col justify-between"
+          >
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
+              <Clock size={12} className="text-[#0A3622]/60 group-hover:text-[#0A3622] transition-colors" />
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/60 group-hover:text-[#0A3622] transition-colors truncate">Advances Secured</h3>
             </div>
-            <div onClick={() => openDetail("Dispatched Today", "Packages handed over to carrier today.", "orders", o => o.status === "dispatched" && new Date(o.dispatchedAt).toDateString() === new Date().toDateString())} className="flex flex-col cursor-pointer group sm:px-4 lg:px-6">
-              <div className="flex items-center gap-2 mb-1 md:mb-2">
-                 <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.dispatched}</span>
-                 <CheckCircle2 size={12} className="text-[#0A0A0A]/20" />
-              </div>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Dispatched Today <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-[#0A3622] block truncate">{formatCurrency(customStats.totalAdvances)}</span>
+              <ViewBadge />
             </div>
-            <div onClick={() => openDetail("In Transit", "Packages currently out for delivery.", "orders", o => o.status === "dispatched")} className="flex flex-col cursor-pointer group sm:pl-4 lg:pl-6">
-              <div className="flex items-center gap-2 mb-1 md:mb-2">
-                 <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors">{ordersSummary.inTransit}</span>
-                 <Package size={12} className="text-[#0A0A0A]/20" />
+          </div>
+
+          <div 
+            onClick={() => openDetail("Pending Collections", "Remaining balances due upon bespoke completion.", "customOrders", o => Number(o.pending) > 0)}
+            className="bg-red-50 border border-red-100 p-5 md:p-6 lg:p-8 shadow-sm hover:shadow-md hover:border-red-200 transition-all cursor-pointer group relative overflow-hidden rounded-sm sm:col-span-2 lg:col-span-1 flex flex-col justify-between"
+          >
+            {customStats.totalPending > 0 && (
+              <div className="absolute top-6 right-6 animate-pulse">
+                <AlertTriangle size={14} className="text-red-500/50" />
               </div>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">In Transit <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden sm:block" /></span>
+            )}
+            <div className="flex items-center gap-2 mb-4 md:mb-6">
+              <Clock size={12} className="text-red-800/60 group-hover:text-red-800 transition-colors" />
+              <h3 className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-red-800/60 group-hover:text-red-800 transition-colors truncate">Pending Collections</h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <span className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wider text-red-600 block truncate">{formatCurrency(customStats.totalPending)}</span>
+              <ViewBadge />
             </div>
           </div>
         </div>
+      </div>
 
-        {/* INVENTORY SKUS */}
-        <div className="bg-white border border-[#0A0A0A]/10 p-6 lg:p-8 shadow-sm">
-          <div className="flex items-center gap-2 mb-6 md:mb-8 border-b border-[#0A0A0A]/5 pb-4">
-            <Box size={14} className="text-[#0A0A0A]" />
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Inventory SKUs</h3>
-          </div>
-          {/* Inventory is 4 items. It uses a 2x2 grid on mobile/tablet, and a straight row on desktop */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x divide-[#0A0A0A]/5">
-            <div onClick={() => openDetail("Women's Collection", "All products categorized under Women.", "products", p => p.department?.toLowerCase().includes("women") || p.category?.toLowerCase().includes("women"))} className="flex flex-col cursor-pointer group lg:pr-4">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{inventory.women}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Women <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden lg:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Men's Collection", "All products categorized under Men.", "products", p => p.department?.toLowerCase().includes("men") || p.category?.toLowerCase().includes("men"))} className="flex flex-col cursor-pointer group lg:px-4">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{inventory.men}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Men <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden lg:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Kids Collection", "All products categorized under Kids.", "products", p => p.department?.toLowerCase().includes("kid") || p.category?.toLowerCase().includes("boy") || p.category?.toLowerCase().includes("girl"))} className="flex flex-col cursor-pointer group lg:px-4">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{inventory.kids}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Kids <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden lg:block" /></span>
-            </div>
-            <div onClick={() => openDetail("Designer/Other", "Exclusive couture and miscellaneous.", "products", p => p.department?.toLowerCase().includes("designer") || p.category?.toLowerCase().includes("couture"))} className="flex flex-col cursor-pointer group lg:pl-4">
-              <span className="text-2xl md:text-3xl font-light text-[#0A0A0A] mb-1 md:mb-2 group-hover:text-[#0A3622] transition-colors">{inventory.designer}</span>
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors">Designer <Eye size={8} className="opacity-0 group-hover:opacity-100 hidden lg:block" /></span>
-            </div>
-          </div>
+      {/* --- SECTION 3: PLATFORM OPERATIONS --- */}
+      <div>
+        <div className="flex items-center gap-3 mb-6">
+          <Package className="text-[#0A0A0A]/40" size={16} />
+          <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]">Platform Operations</h3>
+          <div className="flex-1 h-[1px] bg-[#0A0A0A]/10 ml-4"></div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          
+          {/* PARTNER NETWORK */}
+          <div className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm rounded-sm">
+            <div className="flex items-center gap-2 mb-6 border-b border-[#0A0A0A]/5 pb-4">
+              <Users size={14} className="text-[#0A0A0A]" />
+              <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Partner Network</h3>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-0 sm:divide-x divide-[#0A0A0A]/5">
+              <div onClick={() => openDetail("Active Brands", "Unique designers hosting inventory.", "brands", () => true)} className="flex flex-col cursor-pointer group sm:pr-4">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{partners.active}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Brands</span>
+              </div>
+              <div onClick={() => openDetail("Applications", "Collaborators pending admin review.", "collabs", c => c.status === "pending" || c.status === "pending_review")} className="flex flex-col cursor-pointer group sm:px-4 border-l border-[#0A0A0A]/5 sm:border-0 pl-3 sm:pl-0">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{partners.pending}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Pending</span>
+              </div>
+              <div onClick={() => openDetail("Partner Revenue", "Revenue generated by third-party designers.", "orders", o => o._isPartnerOrder)} className="flex flex-col cursor-pointer group sm:pl-4 border-l border-[#0A0A0A]/5 sm:border-0 pl-3 sm:pl-0">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{formatK(partners.partnerRevenue)}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Revenue</span>
+              </div>
+            </div>
+          </div>
+
+          {/* GLOBAL LOGISTICS */}
+          <div className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm rounded-sm">
+            <div className="flex items-center gap-2 mb-6 border-b border-[#0A0A0A]/5 pb-4">
+              <Package size={14} className="text-[#0A0A0A]" />
+              <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Online Logistics</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:gap-0 sm:divide-x divide-[#0A0A0A]/5">
+              <div onClick={() => openDetail("Dispatched Today", "Packages handed over to carrier today.", "orders", o => o.status === "dispatched" && new Date(o.dispatchedAt).toDateString() === new Date().toDateString())} className="flex flex-col cursor-pointer group sm:pr-4">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
+                   <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{logistics.dispatchedToday}</span>
+                   <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Dispatched Today <CheckCircle2 size={10} className="text-[#0A0A0A]/20" /></span>
+              </div>
+              <div onClick={() => openDetail("In Transit", "Packages currently out for delivery.", "orders", o => o.status === "dispatched")} className="flex flex-col cursor-pointer group sm:pl-4 border-l border-[#0A0A0A]/5 sm:border-0 pl-4 sm:pl-0">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1">
+                   <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{logistics.inTransit}</span>
+                   <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-1 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">In Transit <Package size={10} className="text-[#0A0A0A]/20" /></span>
+              </div>
+            </div>
+          </div>
+
+          {/* INVENTORY SKUS */}
+          <div className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 shadow-sm rounded-sm md:col-span-2 lg:col-span-1 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-6 border-b border-[#0A0A0A]/5 pb-4">
+              <div className="flex items-center gap-2">
+                <Box size={14} className="text-[#0A0A0A]" />
+                <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Store Inventory</h3>
+              </div>
+              <span className="text-[9px] md:text-[10px] font-bold text-[#0A0A0A]">{inventory.total} SKUs</span>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-6 lg:gap-y-0 gap-x-4 lg:gap-x-0 lg:divide-x divide-[#0A0A0A]/5">
+              <div onClick={() => openDetail("Women's Collection", "Products categorized under Women.", "products", p => p.department?.toLowerCase().includes("women") || p.category?.toLowerCase().includes("women"))} className="flex flex-col cursor-pointer group lg:pr-2">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{inventory.women}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Women</span>
+              </div>
+              <div onClick={() => openDetail("Men's Collection", "Products categorized under Men.", "products", p => p.department?.toLowerCase().includes("men") || p.category?.toLowerCase().includes("men"))} className="flex flex-col cursor-pointer group lg:px-2 border-l border-[#0A0A0A]/5 lg:border-0 pl-4 lg:pl-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{inventory.men}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Men</span>
+              </div>
+              <div onClick={() => openDetail("Kids Collection", "Products categorized under Kids.", "products", p => p.department?.toLowerCase().includes("kid") || p.category?.toLowerCase().includes("boy") || p.category?.toLowerCase().includes("girl"))} className="flex flex-col cursor-pointer group lg:px-2 border-t border-[#0A0A0A]/5 pt-4 lg:pt-0 lg:border-t-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{inventory.kids}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Kids</span>
+              </div>
+              <div onClick={() => openDetail("Designer Studio", "Exclusive couture and miscellaneous.", "products", p => p.department?.toLowerCase().includes("designer") || p.category?.toLowerCase().includes("couture"))} className="flex flex-col cursor-pointer group lg:pl-2 border-t border-l border-[#0A0A0A]/5 pt-4 pl-4 lg:pt-0 lg:border-t-0 lg:border-l-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-xl md:text-2xl font-light text-[#0A0A0A] group-hover:text-[#0A3622] transition-colors truncate">{inventory.designer}</span>
+                  <ViewBadge />
+                </div>
+                <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 group-hover:text-[#0A3622] transition-colors truncate mt-1 md:mt-2">Designer</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
 
       {/* --- DETAILED DATA EXTRACTION MODAL --- */}
@@ -411,11 +494,11 @@ export default function AdminDashboardOverview() {
                   </div>
                 ) : (
                   <>
-                    {/* TYPE: ORDERS */}
+                    {/* TYPE: ONLINE ORDERS */}
                     {detailView.type === 'orders' && detailView.data.map((order: any, idx: number) => (
                       <div key={idx} className="flex flex-col sm:flex-row justify-between sm:items-center p-4 md:p-6 border border-[#0A0A0A]/10 bg-white shadow-sm rounded-sm hover:border-[#0A0A0A]/30 transition-colors gap-4 sm:gap-0">
                         <div>
-                           <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 mb-1 block">Order {order.id}</span>
+                           <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 mb-1 block">Online Order {order.id.slice(0, 10)}...</span>
                            <h4 className="text-xs md:text-sm font-bold uppercase tracking-wide text-[#0A0A0A] truncate">{order.customerName || "Customer Name"}</h4>
                            <span className="text-[9px] md:text-[10px] font-medium uppercase tracking-[0.1em] text-[#0A0A0A]/60 block mt-1">
                              {new Date(getTime(order.createdAt)).toLocaleDateString()} • Status: {order.status || 'Pending'}
@@ -424,6 +507,24 @@ export default function AdminDashboardOverview() {
                         <div className="sm:text-right border-t border-[#0A0A0A]/5 sm:border-0 pt-3 sm:pt-0">
                            <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 mb-1 block">Order Value</span>
                            <span className="text-base md:text-lg font-medium text-[#0A0A0A]">₹{Number(order.totalAmount || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* TYPE: CUSTOM ORDERS (BESPOKE) */}
+                    {detailView.type === 'customOrders' && detailView.data.map((order: any, idx: number) => (
+                      <div key={idx} className="flex flex-col sm:flex-row justify-between sm:items-center p-4 md:p-6 border border-[#0A0A0A]/10 bg-white shadow-sm rounded-sm hover:border-[#0A0A0A]/30 transition-colors gap-4 sm:gap-0">
+                        <div>
+                           <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 mb-1 block">Bespoke #{order.id.slice(0,8)}</span>
+                           <h4 className="text-xs md:text-sm font-bold uppercase tracking-wide text-[#0A0A0A] truncate">{order.customer || "Client"}</h4>
+                           <span className="text-[9px] md:text-[10px] font-medium uppercase tracking-[0.1em] text-[#0A0A0A]/60 block mt-1">
+                             Target Delivery: {order.deliveryDate} • Spec: {order.item}
+                           </span>
+                        </div>
+                        <div className="sm:text-right border-t border-[#0A0A0A]/5 sm:border-0 pt-3 sm:pt-0 flex flex-col gap-1">
+                           <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 block">Order Value</span>
+                           <span className="text-base md:text-lg font-medium text-[#0A0A0A]">₹{Number(order.total || 0).toLocaleString('en-IN')}</span>
+                           {Number(order.pending) > 0 && <span className="text-[9px] font-bold uppercase tracking-widest text-red-600">Pending: ₹{Number(order.pending).toLocaleString('en-IN')}</span>}
                         </div>
                       </div>
                     ))}

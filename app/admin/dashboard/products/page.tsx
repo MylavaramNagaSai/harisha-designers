@@ -2,54 +2,90 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Sparkles, Shirt, Baby, PenTool, Gem } from "lucide-react"; 
+import { Sparkles, Shirt, Baby, PenTool, Gem, ArrowRight } from "lucide-react"; 
 
 export default function ProductsHub() {
   const departments = [
-    { name: "Women", description: "Manage Western, Indian & Lingerie", icon: <Sparkles size={24} strokeWidth={1} />, path: "women" },
-    { name: "Men", description: "Manage Festive, Tailoring & Lounge", icon: <Shirt size={24} strokeWidth={1} />, path: "men" },
-    { name: "Kids", description: "Manage Boys, Girls & Infants", icon: <Baby size={24} strokeWidth={1} />, path: "kids" },
-    { name: "Designer", description: "Manage Couture & Bespoke Services", icon: <PenTool size={24} strokeWidth={1} />, path: "designer" },
-    { name: "Accessories", description: "Manage Jewelry, Handbags & Extras", icon: <Gem size={24} strokeWidth={1} />, path: "accessories" },
+    { name: "Women", description: "Manage Western, Indian & Lingerie", icon: Sparkles, path: "women" },
+    { name: "Men", description: "Manage Festive, Tailoring & Lounge", icon: Shirt, path: "men" },
+    { name: "Kids", description: "Manage Boys, Girls & Infants", icon: Baby, path: "kids" },
+    { name: "Designer", description: "Manage Couture & Bespoke Services", icon: PenTool, path: "designer" },
+    { name: "Accessories", description: "Manage Jewelry, Handbags & Extras", icon: Gem, path: "accessories" },
   ];
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 15 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }
+  };
+
   return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
-      <header className="mb-16 border-b border-[#0A0A0A]/10 pb-8">
-        <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} 
+      className="max-w-[1600px] 2xl:max-w-[2000px] w-full mx-auto pb-20"
+    >
+      {/* FLUID HEADER */}
+      <header className="mb-8 md:mb-12 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
+        <h1 className="text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-light tracking-[0.2em] uppercase text-[#0A0A0A] mb-2 md:mb-4">
           Inventory Hub
-        </h2>
-        <p className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+        </h1>
+        <p className="text-[9px] md:text-[10px] 2xl:text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 leading-relaxed">
           Select a primary department to access its category directories.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {departments.map((dept) => (
-          <Link 
-            key={dept.name} 
-            href={`/admin/dashboard/products/${dept.path}`} 
-            className="group bg-white/50 border border-[#0A0A0A]/10 p-10 flex items-center justify-between hover:border-[#0A0A0A]/40 hover:shadow-[0_20px_40px_rgba(0,0,0,0.04)] transition-all duration-500"
-          >
-            <div className="flex items-center gap-8">
-              <div className="w-16 h-16 rounded-full bg-[#0A0A0A]/[0.02] border border-[#0A0A0A]/10 flex items-center justify-center text-[#0A0A0A]/60 group-hover:bg-[#0A0A0A] group-hover:text-white transition-colors duration-500">
-                {dept.icon}
-              </div>
-              <div>
-                <h3 className="text-xl font-light tracking-[0.2em] text-[#0A0A0A] uppercase mb-2">
-                  {dept.name}
-                </h3>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
-                  {dept.description}
-                </p>
-              </div>
-            </div>
-            <span className="text-[#0A0A0A]/20 group-hover:text-[#0A0A0A] group-hover:translate-x-2 transition-all duration-500">
-              →
-            </span>
-          </Link>
-        ))}
-      </div>
+      {/* RESPONSIVE DIRECTORY GRID */}
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6"
+      >
+        {departments.map((dept) => {
+          const Icon = dept.icon;
+          return (
+            <motion.div variants={itemVariants} key={dept.name}>
+              <Link 
+                href={`/admin/dashboard/products/${dept.path}`}
+                className="group bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 flex items-center justify-between shadow-sm hover:shadow-md hover:border-[#0A0A0A]/30 transition-all duration-300 rounded-sm outline-none focus:border-[#0A3622]"
+              >
+                <div className="flex items-center gap-4 md:gap-6 min-w-0 pr-4 flex-1">
+                  {/* Icon Container */}
+                  <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center bg-[#FAFAFA] text-[#0A0A0A]/40 group-hover:text-white group-hover:bg-[#0A0A0A] transition-colors duration-500 shrink-0">
+                    <Icon size={20} className="md:w-6 md:h-6" strokeWidth={1} />
+                  </div>
+                  
+                  {/* Text Data */}
+                  <div className="flex flex-col min-w-0">
+                    <h3 className="text-base md:text-lg lg:text-xl font-medium tracking-[0.2em] text-[#0A0A0A] uppercase mb-1 md:mb-2 truncate">
+                      {dept.name}
+                    </h3>
+                    <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 line-clamp-2 leading-relaxed">
+                      {dept.description}
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Animated Arrow */}
+                <ArrowRight 
+                  size={16} 
+                  className="text-[#0A0A0A]/20 group-hover:text-[#0A0A0A] group-hover:translate-x-2 transition-all duration-300 shrink-0 md:w-5 md:h-5" 
+                />
+              </Link>
+            </motion.div>
+          );
+        })}
+      </motion.div>
+
     </motion.div>
   );
 }

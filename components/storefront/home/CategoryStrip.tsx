@@ -57,37 +57,44 @@ const itemVariants = {
 
 export default function CategoryCircles() {
   return (
-    <section className="bg-white py-24 relative z-20">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8 lg:px-12">
+    <section className="bg-white py-16 sm:py-24 relative z-20">
+      
+      {/* 
+        FIX APPLIED: Added padding to mobile (px-4) to contain the wrapping grid perfectly.
+      */}
+      <div className="max-w-[1400px] mx-auto w-full px-4 md:px-8 lg:px-12">
         
         <motion.div 
-          // --- BUILD FIX: Cast containerVariants to 'any' ---
           variants={containerVariants as any}
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-50px" }}
-          // Perfectly centered, consistent gap sizing
-          className="flex flex-nowrap justify-start lg:justify-center items-center gap-5 sm:gap-6 md:gap-8 lg:gap-10 relative z-10 w-full overflow-x-auto pt-8 pb-12 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+          /* 
+            FIX APPLIED: Changed to flex-wrap and justify-center. 
+            Removed overflow-x-auto, snap-x, and hide-scrollbar.
+            Increased gap-y-10 so the stacked rows have beautiful vertical breathing room.
+          */
+          className="flex flex-wrap justify-center items-center gap-x-6 gap-y-12 sm:gap-x-8 sm:gap-y-14 lg:gap-10 relative z-10 w-full pt-4 pb-8"
         >
+          
           {categories.map((category, index) => (
             <motion.div 
               key={category.name} 
-              // --- BUILD FIX: Cast itemVariants to 'any' ---
               variants={itemVariants as any}
+              /* FIX APPLIED: Removed snap-start since we are no longer scrolling */
               className="flex flex-col items-center flex-shrink-0"
             >
               <Link href={category.link} className="flex flex-col items-center focus:outline-none group">
                 
                 {/* 1. THE SEA WAVE PHYSICS */}
                 <motion.div
-                  animate={{ y: [0, -12, 0] }} // Reduced amplitude so it stays elegant with the smaller size
+                  animate={{ y: [0, -12, 0] }}
                   transition={{ 
                     duration: 3.5, 
                     repeat: Infinity, 
                     ease: "easeInOut",
-                    delay: index * 0.2 // Perfect rolling wave delay
+                    delay: index * 0.2
                   }}
-                  // REDUCED, CONSISTENT SIZES (max w-40 / 160px)
                   className="relative w-28 h-28 sm:w-32 sm:h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 rounded-full [perspective:1200px]"
                 >
                   
@@ -99,7 +106,6 @@ export default function CategoryCircles() {
                       <img 
                         src={category.image} 
                         alt={category.name}
-                        // Removed object-top to guarantee perfect center-cropping consistency across all images
                         className="w-full h-full object-cover object-center"
                       />
                     </div>
@@ -107,14 +113,12 @@ export default function CategoryCircles() {
                     {/* --- BACK SIDE (FROSTED GLASSMORPHISM) --- */}
                     <div className="absolute inset-0 w-full h-full rounded-full overflow-hidden shadow-[0_15px_30px_-15px_rgba(0,0,0,0.2)] [backface-visibility:hidden] [transform:rotateY(180deg)] bg-white/10">
                        
-                       {/* The Background Image for the glass to blur */}
                        <img 
                          src={category.image} 
                          className="absolute inset-0 w-full h-full object-cover object-center opacity-60 scale-110" 
                          alt=""
                        />
                        
-                       {/* The Frosted White Glass Overlay */}
                        <div className="absolute inset-0 bg-white/50 backdrop-blur-md border-[3px] border-white flex flex-col items-center justify-center gap-2">
                          <span className="text-[#0A0A0A] text-[9px] md:text-[11px] font-bold uppercase tracking-[0.3em] text-center leading-tight">
                            Shop<br/>Now
@@ -136,6 +140,7 @@ export default function CategoryCircles() {
               </Link>
             </motion.div>
           ))}
+
         </motion.div>
 
       </div>

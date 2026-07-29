@@ -1,596 +1,638 @@
 "use client";
 
-import { useState, useEffect, useMemo, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import { ShoppingBag, SlidersHorizontal, Loader2, Star } from "lucide-react";
-import Link from "next/link";
-import Navbar from "@/components/Navbar";
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide-react";
+import { db, storage } from "@/lib/firebase"; 
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
+// @ts-ignore
+import { ChromePicker } from "react-color"; 
 
-// IMPORT FIREBASE
-import { db } from "@/lib/firebase"; 
-import { collection, getDocs } from "firebase/firestore";
-
-interface Variant {
-  colorName?: string;
-  colorHex?: string;
-  color?: string;
-  images?: string[];
-  sizes?: any; 
-  size?: any;
+interface DesignerFormProps {
+  category: string;
+  item?: string; 
+  collabName?: string; 
 }
 
-interface Product {
-  id: string;
-  title: string;
-  category?: string | string[];     
-  department?: string | string[];   
-  rating?: number;       
-  sizes?: any; 
-  size?: any;
-  color?: any;
-  colors?: any;
-  pricing?: {
-    offerPrice: number;
-    mrp?: number;
-    discountPercent?: number; 
-  };
-  images?: string[];      
-  variants?: Variant[];   
-  brand?: string;
+// Internal State Interface for the Variant Engine
+interface FormVariant {
+  colorName: string;
+  colorHex: string;
+  imageFiles: (File | null)[];
+  imagePreviews: string[];
 }
 
-const priceRanges = {
-  'under-500': { label: 'Under ₹500', min: 0, max: 500 },
-  '501-1500': { label: '₹501 - ₹1500', min: 501, max: 1500 },
-  '1501-3000': { label: '₹1501 - ₹3000', min: 1501, max: 3000 },
-  '3001-5000': { label: '₹3001 - ₹5000', min: 3001, max: 5000 },
-  '5001-10000': { label: '₹5001 - ₹10,000', min: 5001, max: 10000 },
-  'above-10000': { label: 'Above ₹10,000', min: 10001, max: Infinity }
-};
-
-const discountRanges = [
-  { id: '0-20', label: '0% - 20%', min: 0, max: 20 },
-  { id: '21-40', label: '21% - 40%', min: 21, max: 40 },
-  { id: '41-60', label: '41% - 60%', min: 41, max: 60 },
-  { id: '61-100', label: '61% & Above', min: 61, max: 100 },
-];
-
-const departmentsList = ["Women", "Men", "Kids", "Designer", "Accessories", "Studio"];
-
-// --- ULTRA-AGGRESSIVE DATA EXTRACTORS ---
-const getProductSizes = (p: any): string[] => {
-  const sizes = new Set<string>();
-  
-  const extract = (data: any) => {
-    if (!data) return;
-    
-    // 1. If it's a string (e.g. "S, M, L")
-    if (typeof data === 'string') {
-      data.split(',').forEach(part => {
-        const val = part.trim().toUpperCase();
-        if (val) sizes.add(val);
-      });
-    } 
-    // 2. If it's an array (e.g. ["S", "M"])
-    else if (Array.isArray(data)) {
-      data.forEach(item => extract(item));
-    } 
-    // 3. If it's an object with keys mapped to stock (e.g. { "S": 10, "M": 5 }) -> THIS IS HOW YOUR ADMIN PANEL SAVES IT!
-    else if (typeof data === 'object') {
-      Object.keys(data).forEach(key => {
-        // We ensure it's not a standard object property like 'name' or 'size' but an actual size key
-        if (typeof data[key] === 'number' || typeof data[key] === 'string') {
-           sizes.add(key.trim().toUpperCase());
-        }
-      });
-    }
-  };
-
-  extract(p.size);
-  extract(p.sizes);
-  
-  if (Array.isArray(p.variants)) {
-    p.variants.forEach((v: any) => {
-      extract(v.size);
-      extract(v.sizes);
-    });
-  }
-  
-  return Array.from(sizes);
-};
-
-const getProductColors = (p: any): string[] => {
-  const colors = new Set<string>();
-  
-  const extract = (data: any) => {
-    if (!data) return;
-    if (typeof data === 'string') {
-      data.split(',').forEach(part => {
-        const val = part.trim().toUpperCase(); 
-        if (val) colors.add(val);
-      });
-    } else if (Array.isArray(data)) {
-      data.forEach(item => extract(item));
-    } else if (typeof data === 'object') {
-      if (data.colorName) extract(data.colorName);
-      else if (data.color) extract(data.color);
-      else if (data.name) extract(data.name);
-    }
-  };
-  
-  extract(p.color);
-  extract(p.colors);
-  
-  if (Array.isArray(p.variants)) {
-    p.variants.forEach((v: any) => {
-      extract(v.colorName);
-      extract(v.color);
-    });
-  }
-  
-  return Array.from(colors);
-};
-
-// --- INNER COMPONENT TO HANDLE URL PARAMS ---
-function GlobalShopContent() {
-  const searchParams = useSearchParams();
+export default function DesignerForm({ category, item, collabName }: DesignerFormProps) {
   const router = useRouter();
-  const priceParam = searchParams.get('price');
+  const department = "designer"; 
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  
-  const [sortOption, setSortOption] = useState("recommended");
-  const [selectedDeps, setSelectedDeps] = useState<string[]>([]);
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedDiscount, setSelectedDiscount] = useState<string | null>(null);
-  const [selectedRating, setSelectedRating] = useState<number | null>(null);
+  // Helper function to format url-slugs into clean text
+  const formatName = (str: string) => {
+    if (!str) return "";
+    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
 
-  // 1. Fetch ALL products on mount
-  useEffect(() => {
-    const fetchAllProducts = async () => {
-      setLoading(true);
-      try {
-        const snapshot = await getDocs(collection(db, "products"));
-        const allData = snapshot.docs.map(doc => ({ 
-          id: doc.id, 
-          ...doc.data() 
-        })) as Product[];
-        setProducts(allData);
-      } catch (error) {
-        console.error("Error fetching global products:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const formattedCategory = formatName(category);
+  const formattedItem = formatName(item || "");
 
-    fetchAllProducts();
-  }, []);
+  // --- 1. BASIC INFO ---
+  const [title, setTitle] = useState("");
+  const [brand, setBrand] = useState("Harisha Designers Atelier");
+  const [description, setDescription] = useState("");
 
-  // 2. Generate Master Filter Lists
-  const availableColors = useMemo(() => {
-    const allColors = new Set<string>();
-    products.forEach(p => getProductColors(p).forEach(c => allColors.add(c)));
-    return Array.from(allColors).sort();
-  }, [products]);
+  // --- 2. PRICING ENGINE ---
+  const [mrp, setMrp] = useState("");
+  const [offerPrice, setOfferPrice] = useState("");
+  const discount = mrp && offerPrice && Number(mrp) > Number(offerPrice) 
+    ? Math.round(((Number(mrp) - Number(offerPrice)) / Number(mrp)) * 100) 
+    : 0;
 
-  const availableSizes = useMemo(() => {
-    const allSizes = new Set<string>();
-    products.forEach(p => getProductSizes(p).forEach(s => allSizes.add(s)));
+  // --- 3. FLASH SALE ENGINE ---
+  const [isFlashSale, setIsFlashSale] = useState(false);
+  const [flashPrice, setFlashPrice] = useState<number | "">("");
+  const [flashEndTime, setFlashEndTime] = useState("");
+
+  // --- 4. NEW VARIANT ENGINE (WITH CHROME PICKER) ---
+  const [variants, setVariants] = useState<FormVariant[]>([]);
+  const [tempColorHex, setTempColorHex] = useState("#D4AF37"); // Default luxury gold
+  const [tempColorName, setTempColorName] = useState("");
+
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
+  const handleAddVariant = () => {
+    if (!tempColorName.trim()) {
+      alert("Please provide a marketing name for the color shade.");
+      return;
+    }
     
-    const sizeOrder: Record<string, number> = { "XS": 1, "S": 2, "M": 3, "L": 4, "XL": 5, "XXL": 6, "3XL": 7, "CUSTOM FIT": 8, "FREE SIZE": 9 };
-    return Array.from(allSizes).sort((a, b) => {
-      const valA = sizeOrder[a] || 99;
-      const valB = sizeOrder[b] || 99;
-      if (valA === valB) return a.localeCompare(b);
-      return valA - valB;
+    // Prevent duplicate color names
+    if (variants.some(v => v.colorName.toUpperCase() === tempColorName.toUpperCase())) {
+      alert("This shade name already exists.");
+      return;
+    }
+
+    setVariants([
+      ...variants,
+      {
+        colorName: tempColorName.trim(),
+        colorHex: tempColorHex,
+        imageFiles: [null, null, null, null, null],
+        imagePreviews: ['', '', '', '', '']
+      }
+    ]);
+    
+    setTempColorName("");
+    setShowColorPicker(false); // Close picker after adding
+  };
+
+  const removeVariant = (indexToRemove: number) => {
+    setVariants(variants.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  const handleVariantImageSelect = (variantIdx: number, imageIdx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const newVariants = [...variants];
+      newVariants[variantIdx].imageFiles[imageIdx] = file;
+      newVariants[variantIdx].imagePreviews[imageIdx] = URL.createObjectURL(file);
+      setVariants(newVariants);
+    }
+  };
+
+  const removeVariantImage = (variantIdx: number, imageIdx: number) => {
+    const newVariants = [...variants];
+    newVariants[variantIdx].imageFiles[imageIdx] = null;
+    newVariants[variantIdx].imagePreviews[imageIdx] = '';
+    setVariants(newVariants);
+  };
+
+  // --- 5. BESPOKE SIZES (Includes Custom Fit) ---
+  const [sizeInventory, setSizeInventory] = useState<Record<string, string>>({});
+  const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "CUSTOM FIT"];
+
+  const toggleSize = (size: string) => {
+    setSizeInventory(prev => {
+      const next = { ...prev };
+      if (next[size] !== undefined) {
+        delete next[size]; 
+      } else {
+        next[size] = ""; 
+      }
+      return next;
     });
-  }, [products]);
+  };
 
-  // 3. Filter & Sort Engine
-  const filteredAndSortedProducts = useMemo(() => {
-    let result = [...products];
+  const updateSizeStock = (size: string, quantity: string) => {
+    setSizeInventory(prev => ({ ...prev, [size]: quantity }));
+  };
 
-    // A. Price Filter
-    if (priceParam && priceRanges[priceParam as keyof typeof priceRanges]) {
-      const range = priceRanges[priceParam as keyof typeof priceRanges];
-      result = result.filter(p => {
-        const itemPrice = p.pricing?.offerPrice || 0;
-        return itemPrice >= range.min && itemPrice <= range.max;
-      });
+  // --- 6. SPECS ---
+  const [specs, setSpecs] = useState([{ field: "", value: "" }]);
+  const addSpecField = () => setSpecs([...specs, { field: "", value: "" }]);
+  const updateSpec = (index: number, key: 'field' | 'value', val: string) => {
+    const newSpecs = [...specs];
+    newSpecs[index][key] = val;
+    setSpecs(newSpecs);
+  };
+  const removeSpecField = (index: number) => {
+    setSpecs(specs.filter((_, i) => i !== index));
+  };
+
+  // --- MASTER SUBMIT HANDLER ---
+  const handleSubmit = async () => {
+    if (!title || !mrp || !offerPrice) {
+      alert("Please fill in the required fields (Title, Base Price, Offer Price).");
+      return;
+    }
+    if (variants.length === 0) {
+      alert("Please add at least one color variant and upload its images.");
+      return;
+    }
+    if (isFlashSale && (!flashPrice || !flashEndTime)) {
+      alert("Please configure the Flash Sale Price and End Time, or disable the Flash Sale toggle.");
+      return;
     }
 
-    // B. Department Filter
-    if (selectedDeps.length > 0) {
-      result = result.filter(p => {
-        let categories: string[] = [];
-        if (Array.isArray(p.category)) categories.push(...p.category);
-        else if (typeof p.category === 'string') categories.push(p.category);
-        if (Array.isArray(p.department)) categories.push(...p.department);
-        else if (typeof p.department === 'string') categories.push(p.department);
-        
-        const catString = categories.join(" ").toLowerCase();
-        const titleString = (p.title || "").toLowerCase();
-
-        return selectedDeps.some(dep => {
-          const lowerDep = dep.toLowerCase();
-          return catString.includes(lowerDep) || titleString.includes(lowerDep);
-        });
-      });
-    }
-
-    // C. Size Filter
-    if (selectedSizes.length > 0) {
-      result = result.filter(p => {
-        const prodSizes = getProductSizes(p);
-        return selectedSizes.some(s => prodSizes.includes(s));
-      });
-    }
-
-    // D. Color Filter
-    if (selectedColors.length > 0) {
-      result = result.filter(p => {
-        const prodColors = getProductColors(p);
-        return selectedColors.some(c => prodColors.includes(c));
-      });
-    }
-
-    // E. Discount Filter
-    if (selectedDiscount) {
-      const range = discountRanges.find(d => d.id === selectedDiscount);
-      if (range) {
-        result = result.filter(p => {
-          const disc = p.pricing?.discountPercent || 0;
-          return disc >= range.min && disc <= range.max;
-        });
+    // Ensure every variant has at least one image
+    for (const v of variants) {
+      if (!v.imageFiles.some(file => file !== null)) {
+        alert(`Please upload at least one image for the ${v.colorName} variant.`);
+        return;
       }
     }
 
-    // F. Rating Filter
-    if (selectedRating !== null) {
-      result = result.filter(p => (p.rating || 0) >= selectedRating);
+    setIsSubmitting(true);
+    try {
+      // 1. Upload Images for all Variants
+      const finalVariants = [];
+      for (const variant of variants) {
+        const uploadedUrls: string[] = [];
+        for (let i = 0; i < variant.imageFiles.length; i++) {
+          const file = variant.imageFiles[i];
+          if (file) {
+            const fileName = `${Date.now()}-${variant.colorName}-${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+            // DYNAMIC STORAGE PATH INCLUDES ITEM ROUTE
+            const storagePath = `products/${department}/${category}${item ? `/${item}` : ''}/${fileName}`;
+            const fileRef = ref(storage, storagePath);
+            await uploadBytes(fileRef, file);
+            const downloadUrl = await getDownloadURL(fileRef);
+            uploadedUrls.push(downloadUrl);
+          }
+        }
+        finalVariants.push({
+          colorName: variant.colorName,
+          colorHex: variant.colorHex,
+          images: uploadedUrls
+        });
+      }
+
+      // 2. Parse Data
+      const cleanedSpecs = specs.filter(s => s.field.trim() !== "" && s.value.trim() !== "");
+      const parsedSizes: Record<string, number> = {};
+      let totalCalculatedStock = 0;
+      
+      Object.entries(sizeInventory).forEach(([size, qtyStr]) => {
+        const qty = Number(qtyStr) || 0;
+        parsedSizes[size] = qty;
+        totalCalculatedStock += qty;
+      });
+
+      // 3. Push to Firestore
+      await addDoc(collection(db, "products"), {
+        title,
+        brandName: collabName || brand, 
+        uploadedBy: collabName ? "collaborator" : "admin", 
+        description,
+        pricing: {
+          mrp: Number(mrp),
+          offerPrice: Number(offerPrice),
+          discountPercent: discount
+        },
+        flashSale: isFlashSale && flashPrice && flashEndTime ? {
+          active: true,
+          price: Number(flashPrice),
+          endTime: new Date(flashEndTime).toISOString()
+        } : { active: false },
+        sizes: parsedSizes,
+        stock: totalCalculatedStock,
+        variants: finalVariants, 
+        specifications: cleanedSpecs,
+        images: finalVariants[0]?.images || [], 
+        department: department,
+        category: category.toLowerCase(),
+        item: item ? item.toLowerCase() : null, 
+        status: "approved", 
+        createdAt: serverTimestamp(),
+      });
+
+      // --- DYNAMIC REDIRECT LOGIC ---
+      if (collabName) {
+        router.push("/collab/dashboard/inventory");
+      } else {
+        router.push(`/admin/dashboard/products/${department}`);
+      }
+
+    } catch (error) {
+      console.error("Error saving product:", error);
+      alert("Failed to save product. Check console for details.");
+      setIsSubmitting(false);
     }
-
-    // G. Sort
-    if (sortOption === "price-low") {
-      result.sort((a, b) => (a.pricing?.offerPrice || 0) - (b.pricing?.offerPrice || 0));
-    } else if (sortOption === "price-high") {
-      result.sort((a, b) => (b.pricing?.offerPrice || 0) - (a.pricing?.offerPrice || 0));
-    }
-
-    return result;
-  }, [products, priceParam, sortOption, selectedDeps, selectedColors, selectedSizes, selectedDiscount, selectedRating]);
-
-  const toggleArrayItem = (setter: React.Dispatch<React.SetStateAction<string[]>>, item: string) => {
-    setter(prev => prev.includes(item) ? prev.filter(i => i !== item) : [...prev, item]);
   };
-
-  const clearAllFilters = () => {
-    router.push('/shop');
-    setSortOption("recommended");
-    setSelectedDeps([]);
-    setSelectedColors([]);
-    setSelectedSizes([]);
-    setSelectedDiscount(null);
-    setSelectedRating(null);
-  };
-
-  const currentTitle = priceParam && priceRanges[priceParam as keyof typeof priceRanges] 
-    ? priceRanges[priceParam as keyof typeof priceRanges].label 
-    : "All Collections";
-
-  const hasActiveFilters = priceParam || selectedDeps.length > 0 || selectedColors.length > 0 || selectedSizes.length > 0 || selectedDiscount || selectedRating;
 
   return (
-    <>
-      <section className="pt-32 pb-8 px-6 lg:px-12 max-w-[1600px] mx-auto border-b border-[#0A0A0A]/10">
-        <div className="flex flex-col md:flex-row justify-between items-end gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-3">
-              <Link href="/" className="hover:text-[#0A0A0A] transition-colors">Home</Link>
-              <span>/</span>
-              <span className="text-[#0A0A0A]">Shop</span>
-            </div>
-            <h1 className="text-3xl md:text-5xl font-light tracking-[0.1em] uppercase text-[#0A0A0A]">
-              {currentTitle}
-            </h1>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mt-4">
-              Showing {filteredAndSortedProducts.length} pieces
-            </p>
-          </div>
-        </div>
-      </section>
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="pb-20 max-w-[1400px] w-full mx-auto">
+      
+      {/* FLUID HEADER */}
+      <header className="mb-8 md:mb-12 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
+        <h2 className="text-2xl md:text-3xl lg:text-4xl font-light tracking-[0.2em] uppercase mb-2 md:mb-4 text-[#0A0A0A]">
+          Add Bespoke Product
+        </h2>
+        <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          Directory: {department} / {formattedCategory} {formattedItem ? `/ ${formattedItem}` : ""}
+        </p>
+      </header>
 
-      <section className="py-12 px-6 lg:px-12 max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-10 lg:gap-16 items-start pb-32">
+      {/* RESPONSIVE GRID LAYOUT */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12 lg:gap-16">
         
-        {/* SIDEBAR */}
-        <aside className="w-full lg:w-[280px] flex-shrink-0 flex flex-col gap-10 lg:sticky lg:top-32 lg:max-h-[calc(100vh-160px)] overflow-y-auto no-scrollbar pb-10 pr-2">
+        {/* --- LEFT COLUMN --- */}
+        <div className="lg:col-span-2 flex flex-col gap-8 md:gap-10">
           
-          <div className="flex items-center justify-between pb-4 border-b border-[#0A0A0A]/10 sticky top-0 bg-[#FAFAFA] z-10">
-            <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Filter & Sort</h2>
-            {hasActiveFilters && (
-              <button onClick={clearAllFilters} className="text-[9px] font-bold uppercase tracking-widest text-[#0A3622] hover:underline">
-                Clear All
-              </button>
+          <div className="flex flex-col gap-3">
+            <label className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">Product Title</label>
+            <input 
+              type="text" placeholder="e.g. Hand-Embroidered Bridal Lehenga" 
+              value={title} onChange={(e) => setTitle(e.target.value)}
+              className="bg-transparent border-b border-[#0A0A0A]/20 py-2 md:pb-3 text-sm md:text-base font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors placeholder:font-normal placeholder:text-[#0A0A0A]/30 w-full" 
+            />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <label className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">Brand Name</label>
+            {/* --- LOCKED BRAND INPUT --- */}
+            <input 
+              type="text" 
+              placeholder="e.g. Harisha Designers Atelier" 
+              value={collabName || brand} 
+              onChange={(e) => setBrand(e.target.value)}
+              disabled={!!collabName}
+              className={`border-b py-2 md:pb-3 text-sm md:text-base font-medium outline-none transition-colors w-full placeholder:font-normal placeholder:text-[#0A0A0A]/30 ${
+                collabName 
+                  ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
+                  : 'bg-transparent border-[#0A0A0A]/20 text-[#0A0A0A] focus:border-[#0A0A0A]'
+              }`} 
+            />
+          </div>
+
+          {/* --- VARIANT MEDIA CONFIGURATION --- */}
+          <div className="flex flex-col gap-4 border border-[#0A0A0A]/10 p-5 md:p-6 sm:p-8 bg-white shadow-sm rounded-sm">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-2">
+              <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Media Configuration</h3>
+            </div>
+            
+            {variants.length === 0 ? (
+              <div className="w-full py-12 md:py-16 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center gap-3 text-[#0A0A0A]/40 bg-[#FAFAFA] rounded-sm">
+                <Palette size={24} strokeWidth={1.5} className="mb-1 md:mb-2" />
+                <div className="text-center px-4">
+                  <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60">No Colors Configured</p>
+                  <p className="text-[9px] md:text-[10px] font-medium mt-1 leading-relaxed">Add a color variant on the right to unlock image uploads.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-8 md:gap-10">
+                {variants.map((variant, vIdx) => (
+                  <div key={vIdx} className="flex flex-col gap-4 md:gap-5">
+                    
+                    <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 pb-3">
+                      <div className="flex items-center gap-2 md:gap-3">
+                        <div className="w-4 h-4 md:w-5 md:h-5 rounded-full border border-[#0A0A0A]/20 shadow-sm shrink-0" style={{ backgroundColor: variant.colorHex }} />
+                        <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#0A0A0A] truncate">{variant.colorName}</span>
+                      </div>
+                      <button 
+                        onClick={() => removeVariant(vIdx)} 
+                        className="text-red-500 hover:text-red-700 transition-colors text-[8px] md:text-[9px] font-bold uppercase tracking-widest flex items-center gap-1 bg-red-50 px-2.5 py-1.5 rounded-sm shrink-0"
+                      >
+                        <X size={12} className="md:w-3 md:h-3" /> Remove
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+                      {[0, 1, 2, 3, 4].map((iIdx) => (
+                        <div key={iIdx} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
+                          {variant.imagePreviews[iIdx] ? (
+                            <>
+                              <img src={variant.imagePreviews[iIdx]} alt={`${variant.colorName} ${iIdx}`} className="w-full h-full object-cover" />
+                              <button 
+                                onClick={() => removeVariantImage(vIdx, iIdx)}
+                                className="absolute top-2 right-2 w-6 h-6 bg-white text-red-500 flex items-center justify-center shadow-md md:opacity-0 md:group-hover:opacity-100 transition-opacity rounded-sm border border-[#0A0A0A]/5"
+                              >
+                                <X size={12} strokeWidth={2} />
+                              </button>
+                            </>
+                          ) : (
+                            <label className="w-full h-full flex flex-col items-center justify-center gap-2 cursor-pointer text-[#0A0A0A]/30 hover:text-[#0A0A0A]">
+                              <Upload size={16} strokeWidth={1.5} />
+                              <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em]">Slot {iIdx + 1}</span>
+                              <input type="file" accept="image/*" className="hidden" onChange={(e) => handleVariantImageSelect(vIdx, iIdx, e)} />
+                            </label>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
-          {/* SORTING */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Sort By</h3>
-            <div className="flex flex-col gap-3.5">
-              {[
-                { id: "recommended", label: "Recommended" },
-                { id: "price-low", label: "Price: Low to High" },
-                { id: "price-high", label: "Price: High to Low" }
-              ].map((sort) => (
-                <label key={sort.id} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="radio" name="sortSelection" value={sort.id} checked={sortOption === sort.id}
-                    onChange={(e) => setSortOption(e.target.value)}
-                    className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
-                  />
-                  <span className={`text-[10px] uppercase tracking-widest ${sortOption === sort.id ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
-                    {sort.label}
-                  </span>
-                </label>
+          <div className="flex flex-col gap-3 mt-4">
+            <label className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">Product Details</label>
+            <textarea 
+              rows={5} placeholder="Provide a detailed description of the craftsmanship..." 
+              value={description} onChange={(e) => setDescription(e.target.value)}
+              className="w-full bg-transparent border border-[#0A0A0A]/20 p-4 md:p-5 text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] transition-colors resize-none rounded-sm placeholder:font-normal placeholder:text-[#0A0A0A]/30" 
+            />
+          </div>
+
+          <div className="flex flex-col gap-5 border-t border-[#0A0A0A]/10 pt-6 md:pt-8 mt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Custom Specifications</h3>
+              <button onClick={addSpecField} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors flex items-center gap-1.5 md:gap-2 text-[8px] md:text-[9px] font-bold uppercase tracking-widest bg-white border border-[#0A0A0A]/10 px-3 py-1.5 rounded-sm shadow-sm" title="Add Field">
+                <Plus size={12} /> Add Field
+              </button>
+            </div>
+            
+            <div className="flex flex-col gap-4 md:gap-5">
+              {specs.map((spec, idx) => (
+                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAFAFA] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
+                  <div className="flex-1 flex flex-col gap-2">
+                    <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Embroidery)</label>
+                    <input 
+                      type="text" placeholder="Field" value={spec.field}
+                      onChange={(e) => updateSpec(idx, 'field', e.target.value)}
+                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs md:text-sm text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    />
+                  </div>
+                  <div className="flex-1 flex flex-col gap-2">
+                    <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Value (e.g. Zardozi)</label>
+                    <input 
+                      type="text" placeholder="Value" value={spec.value}
+                      onChange={(e) => updateSpec(idx, 'value', e.target.value)}
+                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-xs md:text-sm text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    />
+                  </div>
+                  <button onClick={() => removeSpecField(idx)} className="sm:pb-2 text-red-500/50 hover:text-red-600 transition-colors sm:opacity-0 sm:group-hover:opacity-100 self-end sm:self-auto mt-2 sm:mt-0">
+                    <X size={16} />
+                  </button>
+                </div>
               ))}
+              {specs.length === 0 && (
+                <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/30">No custom specifications added.</p>
+              )}
             </div>
           </div>
 
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
+        </div>
 
-          {/* PRICE */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Price</h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {Object.entries(priceRanges).map(([key, range]) => (
-                <button
-                  key={key}
-                  onClick={() => router.push(`/shop?price=${key}`)}
-                  className={`py-3 px-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
-                    priceParam === key ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-sm' : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
-                  }`}
-                >
-                  {range.label.replace('Above ', '> ').replace('Under ', '< ')}
-                </button>
-              ))}
+        {/* --- RIGHT COLUMN --- */}
+        <div className="lg:col-span-1 flex flex-col gap-6 md:gap-8">
+          
+          {/* --- VARIANT GENERATOR --- */}
+          <div className="border border-[#0A0A0A]/10 p-5 md:p-6 sm:p-8 bg-white shadow-sm flex flex-col gap-5 md:gap-6 relative overflow-visible rounded-sm">
+            {/* Luxury gold gradient for Designer section */}
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-600 opacity-80 rounded-t-sm"></div>
+            <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Variant Generator</h3>
+            
+            <div className="flex flex-col gap-4 md:gap-5">
+                <div className="flex gap-3 md:gap-4 items-end">
+                   
+                   {/* Advanced Color Picker Trigger */}
+                   <div className="flex flex-col gap-2 shrink-0 relative">
+                     <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Pick Shade</label>
+                     <div 
+                       onClick={() => setShowColorPicker(true)}
+                       className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-[#0A0A0A]/20 shadow-sm cursor-pointer flex items-center justify-center hover:scale-105 transition-transform"
+                       style={{ backgroundColor: tempColorHex }}
+                     >
+                       <Pipette size={14} className={tempColorHex === '#FFFFFF' || tempColorHex.toLowerCase() === '#ffffff' ? 'text-[#0A0A0A]/40' : 'text-white/60'} />
+                     </div>
+                   </div>
+              
+                  <div className="flex flex-col gap-2 flex-grow">
+                    <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Marketing Name</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Champagne Gold" 
+                      value={tempColorName} 
+                      onChange={(e) => setTempColorName(e.target.value)} 
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddVariant()}
+                      className="w-full bg-transparent border-b border-[#0A0A0A]/20 pb-2 md:pb-3 text-xs md:text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A0A0A] uppercase transition-colors" 
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-[#0A0A0A]/5 pt-4 gap-3 sm:gap-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">HEX:</span>
+                    <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{tempColorHex.toUpperCase()}</span>
+                  </div>
+                  <button 
+                    type="button"
+                    onClick={handleAddVariant}
+                    className="w-full sm:w-auto px-4 py-2.5 md:py-2 bg-[#0A0A0A]/5 text-[#0A0A0A] border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-white transition-all text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 rounded-sm"
+                  >
+                    <Plus size={12} /> Add Variant
+                  </button>
+                </div>
+            </div>
+
+            {variants.length > 0 && (
+              <div className="mt-2 pt-4 border-t border-[#0A0A0A]/5 flex flex-col gap-3">
+                <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Configured Variants</label>
+                <div className="flex flex-wrap gap-2">
+                  <AnimatePresence>
+                    {variants.map((variant, idx) => (
+                      <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+                        key={idx} 
+                        className="px-2.5 py-1.5 md:px-3 md:py-1.5 bg-white border border-[#0A0A0A]/20 text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] flex items-center gap-1.5 shadow-sm rounded-sm"
+                      >
+                        <span className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full border border-[#0A0A0A]/20" style={{ backgroundColor: variant.colorHex }}></span>
+                        {variant.colorName}
+                        <button type="button" onClick={() => removeVariant(idx)} className="text-[#0A0A0A]/30 hover:text-red-500 transition-colors ml-1"><X size={10} strokeWidth={3} /></button>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* PRICING ENGINE */}
+          <div className="border border-[#0A0A0A]/10 p-5 md:p-6 sm:p-8 bg-white shadow-sm flex flex-col gap-5 md:gap-8 rounded-sm">
+            <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Pricing Engine</h3>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Base Price (Consult) ₹</label>
+                <input 
+                  type="number" placeholder="0" 
+                  value={mrp} onChange={(e) => setMrp(e.target.value)}
+                  className="w-full bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-sm md:text-base font-light text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" 
+                />
+              </div>
+              
+              <div className="flex flex-col gap-2">
+                <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Offer Price ₹</label>
+                <input 
+                  type="number" placeholder="0" 
+                  value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)}
+                  className="w-full bg-transparent border-b border-[#0A0A0A]/20 pb-2 text-sm md:text-base font-bold text-[#0A3622] outline-none focus:border-[#0A0A0A]" 
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center pt-4 border-t border-[#0A0A0A]/10">
+              <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Auto-Calculated Discount:</span>
+              <span className={`text-lg md:text-xl font-light ${discount > 0 ? 'text-[#0A0A0A]/40' : 'text-[#0A0A0A]/20'}`}>
+                {discount}% OFF
+              </span>
             </div>
           </div>
 
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
-
-          {/* DEPARTMENT */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Department</h3>
-            <div className="flex flex-col gap-3.5">
-              {departmentsList.map((dep) => (
-                <label key={dep} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" checked={selectedDeps.includes(dep)} onChange={() => toggleArrayItem(setSelectedDeps, dep)}
-                    className="w-3.5 h-3.5 text-[#0A3622] rounded-sm border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
-                  />
-                  <span className={`text-[10px] uppercase tracking-widest ${selectedDeps.includes(dep) ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
-                    {dep}
-                  </span>
-                </label>
-              ))}
+          {/* FLASH SALE ENGINE */}
+          <div className={`border p-5 md:p-6 rounded-sm shadow-sm transition-colors duration-300 ${isFlashSale ? 'border-[#F2A900] bg-[#F2A900]/[0.03]' : 'border-[#0A0A0A]/10 bg-white'}`}>
+            <div className="flex justify-between items-center mb-4 md:mb-6">
+              <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] flex items-center gap-2">
+                <Clock size={12} className={isFlashSale ? "text-[#F2A900]" : "text-[#0A0A0A]/40"} /> Flash Sale
+              </h3>
+              <input type="checkbox" checked={isFlashSale} onChange={e => setIsFlashSale(e.target.checked)} className="accent-[#0A0A0A] w-4 h-4 cursor-pointer" />
             </div>
+            
+            <AnimatePresence>
+              {isFlashSale && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-4 md:gap-5 overflow-hidden">
+                  <div>
+                    <label className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-1.5 md:mb-2">Flash Discount Price ₹</label>
+                    <input type="number" value={flashPrice} onChange={e => setFlashPrice(Number(e.target.value))} className="w-full border-b border-[#0A0A0A]/20 py-2 text-base md:text-lg font-light text-[#F2A900] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                  <div>
+                    <label className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-1.5 md:mb-2">Sale Ends At</label>
+                    <input type="datetime-local" value={flashEndTime} onChange={e => setFlashEndTime(e.target.value)} className="w-full border-b border-[#0A0A0A]/20 py-2 text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none focus:border-[#0A0A0A]" />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
-
-          {/* PERMANENT SIZES SECTION */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Size</h3>
-            {availableSizes.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {availableSizes.map(size => (
+          {/* AVAILABLE SIZES & STOCK */}
+          <div className="flex flex-col gap-4 border border-[#0A0A0A]/10 p-5 md:p-6 sm:p-8 bg-white shadow-sm rounded-sm">
+            <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">Available Sizes & Stock</h3>
+            
+            <div className="flex flex-wrap gap-2 md:gap-2.5">
+              {availableSizes.map(size => {
+                const isSelected = sizeInventory[size] !== undefined;
+                return (
                   <button
                     key={size}
-                    onClick={() => toggleArrayItem(setSelectedSizes, size)}
-                    className={`min-w-[40px] px-3 py-2 border rounded-sm text-[9px] font-bold uppercase tracking-widest text-center transition-all ${
-                      selectedSizes.includes(size) ? 'border-[#0A3622] bg-[#0A3622] text-white' : 'border-[#0A0A0A]/10 text-[#0A0A0A]/70 hover:border-[#0A0A0A]/40 bg-white'
+                    type="button"
+                    onClick={() => toggleSize(size)}
+                    className={`px-2.5 md:px-3 h-8 md:h-10 rounded-full border text-[8px] md:text-[9px] font-bold uppercase tracking-widest transition-all ${
+                      isSelected ? "border-[#0A0A0A] bg-[#0A0A0A] text-white shadow-md" : "border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A0A0A]/60 bg-white"
                     }`}
                   >
                     {size}
                   </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[9px] uppercase tracking-widest text-[#0A0A0A]/30">No Sizes Found</p>
-            )}
-          </div>
-
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
-
-          {/* PERMANENT COLOR SECTION */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Color</h3>
-            {availableColors.length > 0 ? (
-              <div className="flex flex-col gap-3.5 max-h-48 overflow-y-auto custom-scrollbar">
-                {availableColors.map((color) => (
-                  <label key={color} className="flex items-center gap-3 cursor-pointer group">
-                    <input 
-                      type="checkbox" checked={selectedColors.includes(color)} onChange={() => toggleArrayItem(setSelectedColors, color)}
-                      className="w-3.5 h-3.5 text-[#0A3622] rounded-sm border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
-                    />
-                    <span className={`text-[10px] uppercase tracking-widest ${selectedColors.includes(color) ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
-                      {color}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[9px] uppercase tracking-widest text-[#0A0A0A]/30">No Colors Found</p>
-            )}
-          </div>
-
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
-
-          {/* DISCOUNT */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Discount</h3>
-            <div className="flex flex-col gap-3.5">
-              {discountRanges.map((disc) => (
-                <label key={disc.id} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="radio" name="discountSelection" checked={selectedDiscount === disc.id} onChange={() => setSelectedDiscount(disc.id)}
-                    className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
-                  />
-                  <span className={`text-[10px] uppercase tracking-widest ${selectedDiscount === disc.id ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
-                    {disc.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
-
-          {/* RATING */}
-          <div>
-            <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Rating</h3>
-            <div className="flex flex-col gap-3.5">
-              {[4, 3, 2, 1].map((rating) => (
-                <label key={rating} className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="radio" name="ratingSelection" checked={selectedRating === rating} onChange={() => setSelectedRating(rating)}
-                    className="w-3.5 h-3.5 text-[#0A3622] border-[#0A0A0A]/20 focus:ring-[#0A3622] cursor-pointer"
-                  />
-                  <div className="flex items-center gap-1.5">
-                    <div className="flex items-center">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={12} className={i < rating ? "fill-[#0A3622] text-[#0A3622]" : "text-[#0A0A0A]/20"} />
-                      ))}
-                    </div>
-                    <span className={`text-[9px] uppercase tracking-widest ml-1 ${selectedRating === rating ? 'font-bold text-[#0A0A0A]' : 'font-medium text-[#0A0A0A]/70'}`}>
-                      & Up
-                    </span>
-                  </div>
-                </label>
-              ))}
-            </div>
-          </div>
-
-        </aside>
-
-
-        {/* GRID */}
-        <div className="flex-1 w-full">
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-10 lg:gap-x-6 lg:gap-y-12">
-            
-            {loading ? (
-              Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex flex-col">
-                  <div className="relative aspect-[3/4] bg-[#F0F0F0] animate-pulse mb-4 rounded-sm" />
-                  <div className="h-3 bg-[#F0F0F0] animate-pulse w-2/3 mb-2 rounded-sm" />
-                  <div className="h-3 bg-[#F0F0F0] animate-pulse w-1/3 rounded-sm" />
-                </div>
-              ))
-            ) : filteredAndSortedProducts.length > 0 ? (
-              
-              filteredAndSortedProducts.map((product) => {
-                const displayImage = product.variants?.[0]?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
-
-                return (
-                  <Link href={`/product/${product.id}`} key={product.id} className="group cursor-pointer focus:outline-none flex flex-col h-full">
-                    <div className="relative aspect-[3/4] bg-[#F5F5F5] overflow-hidden mb-4 rounded-sm border border-[#0A0A0A]/5">
-                      <img 
-                        src={displayImage} alt={product.title} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out mix-blend-multiply" 
-                      />
-                      
-                      {product.pricing?.discountPercent && product.pricing.discountPercent > 0 && (
-                        <div className="absolute top-3 left-3 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-sm z-10">
-                          {product.pricing.discountPercent}% OFF
-                        </div>
-                      )}
-
-                      {product.variants && product.variants.length > 0 && (
-                        <div className="absolute top-3 right-3 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                          {product.variants.map((variant, idx) => (
-                            <span 
-                              key={idx} className="w-3.5 h-3.5 rounded-full border border-[#0A0A0A]/20 shadow-sm"
-                              style={{ backgroundColor: variant.colorHex || variant.color || '#000' }}
-                              title={variant.colorName || variant.color || 'Color'}
-                            />
-                          ))}
-                        </div>
-                      )}
-                      
-                      <div className="absolute inset-x-0 bottom-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <button className="w-full bg-white/95 backdrop-blur-sm text-[#0A0A0A] py-3 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A0A0A] hover:text-white transition-colors flex items-center justify-center gap-2 shadow-lg">
-                          <ShoppingBag size={14} /> Quick View
-                        </button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex flex-col gap-1.5 px-1">
-                      {product.brand && (
-                        <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">
-                          {product.brand}
-                        </span>
-                      )}
-                      <h3 className="text-xs md:text-sm font-medium text-[#0A0A0A] truncate tracking-wide">
-                        {product.title}
-                      </h3>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-xs font-bold text-[#0A0A0A]">
-                          {product.pricing?.offerPrice ? `₹${product.pricing.offerPrice.toLocaleString('en-IN')}` : "Price Unavailable"}
-                        </span>
-                        {product.pricing?.mrp && product.pricing.mrp > product.pricing.offerPrice && (
-                          <span className="text-[10px] text-[#0A0A0A]/40 line-through">
-                            ₹{product.pricing.mrp.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
                 );
-              })
-            ) : (
-              <div className="col-span-full py-24 flex flex-col items-center justify-center text-center border border-[#0A0A0A]/10 bg-white shadow-sm rounded-sm">
-                <SlidersHorizontal size={24} className="text-[#0A0A0A]/20 mb-4" />
-                <p className="text-sm text-[#0A0A0A] font-medium tracking-wide uppercase mb-2">
-                  No matches found
-                </p>
-                <p className="text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 mb-6 max-w-sm">
-                  We don't have any items matching your exact filters right now. Try adjusting your selections.
-                </p>
+              })}
+            </div>
+
+            <AnimatePresence>
+              {Object.keys(sizeInventory).length > 0 && (
+                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mt-2 p-4 md:p-6 bg-[#FAFAFA] border border-[#0A0A0A]/10 flex flex-col gap-3 md:gap-4 shadow-sm rounded-sm">
+                  <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-1">Set Inventory Levels</label>
+                  <div className="grid grid-cols-2 gap-x-4 md:gap-x-8 gap-y-4 md:gap-y-5">
+                    {Object.keys(sizeInventory).map(size => (
+                      <div key={size} className="flex items-center justify-between border-b border-[#0A0A0A]/10 pb-1.5 md:pb-2">
+                        <span className="text-[9px] md:text-[10px] font-bold text-[#0A0A0A] truncate pr-2">{size}</span>
+                        <input
+                          type="number" placeholder="Qty" value={sizeInventory[size]} onChange={(e) => updateSizeStock(size, e.target.value)}
+                          className="w-12 md:w-16 bg-transparent text-right text-xs md:text-sm font-bold text-[#0A0A0A] outline-none placeholder:text-[#0A0A0A]/20"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+        </div>
+      </div>
+
+      {/* FOOTER BUTTON */}
+      <div className="mt-10 md:mt-16 pt-6 md:pt-8 border-t border-[#0A0A0A]/10 flex justify-end">
+        <button 
+          onClick={handleSubmit} disabled={isSubmitting}
+          className="w-full md:w-auto px-6 md:px-10 py-4 md:py-5 bg-[#0A0A0A] text-white text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-3 disabled:opacity-70 shadow-xl rounded-sm"
+        >
+          {isSubmitting ? <><Loader2 size={14} className="animate-spin" /> Uploading Assets...</> : <>Push To Storefront Database <Check size={14} /></>}
+        </button>
+      </div>
+
+      {/* --- CENTERED COLOR PICKER MODAL --- */}
+      <AnimatePresence>
+        {showColorPicker && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#0A0A0A]/60 backdrop-blur-sm">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative z-10 shadow-2xl rounded-xl border border-[#0A0A0A]/10 bg-white p-3 flex flex-col max-w-sm w-full"
+            >
+              <div className="flex justify-between items-center mb-3 px-3 pt-2">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]">Select Shade</span>
+                  <button onClick={() => setShowColorPicker(false)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors p-1">
+                      <X size={16} />
+                  </button>
+              </div>
+              
+              <div className="flex justify-center w-full">
+                <ChromePicker 
+                  color={tempColorHex} 
+                  onChange={(color: any) => setTempColorHex(color.hex)}
+                  disableAlpha={true}
+                  styles={{
+                    default: {
+                      picker: { 
+                        width: '100%', 
+                        boxShadow: 'none', 
+                        borderRadius: '8px',
+                        padding: '10px',
+                        fontFamily: 'inherit'
+                      }
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="mt-4 px-2 pb-2">
                 <button 
-                  onClick={clearAllFilters}
-                  className="px-8 py-3 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm"
+                  onClick={() => setShowColorPicker(false)} 
+                  className="w-full bg-[#0A0A0A] text-white py-3.5 text-[9px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#1A1A1A] transition-colors shadow-sm"
                 >
-                  Clear All Filters
+                  Confirm Shade
                 </button>
               </div>
-            )}
+            </motion.div>
           </div>
-        </div>
-      </section>
+        )}
+      </AnimatePresence>
 
-      <style dangerouslySetInnerHTML={{__html: `
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}} />
-    </>
-  );
-}
-
-export default function GlobalShopPage() {
-  return (
-    <main className="min-h-screen bg-[#FAFAFA]">
-      <Navbar />
-      <Suspense fallback={
-        <div className="flex-1 flex flex-col items-center justify-center pt-64">
-          <Loader2 size={32} className="animate-spin text-[#0A0A0A]/40" />
-          <span className="mt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Loading Shop...</span>
-        </div>
-      }>
-        <GlobalShopContent />
-      </Suspense>
-    </main>
+    </motion.div>
   );
 }

@@ -57,9 +57,9 @@ export default function ConsultationsDashboard() {
 
   if (loading) {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center text-[#0A0A0A]/40 pb-32">
-        <Loader2 size={24} className="animate-spin mb-4" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Syncing Appointments...</span>
+      <div className="h-[60vh] w-full flex flex-col items-center justify-center text-[#0A0A0A]/40 pb-32">
+        <Loader2 size={24} className="animate-spin mb-4 md:w-8 md:h-8" />
+        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em]">Syncing Appointments...</span>
       </div>
     );
   }
@@ -69,48 +69,53 @@ export default function ConsultationsDashboard() {
       initial={{ opacity: 0, y: 10 }} 
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} 
-      className="max-w-[1200px] w-full mx-auto"
+      className="pb-20 w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto"
     >
-      {/* 1. PAGE HEADER */}
-      <header className="mb-10 flex justify-between items-end border-b border-[#0A0A0A]/10 pb-8">
+      {/* 1. FLUID PAGE HEADER */}
+      <header className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-6 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
         <div>
-          <h2 className="text-xl md:text-2xl font-light tracking-[0.2em] uppercase mb-2 text-[#0A0A0A]">
+          <h2 className="text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-light tracking-[0.2em] uppercase mb-2 md:mb-4 text-[#0A0A0A]">
             Consultation Hub
           </h2>
-          <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          <p className="text-[9px] md:text-[10px] 2xl:text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 leading-relaxed">
             Manage Private Fitting Reservations
           </p>
         </div>
-        <div className="flex gap-10 text-right">
-          <div className="flex flex-col items-end">
-            <span className="text-xl font-light text-[#0A0A0A] mb-1">{pendingConsults.length}</span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Upcoming</span>
+        
+        {/* Responsive Stats Box */}
+        <div className="flex items-center gap-6 md:gap-10 text-right bg-white border border-[#0A0A0A]/10 px-5 md:px-8 py-3 md:py-4 rounded-sm shadow-sm w-full md:w-auto justify-between md:justify-end shrink-0">
+          <div className="flex flex-col items-start md:items-end flex-1 md:flex-none">
+            <span className="text-xl md:text-2xl lg:text-3xl font-light text-[#0A0A0A] mb-0.5 md:mb-1">{pendingConsults.length}</span>
+            <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Upcoming</span>
           </div>
-          <div className="flex flex-col items-end border-l border-[#0A0A0A]/10 pl-10">
-            <span className="text-xl font-light text-[#0A0A0A] mb-1">{completedConsults.length}</span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Completed</span>
+          <div className="flex flex-col items-start md:items-end border-l border-[#0A0A0A]/10 pl-6 md:pl-10 flex-1 md:flex-none">
+            <span className="text-xl md:text-2xl lg:text-3xl font-light text-[#0A0A0A] mb-0.5 md:mb-1">{completedConsults.length}</span>
+            <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Completed</span>
           </div>
         </div>
       </header>
 
-      {/* 2. NAVIGATION TABS */}
-      <div className="flex gap-8 border-b border-[#0A0A0A]/5 mb-8 overflow-x-auto no-scrollbar">
+      {/* 2. NAVIGATION TABS (NON-SCROLLING MOBILE FIX) */}
+      <div className="flex w-full gap-5 sm:gap-8 border-b border-[#0A0A0A]/5 mb-6 md:mb-8">
         {[
-          { id: "PENDING", label: "UPCOMING APPOINTMENTS" },
-          { id: "COMPLETED", label: "COMPLETED SESSIONS" },
+          { id: "PENDING", mobileLabel: "UPCOMING", desktopLabel: "UPCOMING APPOINTMENTS" },
+          { id: "COMPLETED", mobileLabel: "COMPLETED", desktopLabel: "COMPLETED SESSIONS" },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`pb-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors relative whitespace-nowrap ${
+            className={`pb-3 md:pb-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.15em] md:tracking-[0.2em] transition-colors relative whitespace-nowrap px-1 ${
               activeTab === tab.id ? "text-[#0A0A0A]" : "text-[#0A0A0A]/30 hover:text-[#0A0A0A]/60"
             }`}
           >
-            {tab.label}
+            {/* Dynamic Label Rendering */}
+            <span className="sm:hidden">{tab.mobileLabel}</span>
+            <span className="hidden sm:inline">{tab.desktopLabel}</span>
+            
             {activeTab === tab.id && (
               <motion.div 
                 layoutId="activeTabIndicator"
-                className="absolute bottom-0 left-0 w-full h-[1px] bg-[#0A0A0A]"
+                className="absolute bottom-0 left-0 w-full h-[2px] bg-[#0A0A0A]"
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
               />
             )}
@@ -125,10 +130,10 @@ export default function ConsultationsDashboard() {
             <motion.div 
               key="empty"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="w-full py-24 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center bg-white/30 rounded-sm"
+              className="w-full py-20 md:py-32 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center bg-[#FAFAFA] rounded-sm mt-4"
             >
-              <Users size={24} strokeWidth={1} className="text-[#0A0A0A]/20 mb-4" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+              <Users size={32} strokeWidth={1} className="text-[#0A0A0A]/20 mb-4 md:w-10 md:h-10" />
+              <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 text-center px-4">
                 No appointments found in this category.
               </span>
             </motion.div>
@@ -136,73 +141,74 @@ export default function ConsultationsDashboard() {
             <motion.div 
               key="list"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-4 md:gap-6"
             >
               {displayList.map((consult) => (
-                <div key={consult.id} className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col transition-all hover:shadow-md">
+                <div key={consult.id} className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col transition-all hover:shadow-md rounded-sm overflow-hidden">
                   
                   {/* Card Header: Client Info */}
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-5 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50 gap-4">
-                    <div>
-                      <h4 className="text-[13px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase mb-1">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 md:p-5 lg:p-6 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50 gap-4">
+                    <div className="flex flex-col gap-1.5 md:gap-2 w-full min-w-0">
+                      <h4 className="text-xs md:text-sm lg:text-base font-bold tracking-[0.2em] text-[#0A0A0A] uppercase truncate">
                         {consult.fullName}
                       </h4>
-                      <div className="flex items-center gap-4 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
-                        <span className="flex items-center gap-1.5"><Mail size={10} /> {consult.email}</span>
-                        <span className="flex items-center gap-1.5"><Phone size={10} /> {consult.mobileNumber}</span>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
+                        <span className="flex items-center gap-1.5 truncate"><Mail size={12} className="md:w-3 md:h-3 shrink-0" /> <span className="truncate">{consult.email}</span></span>
+                        <span className="hidden sm:inline opacity-30">•</span>
+                        <span className="flex items-center gap-1.5 shrink-0"><Phone size={12} className="md:w-3 md:h-3 shrink-0" /> {consult.mobileNumber}</span>
                       </div>
                     </div>
                     
-                    <div className="shrink-0">
+                    <div className="shrink-0 w-full md:w-auto pt-3 md:pt-0 border-t border-[#0A0A0A]/5 md:border-none">
                       {consult.status === "Completed" ? (
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm">
-                          <CheckCircle2 size={12} strokeWidth={2.5} />
-                          <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Session Completed</span>
+                        <div className="flex items-center justify-center md:justify-start gap-1.5 px-3 py-2 md:py-1.5 bg-[#0A3622]/5 border border-[#0A3622]/10 text-[#0A3622] rounded-sm w-full md:w-auto">
+                          <CheckCircle2 size={12} strokeWidth={2.5} className="md:w-3.5 md:h-3.5" />
+                          <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">Session Completed</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0A0A0A]/5 border border-[#0A0A0A]/10 text-[#0A0A0A] rounded-sm">
-                          <Clock size={12} strokeWidth={2.5} />
-                          <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Awaiting Fitting</span>
+                        <div className="flex items-center justify-center md:justify-start gap-1.5 px-3 py-2 md:py-1.5 bg-[#0A0A0A]/5 border border-[#0A0A0A]/10 text-[#0A0A0A] rounded-sm w-full md:w-auto">
+                          <Clock size={12} strokeWidth={2.5} className="md:w-3.5 md:h-3.5" />
+                          <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">Awaiting Fitting</span>
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* Card Body: Appointment Details */}
-                  <div className="flex flex-col md:flex-row">
-                    <div className="flex-1 p-5 border-b md:border-b-0 md:border-r border-[#0A0A0A]/5 flex items-center gap-10">
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Scheduled Date</span>
-                        <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
-                          <Calendar size={12} className="text-[#0A0A0A]/60" /> {consult.date}
+                  <div className="flex flex-col lg:flex-row">
+                    <div className="flex-1 p-4 md:p-5 lg:p-6 border-b lg:border-b-0 lg:border-r border-[#0A0A0A]/5 grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-8">
+                      <div className="flex flex-col gap-1 md:gap-1.5">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1">Scheduled Date</span>
+                        <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
+                          <Calendar size={12} className="text-[#0A0A0A]/60 md:w-3.5 md:h-3.5" /> {consult.date}
                         </div>
                       </div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Time Slot</span>
-                        <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
-                          <Clock size={12} className="text-[#0A0A0A]/60" /> {consult.time}
+                      <div className="flex flex-col gap-1 md:gap-1.5">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1">Time Slot</span>
+                        <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
+                          <Clock size={12} className="text-[#0A0A0A]/60 md:w-3.5 md:h-3.5" /> {consult.time}
                         </div>
                       </div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1.5">Focus Demographic</span>
-                        <span className="text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
+                      <div className="flex flex-col gap-1 md:gap-1.5 col-span-2 md:col-span-1 border-t md:border-t-0 border-[#0A0A0A]/5 pt-3 md:pt-0">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-1">Focus Demographic</span>
+                        <span className="text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-[#0A0A0A] uppercase">
                           {consult.demographic}
                         </span>
                       </div>
                     </div>
 
                     {/* Action Area */}
-                    <div className="w-full md:w-[250px] p-5 bg-[#0F1C16]/[0.02] flex items-center justify-center shrink-0">
+                    <div className="w-full lg:w-[280px] p-4 md:p-5 lg:p-6 bg-[#0F1C16]/[0.02] flex items-center justify-center shrink-0">
                       {activeTab === "PENDING" ? (
                         <button 
                           onClick={() => handleMarkCompleted(consult.id)}
-                          className="w-full bg-[#0A0A0A] text-white py-3 text-[9px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A3622] transition-colors rounded-sm flex items-center justify-center gap-2 shadow-sm"
+                          className="w-full bg-[#0A0A0A] text-white py-3.5 md:py-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A3622] transition-colors rounded-sm flex items-center justify-center gap-2 shadow-sm"
                         >
-                          <CheckCircle2 size={12} /> Mark as Completed
+                          <CheckCircle2 size={12} className="md:w-3.5 md:h-3.5" /> Mark as Completed
                         </button>
                       ) : (
-                        <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 text-center leading-relaxed">
-                          Fitting finalized.<br/> No further action required.
+                        <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 text-center leading-relaxed w-full">
+                          Fitting finalized.<br className="hidden lg:block"/> No further action required.
                         </span>
                       )}
                     </div>

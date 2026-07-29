@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Search, Loader2, Heart, ShoppingBag } from "lucide-react";
+import { Search, Loader2, Heart, ShoppingBag, Home, Grid, User, X, Calendar } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -9,7 +9,7 @@ import Image from "next/image";
 
 // --- FIREBASE IMPORTS ---
 import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
+import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, onSnapshot, collection, getDocs } from "firebase/firestore";
 
 // --- MENU IMPORTS ---
@@ -46,14 +46,19 @@ const getProductPrice = (product: any) => {
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname(); 
+  
+  // --- DESKTOP MENU STATE ---
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  
+  // --- MOBILE MENU STATE ---
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // --- GLOBAL CONTEXT STATES ---
   const { cartCount, addToCart } = useCart() as any;
   const { wishlistCount } = useWishlist() as any;
   
   // --- AUTHENTICATION STATES ---
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   const [clientName, setClientName] = useState<string>(""); 
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -77,30 +82,20 @@ export default function Navbar() {
   const handleSecureLogout = async () => {
     try {
       setIsProfileOpen(false);
-      
-      // 1. Terminate Firebase Authentication Session
       await signOut(auth);
-
-      // 2. Annihilate all browser-side saved data
       localStorage.clear();
       sessionStorage.clear();
-      
-      // 3. Clear all accessible cookies
       document.cookie.split(";").forEach((c) => {
         document.cookie = c
           .replace(/^ +/, "")
           .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
       });
-
-      // 4. Force a hard navigation to wipe React memory and destroy the back-button state
       window.location.replace("/login");
-      
     } catch (error) {
       console.error("Secure logout failed:", error);
     }
   };
 
-  // 1. Fetch products into memory only when the user clicks the search bar
   const handleSearchFocus = async () => {
     if (!hasFetchedProducts) {
       setIsSearching(true);
@@ -117,7 +112,6 @@ export default function Navbar() {
     }
   };
 
-  // 2. Filter products instantly as the user types
   useEffect(() => {
     if (searchQuery.trim().length > 0) {
       const lowerQuery = searchQuery.toLowerCase();
@@ -133,7 +127,6 @@ export default function Navbar() {
     }
   }, [searchQuery, allProducts]);
 
-  // --- LIVE FIREBASE LISTENER FOR ARRAY MARQUEE ---
   useEffect(() => {
     const unsubMarquee = onSnapshot(doc(db, "settings", "announcement"), (docSnap) => {
       if (docSnap.exists()) {
@@ -150,11 +143,9 @@ export default function Navbar() {
     return () => unsubMarquee(); 
   }, []);
 
-  // --- AUTHENTICATION LISTENER ---
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      
       if (currentUser) {
         try {
           const userDoc = await getDoc(doc(db, "users", currentUser.uid));
@@ -179,7 +170,6 @@ export default function Navbar() {
     return () => unsubscribe();
   }, []);
 
-  // --- CLICK OUTSIDE LISTENER ---
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(event.target as Node)) {
@@ -194,6 +184,16 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+    return () => { document.body.style.overflow = 'auto'; };
+  }, [isMobileMenuOpen]);
+
   const handleToggle = (menuName: string) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
     setIsProfileOpen(false);
@@ -203,14 +203,13 @@ export default function Navbar() {
 
   return (
     <>
-      {/* 1. FIXED HEADER CONTAINER */}
+      {/* 1. FIXED HEADER CONTAINER (TOP BAR) */}
       <header ref={navRef} className="fixed top-0 left-0 w-full z-50 flex flex-col shadow-[0_4px_20px_rgb(10,54,34,0.02)]">
         
-        {/* MAIN NAVBAR */}
-        <nav className="relative z-20 w-full flex items-center justify-between px-6 lg:px-12 h-24 bg-white/95 backdrop-blur-xl transition-all">
+        <nav className="relative z-20 w-full flex items-center justify-between px-4 lg:px-12 h-20 lg:h-24 bg-white/95 backdrop-blur-xl transition-all">
           
           {/* ZONE 1: LOGO */}
-          <div className="flex-shrink-0 flex items-center h-full">
+          <div className="flex-shrink-0 flex items-center h-full mr-3 lg:mr-0">
             <Link href="/" className="relative z-20 flex items-center justify-start h-full cursor-pointer">
               <motion.div
                 animate={{
@@ -230,21 +229,19 @@ export default function Navbar() {
                   width={160}
                   height={160}
                   priority
-                  className="object-contain h-[75px] xl:h-[80px] w-auto mix-blend-multiply"
+                  className="object-contain h-[55px] sm:h-[65px] lg:h-[75px] xl:h-[80px] w-auto mix-blend-multiply"
                 />
               </motion.div>
             </Link>
           </div>
 
-          {/* ZONE 2: MENU ITEMS */}
+          {/* ZONE 2: DESKTOP MEGA MENU (HIDDEN ON MOBILE) */}
           <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-14 h-full px-4">
             <div className="h-full flex items-center py-4">
               <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
                 Home
               </Link>
             </div>
-
-            {/* RELATIVE ANCHOR */}
             {["Women", "Men", "Kids", "Designer", "Studio", "Accessories"].map((menu) => (
               <div key={menu} className={`relative h-full flex items-center py-4 dropdown-anchor`}>
                 <button 
@@ -264,7 +261,6 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
             ))}
-            
             <div className="h-full flex items-center py-4">
               <Link href="/book-consult" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A3622] hover:text-[#0F1C16] transition-colors flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0A3622] animate-pulse" />
@@ -273,19 +269,19 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* ZONE 3: UTILITIES */}
-          <div className="flex-shrink-0 flex items-center justify-end gap-4 lg:gap-5 z-10">
+          {/* ZONE 3: UTILITIES & ENHANCED SEARCH */}
+          <div className="flex flex-1 lg:flex-none items-center justify-end gap-3 lg:gap-5 z-10">
             
-            {/* LIVE SEARCH ENGINE */}
-            <div className="relative flex items-center mr-1 group" ref={searchRef}>
-              <Search size={14} strokeWidth={2.5} className="absolute left-4 text-[#0F1C16]/40 group-focus-within:text-[#0A3622] transition-colors z-10" />
+            {/* LIVE SEARCH ENGINE (EXPANDED FOR MOBILE) */}
+            <div className="relative flex items-center group flex-1 lg:flex-none max-w-[280px] lg:max-w-none ml-auto" ref={searchRef}>
+              <Search size={14} strokeWidth={2.5} className="absolute left-3.5 sm:left-4 text-[#0F1C16]/40 group-focus-within:text-[#0A3622] transition-colors z-10" />
               <input 
                 type="text" 
                 placeholder="Search" 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={handleSearchFocus}
-                className="w-40 lg:w-56 xl:w-72 bg-[#0A3622]/[0.03] hover:bg-[#0A3622]/[0.06] text-xs tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 py-2.5 pl-10 pr-5 rounded-full outline-none focus:bg-[#0A3622]/[0.08] focus:ring-1 focus:ring-[#0A3622]/10 transition-all relative z-10"
+                className="w-full lg:w-56 xl:w-72 bg-[#0A3622]/[0.03] hover:bg-[#0A3622]/[0.06] text-xs tracking-wide text-[#0F1C16] placeholder-[#0F1C16]/40 py-2.5 pl-9 sm:pl-10 pr-4 sm:pr-5 rounded-full outline-none focus:bg-[#0A3622]/[0.08] focus:ring-1 focus:ring-[#0A3622]/10 transition-all relative z-10"
               />
 
               <AnimatePresence>
@@ -295,7 +291,7 @@ export default function Navbar() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute top-full right-0 mt-4 w-[350px] md:w-[480px] max-h-[75vh] overflow-y-auto bg-white border border-[#0A0A0A]/10 shadow-[0_30px_60px_rgba(10,54,34,0.15)] rounded-sm z-50 flex flex-col custom-scrollbar"
+                    className="absolute top-full right-0 mt-4 w-[85vw] sm:w-[350px] md:w-[480px] max-h-[75vh] overflow-y-auto bg-white border border-[#0A0A0A]/10 shadow-[0_30px_60px_rgba(10,54,34,0.15)] rounded-sm z-50 flex flex-col custom-scrollbar"
                   >
                     {isSearching ? (
                       <div className="p-10 flex flex-col items-center justify-center gap-4 text-[#0A0A0A]/40">
@@ -311,12 +307,8 @@ export default function Navbar() {
                         </div>
                         {searchResults.map((product) => {
                           const finalPrice = getProductPrice(product);
-
                           return (
-                            <div
-                              key={product.id}
-                              className="flex flex-col p-5 hover:bg-[#0A3622]/[0.02] transition-colors border-b border-[#0A0A0A]/5 last:border-0 group/item"
-                            >
+                            <div key={product.id} className="flex flex-col p-5 hover:bg-[#0A3622]/[0.02] transition-colors border-b border-[#0A0A0A]/5 last:border-0 group/item">
                               <div className="flex items-center gap-5 mb-4">
                                 <div className="w-14 h-20 bg-[#EFEBE4] border border-[#0A0A0A]/5 rounded-sm overflow-hidden shrink-0">
                                   {product.images && product.images[0] ? (
@@ -337,27 +329,16 @@ export default function Navbar() {
                                   </span>
                                 </div>
                               </div>
-
                               <div className="flex items-center gap-3">
-                                <Link 
-                                  href={`/product/${product.id}`} 
-                                  onClick={() => setSearchQuery("")}
-                                  className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] border border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-colors rounded-sm"
-                                >
+                                <Link href={`/product/${product.id}`} onClick={() => setSearchQuery("")} className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] border border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-colors rounded-sm">
                                   View Product
                                 </Link>
                                 <button
                                   onClick={() => {
                                     addToCart({
-                                      id: product.id,
-                                      productId: product.id,
-                                      name: product.title || "Exclusive Silhouette",
-                                      price: finalPrice,
-                                      image: product.images?.[0] || "",
-                                      size: "Standard", 
-                                      shade: "Default",
-                                      quantity: 1,
-                                      brandName: product.brandName || "Harisha Designers"
+                                      id: product.id, productId: product.id, name: product.title || "Exclusive Silhouette",
+                                      price: finalPrice, image: product.images?.[0] || "", size: "Standard", shade: "Default",
+                                      quantity: 1, brandName: product.brandName || "Harisha Designers"
                                     });
                                     setSearchQuery(""); 
                                   }}
@@ -382,159 +363,111 @@ export default function Navbar() {
               </AnimatePresence>
             </div>
 
-            <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1 hidden lg:block"></div>
+            {/* DESKTOP ONLY BAG & WISHLIST */}
+            <div className="hidden lg:flex items-center gap-4 lg:gap-5">
+              <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
 
-            <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
-              <Link href="/bag" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5 ml-1">
-                <motion.div
-                  variants={{
-                    initial: { scale: 1, y: 0, rotate: 0 },
-                    hover: { 
-                      scale: 1.15, 
-                      y: -2, 
-                      rotate: -10, 
-                      transition: { type: "spring", stiffness: 400, damping: 8, mass: 0.8 } 
-                    },
-                    tap: { 
-                      scale: 0.7, 
-                      y: 4, 
-                      rotate: 15, 
-                      transition: { type: "spring", stiffness: 500, damping: 10 } 
-                    }
-                  }}
-                >
-                  <ShoppingBag size={13} strokeWidth={2.5} />
-                </motion.div>
-                Bag ({cartCount})
-              </Link>
-            </motion.div>
+              <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
+                <Link href="/bag" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5 ml-1">
+                  <motion.div variants={{ hover: { scale: 1.15, y: -2, rotate: -10 }, tap: { scale: 0.7, y: 4, rotate: 15 } }}>
+                    <ShoppingBag size={13} strokeWidth={2.5} />
+                  </motion.div>
+                  Bag ({cartCount})
+                </Link>
+              </motion.div>
 
-            <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
+              <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
 
-            <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
-              <Link href="/account/wishlist" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
-                <motion.div
-                  variants={{
-                    initial: { scale: 1, y: 0 },
-                    hover: { 
-                      scale: 1.25, 
-                      y: -1, 
-                      transition: { type: "spring", stiffness: 500, damping: 5, mass: 0.6 } 
-                    },
-                    tap: { 
-                      scale: 0.6, 
-                      y: 2, 
-                      transition: { type: "spring", stiffness: 600, damping: 12 } 
-                    }
-                  }}
-                >
-                  <Heart size={13} strokeWidth={2.5} />
-                </motion.div>
-                Wishlist ({wishlistCount})
-              </Link>
-            </motion.div>
+              <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
+                <Link href="/account/wishlist" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
+                  <motion.div variants={{ hover: { scale: 1.25, y: -1 }, tap: { scale: 0.6, y: 2 } }}>
+                    <Heart size={13} strokeWidth={2.5} />
+                  </motion.div>
+                  Wishlist ({wishlistCount})
+                </Link>
+              </motion.div>
 
-            <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1 hidden lg:block"></div>
+              <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
+            </div>
 
-            {isAuthLoading ? (
-              <div className="w-10 h-4 bg-[#0A3622]/10 animate-pulse rounded-sm"></div>
-            ) : user ? (
-              <div className="relative ml-1">
-                <motion.div 
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => {
-                    setIsProfileOpen(!isProfileOpen);
-                    setActiveMenu(null);
-                  }}
-                  className="w-9 h-9 rounded-full bg-[#0A3622] flex items-center justify-center shadow-[0_4px_10px_rgb(10,54,34,0.3)] cursor-pointer border border-[#0A3622]/20"
-                >
-                  <span className="text-[#FAFAFA] text-[11px] font-bold uppercase tracking-wider">
-                    {getInitials(clientName, user.email)}
-                  </span>
-                </motion.div>
+            {/* PROFILE ICON (VISIBLE ON ALL SCREENS) */}
+            <div className="flex-shrink-0 flex items-center">
+              {isAuthLoading ? (
+                <div className="w-9 h-9 bg-[#0A3622]/10 animate-pulse rounded-full"></div>
+              ) : user ? (
+                <div className="relative">
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                    onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); }}
+                    className="w-9 h-9 rounded-full bg-[#0A3622] flex items-center justify-center shadow-[0_4px_10px_rgb(10,54,34,0.3)] cursor-pointer border border-[#0A3622]/20"
+                  >
+                    <span className="text-[#FAFAFA] text-[11px] font-bold uppercase tracking-wider">
+                      {getInitials(clientName, user.email)}
+                    </span>
+                  </motion.div>
 
-                <div 
-                  className={`absolute right-0 top-14 w-72 bg-[#FDFDFB] border border-[#0A3622]/10 shadow-[0_30px_60px_rgba(10,54,34,0.1)] rounded-sm transition-all duration-300 ease-out z-50 overflow-hidden ${isProfileOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"}`}
-                >
-                  <div className="p-6 border-b border-[#0A3622]/10 bg-white">
-                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0F1C16] truncate">
-                      {clientName || "Client"}
-                    </p>
-                    <p className="text-[10px] text-[#0F1C16]/50 truncate mt-1.5 tracking-widest lowercase">
-                      {user.email}
-                    </p>
-                  </div>
-                  
-                  <div className="flex flex-col py-2">
-                    {[
-                      { name: "My Account", path: "/account" },
-                      { name: "Returns", path: "/account/returns" },
-                      { name: "Wishlist", path: "/account/wishlist" },
-                      { name: "My Coupons", path: "/account/coupons" },
-                      { name: "My Reviews", path: "/account/reviews" },
-                      { name: "Client Care", path: "/account/support" },
-                      { name: "Address Book", path: "/account/addresses" },
-                      { name: "Order History", path: "/account/orders" },
-                      { name: "Custom Designs", path: "/account/custom-designs" },
-                    ].map((item) => (
-                      <Link key={item.name} href={item.path} onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors">
-                        {item.name}
-                      </Link>
-                    ))}
-                    
-                    <div className="h-[1px] bg-[#0A3622]/10 my-2"></div>
-                    
-                    <button 
-                      onClick={handleSecureLogout}
-                      className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-red-700 hover:bg-red-50 transition-colors"
-                    >
-                      Sign Out
-                    </button>
+                  <div className={`absolute right-0 top-14 w-64 sm:w-72 bg-[#FDFDFB] border border-[#0A3622]/10 shadow-[0_30px_60px_rgba(10,54,34,0.1)] rounded-sm transition-all duration-300 ease-out z-50 overflow-hidden ${isProfileOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"}`}>
+                    <div className="p-5 sm:p-6 border-b border-[#0A3622]/10 bg-white">
+                      <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0F1C16] truncate">{clientName || "Client"}</p>
+                      <p className="text-[10px] text-[#0F1C16]/50 truncate mt-1.5 tracking-widest lowercase">{user.email}</p>
+                    </div>
+                    <div className="flex flex-col py-2">
+                      {[
+                        { name: "My Account", path: "/account" }, { name: "Returns", path: "/account/returns" },
+                        { name: "Wishlist", path: "/account/wishlist" }, { name: "My Coupons", path: "/account/coupons" },
+                        { name: "My Reviews", path: "/account/reviews" }, { name: "Client Care", path: "/account/support" },
+                        { name: "Address Book", path: "/account/addresses" }, { name: "Order History", path: "/account/orders" },
+                        { name: "Custom Designs", path: "/account/custom-designs" },
+                      ].map((item) => (
+                        <Link key={item.name} href={item.path} onClick={closeProfileMenu} className="px-6 py-3 sm:py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors">
+                          {item.name}
+                        </Link>
+                      ))}
+                      <div className="h-[1px] bg-[#0A3622]/10 my-2"></div>
+                      <button onClick={handleSecureLogout} className="px-6 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-red-700 hover:bg-red-50 transition-colors">
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <>
-                <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors ml-1">
-                  Login
-                </Link>
-                <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm ml-1">
-                  Sign Up
-                </Link>
-              </>
-            )}
+              ) : (
+                <>
+                  {/* DESKTOP LOGIN/SIGNUP */}
+                  <div className="hidden lg:flex items-center gap-2">
+                    <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors ml-1">Login</Link>
+                    <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm ml-1">Sign Up</Link>
+                  </div>
+                  {/* MOBILE LOGIN ICON */}
+                  <Link href="/login" className="lg:hidden w-9 h-9 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] hover:bg-[#0A3622]/10 transition-colors">
+                    <User size={16} strokeWidth={2} />
+                  </Link>
+                </>
+              )}
+            </div>
+
           </div>
         </nav>
 
-        {/* --- PERFECT INFINITE MARQUEE LOOP ("DOUBLE TRACK" METHOD) --- */}
+        {/* --- INFINITE MARQUEE LOOP --- */}
         <div className="relative z-10 w-full h-10 bg-[#0F1C16]/15 backdrop-blur-lg shadow-sm flex overflow-hidden border-t border-[#0A3622]/10 group">
-          
-          {/* TRACK 1 */}
           <div className="flex items-center animate-marquee whitespace-nowrap shrink-0 group-hover:[animation-play-state:paused]">
             {[...Array(20)].map((_, groupIndex) => (
               <div key={`track1-${groupIndex}`} className="flex items-center shrink-0">
                 {marqueeUpdates.map((text, idx) => (
                   <div key={`t1-${groupIndex}-${idx}`} className="flex items-center shrink-0">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">
-                      {text}
-                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">{text}</span>
                     <div className="w-1 h-1 rounded-full bg-[#0A3622]/30 mx-8 shrink-0"></div>
                   </div>
                 ))}
               </div>
             ))}
           </div>
-
-          {/* TRACK 2 */}
           <div className="flex items-center animate-marquee whitespace-nowrap shrink-0 group-hover:[animation-play-state:paused]" aria-hidden="true">
             {[...Array(20)].map((_, groupIndex) => (
               <div key={`track2-${groupIndex}`} className="flex items-center shrink-0">
                 {marqueeUpdates.map((text, idx) => (
                   <div key={`t2-${groupIndex}-${idx}`} className="flex items-center shrink-0">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">
-                      {text}
-                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622]/90 cursor-default">{text}</span>
                     <div className="w-1 h-1 rounded-full bg-[#0A3622]/30 mx-8 shrink-0"></div>
                   </div>
                 ))}
@@ -542,36 +475,118 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* FIXED: Text-aligned anchoring! The actual first column of text inside the mega menu will line up with the navbar button! */}
           <style dangerouslySetInnerHTML={{__html: `
-            @keyframes marquee-scroll {
-              0% { transform: translateX(0); }
-              100% { transform: translateX(-100%); }
-            }
-            .animate-marquee {
-              animation: marquee-scroll 120s linear infinite;
-            }
-            
+            @keyframes marquee-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+            .animate-marquee { animation: marquee-scroll 120s linear infinite; }
             .custom-scrollbar::-webkit-scrollbar { width: 4px; }
             .custom-scrollbar::-webkit-scrollbar-track { background: #FAFAFA; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
-
-            /* PERFECT TEXT-ALIGNED MEGA MENUS */
-            .dropdown-anchor > div {
-              position: absolute !important;
-              top: 100% !important; 
-              /* Pulls the box to the left so the text inside aligns exactly with the text of the button */
-              left: -32px !important; 
-              translate: 0 0 !important; 
-              margin-left: 0 !important;
-            }
+            .dropdown-anchor > div { position: absolute !important; top: 100% !important; left: -32px !important; translate: 0 0 !important; margin-left: 0 !important; }
+            
+            /* DYNAMIC SAFE AREA PADDING FOR MOBILE BOTTOM BAR */
+            @media (max-width: 1024px) { body { padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 70px); } }
           `}} />
         </div>
       </header>
 
       {/* GLOBAL PERMANENT SPACER */}
-      <div className="w-full h-[136px]" aria-hidden="true" />
+      <div className="w-full h-[120px] lg:h-[136px]" aria-hidden="true" />
+
+      {/* =========================================
+          APPLE APP STORE STYLE MOBILE BOTTOM BAR 
+          ========================================= */}
+      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-[#0A0A0A]/10 z-[100] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+        <div className="flex items-center justify-between px-2 sm:px-6 h-[70px]">
+          
+          <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 transition-colors ${pathname === '/' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
+            <Home size={22} strokeWidth={pathname === '/' ? 2.5 : 1.5} />
+            <span className="text-[8px] font-bold uppercase tracking-widest">Home</span>
+          </Link>
+
+          <button onClick={() => setIsMobileMenuOpen(true)} className={`flex flex-col items-center justify-center gap-1.5 w-16 transition-colors ${isMobileMenuOpen ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
+            <Grid size={22} strokeWidth={isMobileMenuOpen ? 2.5 : 1.5} />
+            <span className="text-[8px] font-bold uppercase tracking-widest">Shop</span>
+          </button>
+
+          <Link href="/account/wishlist" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 relative transition-colors ${pathname === '/account/wishlist' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
+            <Heart size={22} strokeWidth={pathname === '/account/wishlist' ? 2.5 : 1.5} />
+            {wishlistCount > 0 && (
+              <span className="absolute top-0 right-2 sm:right-3 w-[14px] h-[14px] bg-[#0A3622] text-white text-[8px] font-bold flex items-center justify-center rounded-full shadow-md">{wishlistCount}</span>
+            )}
+            <span className="text-[8px] font-bold uppercase tracking-widest">Wishlist</span>
+          </Link>
+
+          <Link href="/bag" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 relative transition-colors ${pathname === '/bag' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
+            <ShoppingBag size={22} strokeWidth={pathname === '/bag' ? 2.5 : 1.5} />
+            {cartCount > 0 && (
+              <span className="absolute top-0 right-2 sm:right-3 w-[14px] h-[14px] bg-[#F2A900] text-white text-[8px] font-bold flex items-center justify-center rounded-full shadow-md">{cartCount}</span>
+            )}
+            <span className="text-[8px] font-bold uppercase tracking-widest">Bag</span>
+          </Link>
+
+          {/* REPLACED LOGIN WITH BOOK CONSULT */}
+          <Link href="/book-consult" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 transition-colors ${pathname === '/book-consult' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
+            <Calendar size={22} strokeWidth={pathname === '/book-consult' ? 2.5 : 1.5} />
+            <span className="text-[8px] font-bold uppercase tracking-widest">Consult</span>
+          </Link>
+
+        </div>
+      </div>
+
+      {/* =========================================
+          SLIDE-UP MOBILE CATEGORY MENU 
+          ========================================= */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: "100%" }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: "100%" }}
+            transition={{ type: "spring", damping: 28, stiffness: 250 }}
+            className="lg:hidden fixed inset-0 z-[110] bg-[#FAFAFA] flex flex-col"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 h-20 border-b border-[#0A0A0A]/10 bg-white shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Explore Collections</span>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="w-8 h-8 flex items-center justify-center bg-[#0A0A0A]/5 hover:bg-[#0A0A0A]/10 rounded-full transition-colors">
+                <X size={16} className="text-[#0A0A0A]" />
+              </button>
+            </div>
+            
+            {/* Menu List */}
+            <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-8 pb-[100px] custom-scrollbar">
+              {["Women", "Men", "Kids", "Designer", "Studio", "Accessories"].map((category, i) => (
+                <motion.div 
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 + 0.1 }}
+                  key={category} 
+                  className="flex flex-col border-b border-[#0A0A0A]/10 pb-6"
+                >
+                  <span className="text-2xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase mb-4">{category}</span>
+                  {/* FIX APPLIED: Corrected the route from /collections/{category} to /{category} */}
+                  <Link href={`/${category.toLowerCase()}`} onClick={() => setIsMobileMenuOpen(false)} className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622] flex items-center gap-2 w-max">
+                    View Entire Collection <span className="text-lg leading-none">&rarr;</span>
+                  </Link>
+                </motion.div>
+              ))}
+              
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="mt-4"
+              >
+                <Link href="/book-consult" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-center gap-3 w-full py-5 bg-[#0A3622] text-white text-[10px] font-bold uppercase tracking-[0.2em] rounded-sm shadow-xl shadow-[#0A3622]/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  Book Bridal Consultation
+                </Link>
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

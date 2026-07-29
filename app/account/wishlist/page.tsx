@@ -92,23 +92,28 @@ export default function WishlistPage() {
 
   if (isLoading) {
     return (
-      <div className="h-full flex flex-col items-center justify-center min-h-[50vh]">
-        <Loader2 className="animate-spin text-[#0A0A0A]/40 w-8 h-8 mb-4" />
-        <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Syncing Wishlist...</span>
+      <div className="h-[50vh] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="animate-spin text-[#0A0A0A]/30 w-8 h-8 md:w-10 md:h-10" />
+        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Syncing Wishlist...</span>
       </div>
     );
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5 }}
+      className="pb-24 lg:pb-12"
+    >
       
-      {/* ULTRA-CLEAN HEADER */}
-      <header className="mb-8 flex justify-between items-end border-b border-[#0A0A0A]/10 pb-6">
+      {/* ULTRA-CLEAN FLUID HEADER */}
+      <header className="mb-6 md:mb-8 flex flex-col md:flex-row md:justify-between md:items-end border-b border-[#0A0A0A]/10 pb-4 md:pb-6 gap-2">
         <div>
-          <h1 className="text-2xl font-light tracking-[0.15em] text-[#0A0A0A] uppercase mb-1.5">
+          <h1 className="text-xl md:text-2xl lg:text-3xl font-light tracking-[0.15em] md:tracking-[0.2em] text-[#0A0A0A] uppercase mb-1 md:mb-1.5">
             My Wishlist
           </h1>
-          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
             {wishlistItems.length} {wishlistItems.length === 1 ? 'Piece' : 'Pieces'} Saved
           </p>
         </div>
@@ -117,20 +122,20 @@ export default function WishlistPage() {
       {/* CONTENT AREA */}
       <AnimatePresence mode="wait">
         {wishlistItems.length === 0 ? (
-          // --- LUXURY EMPTY STATE ---
+          // --- LUXURY EMPTY STATE (Mobile Optimized) ---
           <motion.div 
             key="empty"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center justify-center py-32 text-center"
+            className="flex flex-col items-center justify-center py-16 md:py-24 lg:py-32 text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/10 rounded-sm px-4"
           >
-            <HeartOff size={32} className="text-[#0A0A0A]/20 mb-6" strokeWidth={1} />
-            <h3 className="text-sm font-light uppercase tracking-[0.2em] text-[#0A0A0A] mb-3">
+            <HeartOff size={28} className="text-[#0A0A0A]/20 mb-4 md:mb-6 md:w-8 md:h-8" strokeWidth={1.5} />
+            <h3 className="text-[11px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-3">
               Your wishlist is empty
             </h3>
-            <p className="text-[10px] font-medium text-[#0A0A0A]/40 max-w-sm mb-8 tracking-widest uppercase leading-relaxed">
+            <p className="text-[9px] md:text-[10px] font-medium text-[#0A0A0A]/40 max-w-xs mb-6 md:mb-8 tracking-widest uppercase leading-relaxed">
               Curate your favorite pieces. Items added to your wishlist will appear here.
             </p>
-            <Link href="/collections" className="px-10 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md">
+            <Link href="/collections" className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md">
               Discover Collections
             </Link>
           </motion.div>
@@ -139,13 +144,13 @@ export default function WishlistPage() {
           <motion.div 
             key="grid"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12"
+            className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:gap-x-8 lg:gap-y-12"
           >
             {wishlistItems.map((item) => (
               <div key={item.id} className="group flex flex-col relative">
                 
                 {/* Product Image & Hover Action Overlay */}
-                <div className="relative aspect-[3/4] bg-[#FAFAFA] overflow-hidden rounded-sm mb-4">
+                <div className="relative aspect-[3/4] bg-[#FAFAFA] overflow-hidden rounded-sm mb-3 md:mb-4 border border-[#0A0A0A]/5">
                   {item.image || item.productImage || (item.images && item.images[0]) ? (
                     <img 
                       src={item.image || item.productImage || item.images[0]} 
@@ -153,24 +158,24 @@ export default function WishlistPage() {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/30">
+                    <div className="w-full h-full flex items-center justify-center text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/30">
                       Image Not Available
                     </div>
                   )}
                   
-                  {/* Subtle Top-Right Remove Button */}
+                  {/* Top-Right Remove Button (Always visible on mobile, hover on desktop) */}
                   <button 
                     onClick={(e) => { e.preventDefault(); removeFromWishlist(item); }}
-                    className="absolute top-3 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm flex items-center justify-center rounded-full text-[#0A0A0A] hover:bg-red-50 hover:text-red-600 transition-all opacity-0 group-hover:opacity-100 shadow-sm z-10" 
+                    className="absolute top-2 right-2 md:top-3 md:right-3 w-6 h-6 md:w-8 md:h-8 bg-white/90 backdrop-blur-sm flex items-center justify-center rounded-full text-[#0A0A0A] hover:bg-red-50 hover:text-red-600 transition-all opacity-100 lg:opacity-0 lg:group-hover:opacity-100 shadow-sm z-10" 
                     title="Remove from Wishlist"
                   >
-                    <X size={14} strokeWidth={2} />
+                    <X size={12} strokeWidth={2} className="md:w-3.5 md:h-3.5" />
                   </button>
                   
-                  {/* Bottom Slide-up Add to Bag Button */}
+                  {/* Bottom Slide-up Add to Bag Button (Desktop Only) */}
                   <button 
                     onClick={(e) => { e.preventDefault(); moveToBag(item); }}
-                    className="absolute bottom-0 left-0 w-full bg-white/95 backdrop-blur-md text-[#0A0A0A] py-3.5 text-[9px] font-bold uppercase tracking-[0.2em] translate-y-full group-hover:translate-y-0 transition-transform duration-300 flex items-center justify-center gap-2 hover:bg-[#0A0A0A] hover:text-white z-10" 
+                    className="hidden lg:flex absolute bottom-0 left-0 w-full bg-white/95 backdrop-blur-md text-[#0A0A0A] py-3.5 text-[9px] font-bold uppercase tracking-[0.2em] translate-y-full group-hover:translate-y-0 transition-transform duration-300 items-center justify-center gap-2 hover:bg-[#0A0A0A] hover:text-white z-10" 
                     title="Move to Bag"
                   >
                     <ShoppingBag size={12} strokeWidth={2} /> Move to Bag
@@ -178,18 +183,25 @@ export default function WishlistPage() {
                 </div>
 
                 {/* Minimalist Product Info (Unboxed) */}
-                <Link href={`/product/${item.productId || item.id}`} className="flex flex-col gap-1 cursor-pointer">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+                <Link href={`/product/${item.productId || item.id}`} className="flex flex-col gap-0.5 md:gap-1 cursor-pointer min-w-0">
+                  <span className="text-[7px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 truncate">
                     {item.brandName || item.brand || "Harisha Designers"}
                   </span>
-                  <h4 className="text-xs font-medium tracking-wide text-[#0A0A0A] truncate uppercase leading-snug">
-                    {/* The fix is right here: Checking title, productTitle, and name */}
+                  <h4 className="text-[10px] md:text-xs font-medium tracking-wide text-[#0A0A0A] truncate uppercase leading-snug pr-2">
                     {item.title || item.productTitle || item.name || "Untitled Product"}
                   </h4>
-                  <span className="text-sm font-light text-[#0A0A0A] mt-1 tracking-widest">
+                  <span className="text-xs md:text-sm font-light text-[#0A0A0A] mt-0.5 md:mt-1 tracking-widest">
                     ₹{Number(item.price || item.pricing?.offerPrice || 0).toLocaleString('en-IN')}
                   </span>
                 </Link>
+
+                {/* Mobile Add to Bag Button (Visible only on mobile/tablet) */}
+                <button 
+                  onClick={(e) => { e.preventDefault(); moveToBag(item); }}
+                  className="lg:hidden mt-3 w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 text-[#0A0A0A] py-2.5 text-[8px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-1.5 rounded-sm active:bg-[#0A0A0A] active:text-white transition-colors"
+                >
+                  <ShoppingBag size={10} /> Move to Bag
+                </button>
 
               </div>
             ))}

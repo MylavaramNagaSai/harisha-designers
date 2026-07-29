@@ -4,11 +4,9 @@ import Footer from "@/components/Footer";
 import LiveTrafficTracker from "@/components/LiveTrafficTracker";
 
 // --- IMPORT THE GLOBAL CONTEXT ENGINES ---
-// Cart points to the new root folder, Wishlist points to the original app folder
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/app/context/WishlistContext";
 
-// --- ADVANCED SEO METADATA ---
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.harishadesigners.com"), 
   title: {
@@ -59,7 +57,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   
-  // --- JSON-LD FOR GOOGLE SITELINKS & LOCAL SEO ---
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -87,13 +84,11 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      {/* ADDED 'overflow-y-scroll' TO THE BODY TAG BELOW */}
-      <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen overflow-y-scroll">
+      {/* CRITICAL FIX: Removed overflow-y-scroll from here */}
+      <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen">
         
-        {/* INVISIBLE REAL-TIME TRAFFIC TRACKER */}
         <LiveTrafficTracker />
 
-        {/* GLOBAL CONTEXT PROVIDERS */}
         <CartProvider>
           <WishlistProvider>
             

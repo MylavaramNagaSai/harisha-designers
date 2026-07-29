@@ -4,40 +4,41 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   UserCheck, Clock, ShieldAlert, ArrowUpRight, Loader2, 
-  X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, Trash2, Check, Shield, Eye, EyeOff
+  X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, 
+  Trash2, Eye, EyeOff, ShieldCheck, AlertTriangle, CheckCircle2, Percent 
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
 
-// --- Define the available access modules ---
-const PERMISSION_MODULES = [
-  { id: "module_women", label: "Women's Wear" },
-  { id: "module_men", label: "Men's Wear" },
-  { id: "module_kids", label: "Kids Collection" },
-  { id: "module_designer", label: "Designer Studio" },
-  { id: "module_accessories", label: "Accessories" },
-  { id: "module_orders", label: "Order Fulfillment" }
-];
+// Helper: Get the NEXT March 31st (Financial Year End)
+const getNextMarch31 = () => {
+  const now = new Date();
+  let targetYear = now.getFullYear();
+  if (now.getMonth() > 2 || (now.getMonth() === 2 && now.getDate() >= 31)) {
+    targetYear++;
+  }
+  return new Date(targetYear, 2, 31, 23, 59, 59).getTime(); 
+};
 
 export default function CollabDashboard() {
-  const [activeTab, setActiveTab] = useState<"pending" | "active">("pending");
+  const [activeTab, setActiveTab] = useState<"pending" | "active" | "renewals">("pending");
   const [applications, setApplications] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
   // Modal States
   const [selectedCollab, setSelectedCollab] = useState<any | null>(null); 
-  const [provisionCollab, setProvisionCollab] = useState<any | null>(null); 
+  const [confirmRenewCollab, setConfirmRenewCollab] = useState<any | null>(null); 
   
-  // Provisioning Form State
-  const [provisionPassword, setProvisionPassword] = useState("");
-  const [isApproving, setIsApproving] = useState(false);
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
-
-  // --- NEW: State for editing an ACTIVE partner's roles & password ---
-  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  // Unified Security & Legal State
   const [editPassword, setEditPassword] = useState("");
+  const [editCommission, setEditCommission] = useState("15");
   const [showPassword, setShowPassword] = useState(false);
-  const [isUpdatingRoles, setIsUpdatingRoles] = useState(false);
+  
+  // Loading Spinners
+  const [isApproving, setIsApproving] = useState(false);
+  const [isUpdatingSecurity, setIsUpdatingSecurity] = useState(false);
+  const [isUpdatingSubscription, setIsUpdatingSubscription] = useState<string | null>(null);
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   const fetchApplications = async () => {
     setIsLoading(true);
@@ -63,96 +64,115 @@ export default function CollabDashboard() {
     fetchApplications();
   }, []);
 
-  // Open the Review Modal & Seed existing permissions + password
+  // Timer Logic
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const target = getNextMarch31();
+      const now = new Date().getTime();
+      const difference = target - now;
+
+      if (difference > 0) {
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((difference % (1000 * 60)) / 1000),
+        });
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Custom Modal Subscription Renewal Logic
+  const handleRenewSubscription = async () => {
+    if (!confirmRenewCollab) return;
+    
+    const collabId = confirmRenewCollab.id;
+    setIsUpdatingSubscription(collabId);
+    
+    try {
+      const newValidUntil = new Date(getNextMarch31()).toISOString();
+      
+      await updateDoc(doc(db, "collab_applications", collabId), {
+        subscriptionValidUntil: newValidUntil
+      });
+
+      setApplications(applications.map(c => 
+        c.id === collabId ? { ...c, subscriptionValidUntil: newValidUntil } : c
+      ));
+
+      setConfirmRenewCollab(null); 
+    } catch (error) {
+      console.error("Error renewing subscription:", error);
+      alert("Failed to update subscription status.");
+    } finally {
+      setIsUpdatingSubscription(null);
+    }
+  };
+
   const handleOpenReview = (collab: any) => {
     setSelectedCollab(collab);
-    setEditPermissions(collab.permissions || []);
-    setEditPassword(collab.password || ""); // Seed the existing password
+    setEditPassword(collab.password || ""); 
+    setEditCommission(collab.commissionRate?.toString() || "15"); 
     setShowPassword(false);
   };
 
-  // Open the provisioning modal
-  const openProvisionModal = (collab: any) => {
-    setSelectedCollab(null); 
-    setProvisionPassword("");
-    setSelectedPermissions([]); 
-    setProvisionCollab(collab);
-  };
-
-  // Toggle checkbox logic for Provisioning
-  const togglePermission = (id: string) => {
-    setSelectedPermissions((prev) => 
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
-  };
-
-  // Toggle checkbox logic for Editing Roles
-  const toggleEditPermission = (id: string) => {
-    setEditPermissions((prev) => 
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
-  };
-
-  // Handle saving modified roles and password for active partners
-  const handleUpdateRoles = async () => {
+  const handleApprovePartner = async () => {
     if (!selectedCollab) return;
-    if (editPermissions.length === 0) {
-      alert("Please assign at least one permission module.");
-      return;
-    }
     if (!editPassword || editPassword.length < 6) {
-      alert("Please provide a valid assigned password (minimum 6 characters).");
-      return;
-    }
-    
-    setIsUpdatingRoles(true);
-    try {
-      await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
-        permissions: editPermissions,
-        password: editPassword // Update the password in Firestore
-      });
-      
-      // Instantly update the local modal state so the UI feels fast
-      setSelectedCollab({ ...selectedCollab, permissions: editPermissions, password: editPassword });
-      fetchApplications(); // Refresh the list in the background
-    } catch (error) {
-      console.error("Error updating roles & password:", error);
-      alert("Failed to update access settings.");
-    } finally {
-      setIsUpdatingRoles(false);
-    }
-  };
-
-  // Handle final submission to Firebase (Approval)
-  const confirmProvision = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!provisionCollab) return;
-    
-    if (selectedPermissions.length === 0) {
-      alert("Please assign at least one permission module before approving.");
+      alert("Please provide a secure assigned password (minimum 6 characters) before approving.");
       return;
     }
     
     setIsApproving(true);
     try {
-      await updateDoc(doc(db, "collab_applications", provisionCollab.id), {
+      await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
         status: "approved",
-        password: provisionPassword,
-        permissions: selectedPermissions,
-        approvedAt: new Date().toISOString()
+        password: editPassword,
+        commissionRate: Number(editCommission),
+        permissions: [], 
+        approvedAt: new Date().toISOString(),
+        subscriptionValidUntil: new Date(getNextMarch31()).toISOString() 
       });
       
-      setProvisionCollab(null); 
+      setSelectedCollab(null); 
       fetchApplications(); 
     } catch (error) {
       console.error("Error approving partner:", error);
-      alert("Failed to provision credentials.");
+      alert("Failed to provision partner credentials.");
     } finally {
       setIsApproving(false);
     }
   };
 
-  // Handle Deletion / Termination
+  const handleUpdateSecurity = async () => {
+    if (!selectedCollab) return;
+    if (!editPassword || editPassword.length < 6) {
+      alert("Please provide a valid assigned password (minimum 6 characters).");
+      return;
+    }
+    
+    setIsUpdatingSecurity(true);
+    try {
+      await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
+        password: editPassword,
+        commissionRate: Number(editCommission)
+      });
+      
+      setSelectedCollab({ 
+        ...selectedCollab, 
+        password: editPassword, 
+        commissionRate: Number(editCommission) 
+      });
+      fetchApplications(); 
+    } catch (error) {
+      console.error("Error updating security:", error);
+      alert("Failed to update security settings.");
+    } finally {
+      setIsUpdatingSecurity(false);
+    }
+  };
+
   const handleDelete = async (id: string, brandName: string) => {
     if (window.confirm(`CRITICAL ACTION: Are you absolutely sure you want to permanently terminate the partnership with ${brandName}? This will immediately revoke their portal access and delete their data.`)) {
       try {
@@ -161,335 +181,501 @@ export default function CollabDashboard() {
         fetchApplications(); 
       } catch (error) {
         console.error("Error deleting partner:", error);
-        alert("Failed to terminate collaboration. Please check your permissions.");
+        alert("Failed to terminate collaboration.");
       }
     }
   };
 
   const pendingApps = applications.filter(app => app.status === "pending");
-  const activeApps = applications.filter(app => app.status === "approved");
+  const activeApps = applications.filter(app => app.status === "approved" || app.status === "ACTIVE");
 
   return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="pb-20 relative">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} 
+      className="max-w-[1600px] 2xl:max-w-[2000px] mx-auto w-full pb-20 relative"
+    >
       
-      {/* Header section */}
-      <header className="mb-12 border-b border-[#0A0A0A]/10 pb-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-6">
+      {/* FLUID HEADER */}
+      <header className="mb-6 md:mb-10 flex flex-col md:flex-row md:justify-between md:items-end gap-6 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
         <div>
-          <h2 className="text-3xl md:text-4xl font-light tracking-[0.2em] uppercase mb-4 text-[#0A0A0A]">
+          <h2 className="text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-light tracking-[0.2em] uppercase mb-2 md:mb-4 text-[#0A0A0A]">
             Collaborator Hub
           </h2>
-          <p className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
+          <p className="text-[9px] md:text-[10px] 2xl:text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
             Manage third-party seller applications and active atelier partnerships.
           </p>
         </div>
         
-        <div className="flex gap-8">
-          <div className="text-right">
-            <span className="block text-[20px] font-light text-[#0A0A0A]">{pendingApps.length}</span>
-            <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pending Review</span>
+        {/* Responsive Stats Box */}
+        <div className="grid grid-cols-2 divide-x divide-[#0A0A0A]/10 border border-[#0A0A0A]/10 md:border-none md:divide-none md:flex md:gap-8 w-full md:w-auto mt-2 md:mt-0 rounded-sm bg-white md:bg-transparent">
+          <div className="p-4 md:p-0 flex flex-col items-center md:items-end">
+            <span className="text-2xl md:text-xl lg:text-2xl font-light text-[#0A0A0A] mb-0.5">{pendingApps.length}</span>
+            <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 text-center md:text-right">Pending Review</span>
           </div>
-          <div className="text-right border-l border-[#0A0A0A]/10 pl-8">
-            <span className="block text-[20px] font-light text-[#0A0A0A]">{activeApps.length}</span>
-            <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Active Partners</span>
+          <div className="p-4 md:p-0 flex flex-col items-center md:items-end md:border-l md:border-[#0A0A0A]/10 md:pl-8">
+            <span className="text-2xl md:text-xl lg:text-2xl font-light text-[#0A0A0A] mb-0.5">{activeApps.length}</span>
+            <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 text-center md:text-right">Active Partners</span>
           </div>
         </div>
       </header>
 
-      {/* Tab Navigation */}
-      <div className="flex gap-8 mb-10 border-b border-[#0A0A0A]/10">
-        <button 
-          onClick={() => setActiveTab("pending")}
-          className={`pb-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all relative ${activeTab === "pending" ? 'text-[#0A0A0A]' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A]/70'}`}
-        >
-          <span className="flex items-center gap-2"><Clock size={12} /> Pending Applications</span>
-          {activeTab === "pending" && <motion.div layoutId="collabTab" className="absolute bottom-0 left-0 w-full h-[1px] bg-[#0A0A0A]" />}
-        </button>
-        
-        <button 
-          onClick={() => setActiveTab("active")}
-          className={`pb-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all relative ${activeTab === "active" ? 'text-[#0A0A0A]' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A]/70'}`}
-        >
-          <span className="flex items-center gap-2"><UserCheck size={12} /> Active Collaborators</span>
-          {activeTab === "active" && <motion.div layoutId="collabTab" className="absolute bottom-0 left-0 w-full h-[1px] bg-[#0A0A0A]" />}
-        </button>
+      {/* 2x2 MOBILE GRID SEGMENTED TABS -> DESKTOP INLINE TABS */}
+      <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 border-b-0 md:border-b border-[#0A0A0A]/5 mb-8 md:mb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-3 md:flex gap-2 md:gap-8 w-full md:w-auto">
+          {[
+            { id: "pending", label: "Pending Applications", icon: Clock },
+            { id: "active", label: "Active Collaborators", icon: UserCheck },
+            { id: "renewals", label: "Platform Renewals", icon: ShieldCheck },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`flex items-center justify-center gap-2 py-3.5 px-4 md:px-0 md:pb-4 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] transition-all relative rounded-sm md:rounded-none border md:border-transparent ${
+                  activeTab === tab.id 
+                    ? "bg-[#0A0A0A] text-white md:bg-transparent md:text-[#0A0A0A] border-[#0A0A0A] shadow-md md:shadow-none" 
+                    : "bg-white text-[#0A0A0A]/40 border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30 md:bg-transparent md:border-transparent hover:text-[#0A0A0A]/60"
+                }`}
+              >
+                <Icon size={14} className="md:w-3 md:h-3" /> 
+                {tab.label}
+                {/* Desktop underline only */}
+                {activeTab === tab.id && (
+                  <motion.div 
+                    layoutId="collabTabIndicator"
+                    className="hidden md:block absolute bottom-0 left-0 w-full h-[1.5px] bg-[#0A0A0A]"
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Loading State */}
       {isLoading ? (
-        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-[#0A0A0A]/30" size={32} /></div>
+        <div className="flex flex-col justify-center items-center py-24">
+          <Loader2 className="animate-spin text-[#0A0A0A]/30 mb-4" size={32} />
+          <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Syncing Network...</span>
+        </div>
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div 
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4 }}
-            className="grid grid-cols-1 xl:grid-cols-2 gap-6"
-          >
-            {activeTab === "pending" ? (
-              pendingApps.length === 0 ? (
-                 <div className="col-span-2 text-center py-16 border border-dashed border-[#0A0A0A]/10 text-[#0A0A0A]/40 text-[10px] font-bold uppercase tracking-[0.2em]">No pending applications.</div>
+          
+          {/* --- PENDING TAB --- */}
+          {activeTab === "pending" && (
+            <motion.div key="pending" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }} className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
+              {pendingApps.length === 0 ? (
+                 <div className="col-span-1 xl:col-span-2 text-center py-20 border border-dashed border-[#0A0A0A]/10 bg-white/50 text-[#0A0A0A]/40 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] rounded-sm">No pending applications.</div>
               ) : (
                 pendingApps.map((collab) => (
-                  <div key={collab.id} className="bg-white/50 border border-[#0A0A0A]/10 p-8 hover:border-[#0A0A0A]/30 transition-colors flex flex-col gap-6 shadow-sm">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="text-xl font-light tracking-[0.1em] text-[#0A0A0A] mb-1">{collab.brandName}</h3>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.email} • Applied {collab.date}</p>
+                  <div key={collab.id} className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow rounded-sm">
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="pr-4">
+                        <h3 className="text-lg md:text-xl lg:text-2xl font-light tracking-wide text-[#0A0A0A] mb-1.5 truncate">{collab.brandName}</h3>
+                        <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.phone} <span className="hidden sm:inline">• PENDING APPROVAL</span></p>
                       </div>
-                      <span className="px-3 py-1 bg-yellow-50 border border-yellow-200 text-yellow-800 text-[8px] font-bold uppercase tracking-[0.2em] flex items-center gap-1 shadow-sm">
-                        <ShieldAlert size={10} /> Review Required
-                      </span>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4 border-y border-[#0A0A0A]/10 py-6">
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Industry Experience</span>
-                        <span className="text-xs font-medium text-[#0A0A0A]">{collab.experience}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Legal Status</span>
-                        <span className="text-xs font-medium text-[#0A0A0A]">
-                          GST: <span className={collab.hasGST === "YES" ? "text-green-600" : "text-red-500"}>{collab.hasGST}</span> | FIRM: <span className={collab.hasFirmReg === "YES" ? "text-green-600" : "text-red-500"}>{collab.hasFirmReg}</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-4">
-                      <button onClick={() => handleDelete(collab.id, collab.brandName)} className="flex-shrink-0 border border-red-200 text-red-600 hover:bg-red-50 py-3 px-4 transition-colors">
-                        <Trash2 size={16} />
-                      </button>
-                      <button onClick={() => handleOpenReview(collab)} className="flex-1 border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/5 transition-colors">
-                        Review
-                      </button>
-                      <button onClick={() => openProvisionModal(collab)} className="flex-1 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] py-3 hover:bg-[#0A0A0A]/90 transition-colors shadow-sm">
-                        Approve
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )
-            ) : (
-              activeApps.length === 0 ? (
-                 <div className="col-span-2 text-center py-16 border border-dashed border-[#0A0A0A]/10 text-[#0A0A0A]/40 text-[10px] font-bold uppercase tracking-[0.2em]">No active partners yet.</div>
-              ) : (
-                activeApps.map((collab) => (
-                  <div key={collab.id} className="bg-white/50 border border-[#0A0A0A]/10 p-8 hover:border-[#0A0A0A]/30 transition-colors flex flex-col gap-6 shadow-sm">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="text-xl font-light tracking-[0.1em] text-[#0A0A0A] mb-1">{collab.brandName}</h3>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.phone} • Active Partner</p>
-                      </div>
-                      
-                      <div className="flex gap-2">
-                        <button 
-                          onClick={() => handleDelete(collab.id, collab.brandName)} 
-                          title="Terminate Partnership"
-                          className="text-red-500/60 hover:text-red-600 transition-colors bg-red-50 hover:bg-red-100 p-2 rounded-full"
-                        >
-                          <Trash2 size={14} />
+                      <div className="flex gap-2 shrink-0">
+                        <button onClick={() => handleDelete(collab.id, collab.brandName)} className="w-8 h-8 rounded-sm md:rounded-full bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-100 transition-colors">
+                          <Trash2 size={12} />
                         </button>
                         <button 
                           onClick={() => handleOpenReview(collab)} 
-                          title="View Portfolio & Roles"
-                          className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors bg-[#0A0A0A]/5 hover:bg-[#0A0A0A]/10 p-2 rounded-full"
+                          title="Review Portfolio"
+                          className="w-8 h-8 rounded-sm md:rounded-full bg-[#0A0A0A]/5 text-[#0A0A0A]/60 flex items-center justify-center hover:bg-[#0A0A0A] hover:text-white transition-colors inline-flex"
                         >
                           <ArrowUpRight size={14} />
                         </button>
                       </div>
                     </div>
                     
-                    <div className="grid grid-cols-3 gap-4 border-t border-[#0A0A0A]/10 pt-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[#0A0A0A]/10 pt-5 md:pt-6 mb-5 md:mb-6">
                       <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Live Products</span>
-                        <span className="text-lg font-light text-[#0A0A0A]">0</span>
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5">Applicant Email</span>
+                        <span className="text-[10px] md:text-xs font-bold text-[#0A0A0A] truncate block pr-4">{collab.email}</span>
                       </div>
                       <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Generated Revenue</span>
-                        <span className="text-lg font-light text-[#0A0A0A]">₹0</span>
-                      </div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Commission Rate</span>
-                        <span className="text-lg font-light text-[#0A0A0A]">15%</span>
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5">Legal Status</span>
+                        <span className="text-[10px] md:text-xs font-bold text-[#0A0A0A]">
+                          GST: <span className={collab.hasGST === "YES" ? "text-green-600" : "text-red-500"}>{collab.hasGST}</span>
+                        </span>
                       </div>
                     </div>
+
+                    <button onClick={() => handleOpenReview(collab)} className="w-full border border-[#0A0A0A]/20 text-[#0A0A0A] text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] py-3.5 hover:bg-[#0A0A0A]/5 transition-colors rounded-sm">
+                      Review & Approve Access
+                    </button>
                   </div>
                 ))
-              )
-            )}
-          </motion.div>
+              )}
+            </motion.div>
+          )}
+
+          {/* --- ACTIVE TAB --- */}
+          {activeTab === "active" && (
+            <motion.div key="active" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }} className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
+              {activeApps.length === 0 ? (
+                 <div className="col-span-1 xl:col-span-2 text-center py-20 border border-dashed border-[#0A0A0A]/10 bg-white/50 text-[#0A0A0A]/40 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] rounded-sm">No active partners yet.</div>
+              ) : (
+                activeApps.map((collab) => (
+                  <div key={collab.id} className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow rounded-sm">
+                    
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="pr-4">
+                        <h3 className="text-lg md:text-xl lg:text-2xl font-light tracking-wide text-[#0A0A0A] mb-1.5 truncate">{collab.brandName || collab.name}</h3>
+                        <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.phone} <span className="hidden sm:inline">• ACTIVE PARTNER</span></p>
+                      </div>
+                      
+                      <div className="flex gap-2 shrink-0">
+                        <button 
+                          onClick={() => handleDelete(collab.id, collab.brandName)} 
+                          title="Terminate Partnership"
+                          className="w-8 h-8 rounded-sm md:rounded-full bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-100 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                        <a 
+                          href={`/admin/dashboard/collab/${collab.id}`}
+                          title="View Full Partner Dossier"
+                          className="w-8 h-8 rounded-sm md:rounded-full bg-[#0A0A0A]/5 text-[#0A0A0A]/60 flex items-center justify-center hover:bg-[#0A0A0A] hover:text-white transition-colors inline-flex"
+                        >
+                          <ArrowUpRight size={14} />
+                        </a>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[#0A0A0A]/10 pt-5 md:pt-6 mb-5 md:mb-6">
+                      <div>
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5">Assigned Email</span>
+                        <span className="text-[10px] md:text-xs font-bold text-[#0A0A0A] truncate block pr-4">{collab.email}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5">Commission Rate</span>
+                        <span className="text-[10px] md:text-xs font-bold text-[#0A0A0A]">{collab.commissionRate || "15"}%</span>
+                      </div>
+                    </div>
+                    
+                    <button onClick={() => handleOpenReview(collab)} className="w-full border border-[#0A0A0A]/20 text-[#0A0A0A] text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] py-3.5 hover:bg-[#0A0A0A]/5 transition-colors rounded-sm">
+                      Security & Legal Settings
+                    </button>
+
+                  </div>
+                ))
+              )}
+            </motion.div>
+          )}
+
+          {/* --- RENEWALS TAB --- */}
+          {activeTab === "renewals" && (
+            <motion.div key="renewals" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }} className="flex flex-col gap-6 md:gap-8">
+              
+              <div className="bg-[#0A0A0A] text-white p-6 md:p-8 lg:p-10 rounded-sm shadow-xl flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 md:gap-8 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none hidden md:block">
+                  <ShieldCheck size={160} />
+                </div>
+                
+                <div className="relative z-10 w-full xl:max-w-md">
+                  <h2 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#F2A900] mb-2 md:mb-3 flex items-center gap-2">
+                    <Clock size={14} /> Financial Year End Deadline
+                  </h2>
+                  <p className="text-2xl md:text-3xl lg:text-4xl font-light tracking-wide mb-2 md:mb-3">March 31st Renewal</p>
+                  <p className="text-[9px] md:text-[10px] text-white/60 tracking-widest leading-relaxed uppercase font-medium">
+                    Collaborators who fail to pay their yearly platform fee before the timer expires will be automatically locked out of their dashboard. Their products will remain intact.
+                  </p>
+                </div>
+
+                <div className="relative z-10 flex gap-2 sm:gap-4 bg-white/5 p-4 sm:p-6 rounded-sm border border-white/10 backdrop-blur-md w-full xl:w-auto justify-center">
+                  <div className="flex flex-col items-center">
+                    <span className="text-3xl sm:text-4xl font-light text-white w-10 sm:w-14 text-center">{String(timeLeft.days).padStart(2, '0')}</span>
+                    <span className="text-[6px] sm:text-[7px] font-bold uppercase tracking-[0.2em] text-white/40 mt-1 sm:mt-2">Days</span>
+                  </div>
+                  <span className="text-xl sm:text-2xl font-light text-white/20 mt-1">:</span>
+                  <div className="flex flex-col items-center">
+                    <span className="text-3xl sm:text-4xl font-light text-white w-10 sm:w-14 text-center">{String(timeLeft.hours).padStart(2, '0')}</span>
+                    <span className="text-[6px] sm:text-[7px] font-bold uppercase tracking-[0.2em] text-white/40 mt-1 sm:mt-2">Hours</span>
+                  </div>
+                  <span className="text-xl sm:text-2xl font-light text-white/20 mt-1">:</span>
+                  <div className="flex flex-col items-center">
+                    <span className="text-3xl sm:text-4xl font-light text-white w-10 sm:w-14 text-center">{String(timeLeft.minutes).padStart(2, '0')}</span>
+                    <span className="text-[6px] sm:text-[7px] font-bold uppercase tracking-[0.2em] text-white/40 mt-1 sm:mt-2">Mins</span>
+                  </div>
+                  <span className="text-xl sm:text-2xl font-light text-white/20 mt-1">:</span>
+                  <div className="flex flex-col items-center">
+                    <span className="text-3xl sm:text-4xl font-light text-[#F2A900] w-10 sm:w-14 text-center">{String(timeLeft.seconds).padStart(2, '0')}</span>
+                    <span className="text-[6px] sm:text-[7px] font-bold uppercase tracking-[0.2em] text-[#F2A900]/60 mt-1 sm:mt-2">Secs</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden">
+                <div className="p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
+                  <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Active Partner Subscriptions</h3>
+                </div>
+                
+                {/* Mobile Stacked Cards */}
+                <div className="flex flex-col lg:hidden p-4 gap-4">
+                  {activeApps.length === 0 ? (
+                    <div className="py-10 text-center text-[9px] md:text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 font-bold border border-dashed border-[#0A0A0A]/20 bg-white/50 rounded-sm">No active partners to manage.</div>
+                  ) : (
+                    activeApps.map(collab => {
+                      const validUntilDate = collab.subscriptionValidUntil ? new Date(collab.subscriptionValidUntil) : new Date(0);
+                      const isExpired = validUntilDate < new Date();
+                      const displayDate = collab.subscriptionValidUntil ? validUntilDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : "Never Paid";
+
+                      return (
+                        <div key={collab.id} className="border border-[#0A0A0A]/10 p-4 rounded-sm bg-white flex flex-col gap-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h4 className="text-xs font-bold text-[#0A0A0A] uppercase tracking-widest mb-1">{collab.name || collab.brandName || "Unknown"}</h4>
+                              <span className="text-[8px] font-medium text-[#0A0A0A]/60 uppercase tracking-widest">Valid Until: {displayDate}</span>
+                            </div>
+                            {isExpired ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-red-50 border border-red-200 text-[7px] font-bold uppercase tracking-widest text-red-600">
+                                <AlertTriangle size={8} /> Payment Due
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-[#0A3622]/10 border border-[#0A3622]/20 text-[7px] font-bold uppercase tracking-widest text-[#0A3622]">
+                                <CheckCircle2 size={8} /> Active
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => setConfirmRenewCollab(collab)}
+                            disabled={isUpdatingSubscription === collab.id || (!isExpired && collab.subscriptionValidUntil)} 
+                            className="w-full py-2.5 bg-[#0A0A0A] text-white text-[8px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm disabled:opacity-30 disabled:hover:bg-[#0A0A0A] flex items-center justify-center gap-2"
+                          >
+                            {isUpdatingSubscription === collab.id ? <Loader2 size={12} className="animate-spin" /> : "Log Payment & Renew"}
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop Data Table */}
+                <div className="hidden lg:block overflow-x-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                      <tr className="border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
+                        <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Partner Name</th>
+                        <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Valid Until</th>
+                        <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Status</th>
+                        <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#0A0A0A]/5">
+                      {activeApps.length === 0 ? (
+                        <tr><td colSpan={4} className="py-10 text-center text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 font-bold">No active partners to manage.</td></tr>
+                      ) : (
+                        activeApps.map(collab => {
+                          const validUntilDate = collab.subscriptionValidUntil ? new Date(collab.subscriptionValidUntil) : new Date(0);
+                          const isExpired = validUntilDate < new Date();
+                          const displayDate = collab.subscriptionValidUntil ? validUntilDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : "Never Paid";
+
+                          return (
+                            <tr key={collab.id} className="hover:bg-[#FAFAFA] transition-colors">
+                              <td className="py-5 px-6 text-xs font-bold text-[#0A0A0A] uppercase tracking-widest">
+                                {collab.name || collab.brandName || "Unknown"}
+                              </td>
+                              <td className="py-5 px-6 text-xs font-medium text-[#0A0A0A]/60 uppercase tracking-widest">
+                                {displayDate}
+                              </td>
+                              <td className="py-5 px-6">
+                                {isExpired ? (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-red-50 border border-red-200 text-[8px] font-bold uppercase tracking-widest text-red-600">
+                                    <AlertTriangle size={10} /> Payment Due
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[#0A3622]/10 border border-[#0A3622]/20 text-[8px] font-bold uppercase tracking-widest text-[#0A3622]">
+                                    <CheckCircle2 size={10} /> Active
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-5 px-6 text-right">
+                                <button
+                                  onClick={() => setConfirmRenewCollab(collab)}
+                                  disabled={isUpdatingSubscription === collab.id || (!isExpired && collab.subscriptionValidUntil)} 
+                                  className="px-5 py-2.5 bg-[#0A0A0A] text-white text-[8px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm disabled:opacity-30 disabled:hover:bg-[#0A0A0A]"
+                                >
+                                  {isUpdatingSubscription === collab.id ? <Loader2 size={12} className="animate-spin inline" /> : "Log Payment & Renew"}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
         </AnimatePresence>
       )}
 
-      {/* --- POPUP MODAL 1: REVIEW PORTFOLIO & ASSIGNED ROLES --- */}
+      {/* --- UNIFIED POPUP MODAL: REVIEW PORTFOLIO, SECURITY & APPROVAL --- */}
       <AnimatePresence>
         {selectedCollab && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center p-4 md:p-6">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedCollab(null)} className="absolute inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm cursor-pointer" />
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedCollab(null)} className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer" />
             
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="relative w-full max-w-3xl bg-white shadow-2xl border border-[#0A0A0A]/10 flex flex-col max-h-[90vh] overflow-hidden">
-              <div className="flex justify-between items-center p-8 border-b border-[#0A0A0A]/10 bg-white z-10">
-                <div>
-                  <h2 className="text-2xl font-light uppercase tracking-[0.15em] text-[#0A0A0A]">
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 50 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="relative w-full max-w-3xl bg-white shadow-2xl border border-[#0A0A0A]/10 flex flex-col max-h-[90vh] sm:max-h-[90vh] overflow-hidden sm:rounded-sm">
+              
+              {/* Modal Header */}
+              <div className="flex justify-between items-start md:items-center p-5 md:p-8 border-b border-[#0A0A0A]/10 bg-white z-10 shrink-0 gap-4">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-xl md:text-2xl font-light uppercase tracking-[0.15em] text-[#0A0A0A] truncate">
                     {selectedCollab.brandName}
                   </h2>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 flex items-center gap-2">
-                    <FileText size={10}/> Application ID: {selectedCollab.id} • Status: {selectedCollab.status}
+                  <p className="text-[7px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 flex flex-wrap items-center gap-1.5 md:gap-2">
+                    <FileText size={10} className="hidden sm:block"/> <span className="truncate max-w-[150px] sm:max-w-none">ID: {selectedCollab.id}</span> <span className="hidden sm:inline">•</span> Status: {selectedCollab.status}
                   </p>
                 </div>
-                <button onClick={() => setSelectedCollab(null)} className="p-3 hover:bg-[#0A0A0A]/5 rounded-full transition-colors text-[#0A0A0A]/60 hover:text-[#0A0A0A]">
+                <button onClick={() => setSelectedCollab(null)} className="p-2 hover:bg-[#0A0A0A]/5 rounded-sm transition-colors text-[#0A0A0A]/60 hover:text-[#0A0A0A] shrink-0 border border-transparent hover:border-[#0A0A0A]/10">
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="p-8 overflow-y-auto flex-1 bg-[#FAFAFA] flex flex-col gap-10">
+              {/* Modal Body */}
+              <div className="p-5 md:p-8 overflow-y-auto flex-1 bg-[#FAFAFA] flex flex-col gap-8 md:gap-10 custom-scrollbar">
+                
+                {/* Contact Details */}
                 <div>
-                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Contact Details</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <h4 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-3 md:mb-4 border-b border-[#0A0A0A]/10 pb-2">Contact Details</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-white border border-[#0A0A0A]/10"><Mail size={14} className="text-[#0A0A0A]/60"/></div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Email Address</span>
-                        <span className="text-sm font-medium text-[#0A0A0A]">{selectedCollab.email}</span>
+                      <div className="p-2.5 md:p-3 bg-white border border-[#0A0A0A]/10 rounded-sm shadow-sm"><Mail size={14} className="text-[#0A0A0A]/60"/></div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-0.5">Email Address</span>
+                        <span className="text-xs md:text-sm font-medium text-[#0A0A0A] truncate block">{selectedCollab.email}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-white border border-[#0A0A0A]/10"><Phone size={14} className="text-[#0A0A0A]/60"/></div>
-                      <div>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Phone Number</span>
-                        <span className="text-sm font-medium text-[#0A0A0A]">{selectedCollab.phone}</span>
+                      <div className="p-2.5 md:p-3 bg-white border border-[#0A0A0A]/10 rounded-sm shadow-sm"><Phone size={14} className="text-[#0A0A0A]/60"/></div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-0.5">Phone Number</span>
+                        <span className="text-xs md:text-sm font-medium text-[#0A0A0A] truncate block">{selectedCollab.phone}</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* --- NEW: PORTAL ACCESS & SECURITY --- */}
+                {/* Portal Access & Security */}
                 <div>
-                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Portal Access & Security</h4>
-                  <div className="flex items-center border border-[#0A0A0A]/10 p-4 rounded-sm bg-white focus-within:border-[#0A3622] transition-colors">
-                    <div className="w-8 h-8 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] mr-4 shrink-0">
-                      <KeyRound size={14} />
-                    </div>
-                    <div className="flex flex-col flex-1">
-                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Assigned Password</span>
-                      <div className="flex items-center justify-between">
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          value={editPassword}
-                          onChange={(e) => setEditPassword(e.target.value)}
-                          placeholder="Assign a secure password..."
-                          className="text-xs font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none w-full placeholder:text-[#0A0A0A]/20 placeholder:font-normal placeholder:tracking-normal"
-                        />
-                        <button 
-                          type="button" 
-                          onClick={() => setShowPassword(!showPassword)} 
-                          className="text-[#0A0A0A]/40 hover:text-[#0A3622] transition-colors"
-                        >
-                          {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-[8px] text-[#0A0A0A]/40 uppercase tracking-widest mt-2">
-                    Updating this sets the collaborator's login credentials for the atelier portal.
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Professional & Legal</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="bg-white p-4 border border-[#0A0A0A]/10">
-                      <span className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1"><Briefcase size={10}/> Experience</span>
-                      <span className="text-sm font-medium text-[#0A0A0A]">{selectedCollab.experience}</span>
-                    </div>
-                    <div className="bg-white p-4 border border-[#0A0A0A]/10">
-                      <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">GST Registered</span>
-                      <span className={`text-sm font-bold ${selectedCollab.hasGST === "YES" ? "text-green-600" : "text-red-500"}`}>{selectedCollab.hasGST}</span>
-                    </div>
-                    <div className="bg-white p-4 border border-[#0A0A0A]/10">
-                      <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Firm Registered</span>
-                      <span className={`text-sm font-bold ${selectedCollab.hasFirmReg === "YES" ? "text-green-600" : "text-red-500"}`}>{selectedCollab.hasFirmReg}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-4 border-b border-[#0A0A0A]/10 pb-2">Physical Location</h4>
-                  <div className="flex items-start gap-3 bg-white p-6 border border-[#0A0A0A]/10">
-                    <MapPin size={16} className="text-[#0A0A0A]/40 mt-1"/>
-                    <div>
-                      <span className="block text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Full Shop/Atelier Address</span>
-                      <span className="text-sm font-medium text-[#0A0A0A] leading-relaxed whitespace-pre-wrap">{selectedCollab.address}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* --- ASSIGNED ROLES AND MODIFICATIONS --- */}
-                {selectedCollab.status === "approved" && (
-                  <div>
-                    <div className="flex justify-between items-end mb-4 border-b border-[#0A0A0A]/10 pb-2">
-                      <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 flex items-center gap-2">
-                        <Shield size={12} /> Assigned Module Access
-                      </h4>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-3 md:mb-4 border-b border-[#0A0A0A]/10 pb-2 gap-3 sm:gap-0">
+                    <h4 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Portal Access & Security</h4>
+                    {selectedCollab.status === "approved" && (
                       <button 
-                        onClick={handleUpdateRoles}
-                        disabled={isUpdatingRoles || editPermissions.length === 0 || !editPassword || editPassword.length < 6}
-                        className="text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-white px-6 py-3 hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 flex items-center gap-2 shadow-md rounded-sm"
+                        onClick={handleUpdateSecurity}
+                        disabled={isUpdatingSecurity || !editPassword || editPassword.length < 6}
+                        className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-white px-4 py-2 hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 rounded-sm flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto"
                       >
-                        {isUpdatingRoles ? <Loader2 size={12} className="animate-spin" /> : "Save Changes"}
+                        {isUpdatingSecurity ? <Loader2 size={10} className="animate-spin" /> : "Save Changes"}
                       </button>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                      {PERMISSION_MODULES.map((module) => {
-                        const isSelected = editPermissions.includes(module.id);
-                        return (
-                          <label 
-                            key={module.id} 
-                            className={`flex items-center gap-3 cursor-pointer group bg-white p-4 border transition-colors ${isSelected ? 'border-[#0A3622]/30' : 'border-[#0A0A0A]/10'}`}
-                            onClick={(e) => {
-                              e.preventDefault(); 
-                              toggleEditPermission(module.id);
-                            }}
-                          >
-                            <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-colors shrink-0 ${
-                              isSelected 
-                                ? 'bg-[#0A0A0A] border-[#0A0A0A]' 
-                                : 'border-[#0A0A0A]/20 group-hover:border-[#0A0A0A]/50 bg-transparent'
-                            }`}>
-                              {isSelected && <Check size={10} className="text-[#FAFAFA]" strokeWidth={3} />}
-                            </div>
-                            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mt-0.5">
-                              {module.label}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                    {editPermissions.length === 0 && (
-                      <p className="text-[8px] font-bold uppercase tracking-widest text-red-500 mt-3">
-                        * You must assign at least one module.
-                      </p>
                     )}
                   </div>
-                )}
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Password Input */}
+                    <div className="flex items-center border border-[#0A0A0A]/10 p-3 md:p-4 rounded-sm bg-white focus-within:border-[#0A3622] transition-colors shadow-sm">
+                      <div className="w-8 h-8 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] mr-3 md:mr-4 shrink-0">
+                        <KeyRound size={12} className="md:w-3.5 md:h-3.5" />
+                      </div>
+                      <div className="flex flex-col flex-1 min-w-0">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Assigned Password</span>
+                        <div className="flex items-center justify-between">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            value={editPassword}
+                            onChange={(e) => setEditPassword(e.target.value)}
+                            placeholder="Secure password..."
+                            className="text-[10px] md:text-xs font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none w-full placeholder:text-[#0A0A0A]/20 placeholder:font-normal placeholder:tracking-normal truncate"
+                          />
+                          <button 
+                            type="button" 
+                            onClick={() => setShowPassword(!showPassword)} 
+                            className="text-[#0A0A0A]/40 hover:text-[#0A3622] transition-colors ml-2 shrink-0 p-1"
+                          >
+                            {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Commission Rate Input */}
+                    <div className="flex items-center border border-[#0A0A0A]/10 p-3 md:p-4 rounded-sm bg-white focus-within:border-[#0A3622] transition-colors shadow-sm">
+                      <div className="w-8 h-8 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] mr-3 md:mr-4 shrink-0">
+                        <Percent size={12} className="md:w-3.5 md:h-3.5" />
+                      </div>
+                      <div className="flex flex-col flex-1 min-w-0">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1 truncate">Harisha Designers Rate</span>
+                        <div className="flex items-center justify-between relative">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={editCommission}
+                            onChange={(e) => setEditCommission(e.target.value)}
+                            placeholder="15"
+                            className="text-[10px] md:text-xs font-bold tracking-widest text-[#0A0A0A] bg-transparent outline-none w-full placeholder:text-[#0A0A0A]/20 placeholder:font-normal placeholder:tracking-normal"
+                          />
+                          <span className="text-[#0A0A0A]/40 text-[10px] md:text-xs font-bold absolute right-0">%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Professional & Legal */}
+                <div>
+                  <h4 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-3 md:mb-4 border-b border-[#0A0A0A]/10 pb-2">Professional & Legal</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
+                    <div className="bg-white p-3 md:p-4 border border-[#0A0A0A]/10 rounded-sm shadow-sm">
+                      <span className="flex items-center gap-1.5 md:gap-2 text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1"><Briefcase size={10}/> Experience</span>
+                      <span className="text-xs md:text-sm font-medium text-[#0A0A0A] truncate block">{selectedCollab.experience}</span>
+                    </div>
+                    <div className="bg-white p-3 md:p-4 border border-[#0A0A0A]/10 rounded-sm shadow-sm">
+                      <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">GST Registered</span>
+                      <span className={`text-xs md:text-sm font-bold ${selectedCollab.hasGST === "YES" ? "text-green-600" : "text-red-500"}`}>{selectedCollab.hasGST}</span>
+                    </div>
+                    <div className="bg-white p-3 md:p-4 border border-[#0A0A0A]/10 rounded-sm shadow-sm">
+                      <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Firm Registered</span>
+                      <span className={`text-xs md:text-sm font-bold ${selectedCollab.hasFirmReg === "YES" ? "text-green-600" : "text-red-500"}`}>{selectedCollab.hasFirmReg}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Physical Location */}
+                <div>
+                  <h4 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-3 md:mb-4 border-b border-[#0A0A0A]/10 pb-2">Physical Location</h4>
+                  <div className="flex items-start gap-2.5 md:gap-3 bg-white p-4 md:p-6 border border-[#0A0A0A]/10 rounded-sm shadow-sm">
+                    <MapPin size={16} className="text-[#0A0A0A]/40 mt-0.5 shrink-0"/>
+                    <div className="min-w-0">
+                      <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Full Shop/Atelier Address</span>
+                      <span className="text-xs md:text-sm font-medium text-[#0A0A0A] leading-relaxed whitespace-pre-wrap break-words">{selectedCollab.address}</span>
+                    </div>
+                  </div>
+                </div>
+
               </div>
               
-              <div className="p-6 border-t border-[#0A0A0A]/10 bg-white flex gap-4 z-10 shrink-0">
-                <button onClick={() => setSelectedCollab(null)} className="flex-1 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:border-[#0A0A0A] transition-colors">
+              {/* Modal Footer */}
+              <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-white flex flex-col sm:flex-row gap-3 md:gap-4 z-10 shrink-0">
+                <button onClick={() => setSelectedCollab(null)} className="w-full sm:flex-1 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] py-3.5 md:py-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#FAFAFA] transition-colors rounded-sm shadow-sm">
                   Close Portfolio
                 </button>
-
-                {/* Conditional Actions based on Status */}
+                
                 {selectedCollab.status === "pending" && (
-                  <button onClick={() => openProvisionModal(selectedCollab)} className="flex-1 bg-[#0A0A0A] text-white py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#0A0A0A]/90 transition-colors shadow-lg">
-                    Approve Partner
-                  </button>
-                )}
-                {selectedCollab.status === "approved" && (
-                  <button onClick={() => handleDelete(selectedCollab.id, selectedCollab.brandName)} className="flex-1 bg-red-50 text-red-600 py-4 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-red-100 transition-colors border border-red-200">
-                    Terminate Partnership
+                  <button 
+                    onClick={handleApprovePartner} 
+                    disabled={isApproving || !editPassword || editPassword.length < 6}
+                    className="w-full sm:flex-1 bg-[#0A0A0A] text-white py-3.5 md:py-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-colors shadow-lg rounded-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isApproving ? <Loader2 size={14} className="animate-spin" /> : "Approve Partner"}
                   </button>
                 )}
               </div>
@@ -498,101 +684,49 @@ export default function CollabDashboard() {
         )}
       </AnimatePresence>
 
-      {/* --- POPUP MODAL 2: SECURE PROVISIONING --- */}
+      {/* --- POPUP MODAL 3: BEAUTIFUL CONFIRM RENEWAL --- */}
       <AnimatePresence>
-        {provisionCollab && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        {confirmRenewCollab && (
+          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirmRenewCollab(null)} className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer" />
             
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setProvisionCollab(null)} className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" />
-
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-lg shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col max-h-[90vh]">
-              
-              <div className="px-8 py-6 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA] shrink-0">
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 50 }} className="relative bg-white w-full max-w-md shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden mb-4 sm:mb-0">
+              <div className="px-5 py-4 md:px-6 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Provision Credentials</h2>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1">
-                    Approving: {provisionCollab.brandName}
+                  <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Confirm Payment</h2>
+                  <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate max-w-[200px] md:max-w-[250px]">
+                    {confirmRenewCollab.brandName || "Partner"}
                   </p>
                 </div>
-                <button onClick={() => setProvisionCollab(null)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors">
-                  <X size={20} strokeWidth={1.5} />
+                <button onClick={() => setConfirmRenewCollab(null)} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors p-1 border border-transparent hover:border-[#0A0A0A]/10 rounded-sm">
+                  <X size={18} strokeWidth={1.5} />
                 </button>
               </div>
-
-              <div className="overflow-y-auto custom-scrollbar flex-1">
-                <form id="provision-form" onSubmit={confirmProvision} className="p-8 flex flex-col gap-8">
-                  <div className="p-4 bg-[#F4F4F4] border border-[#0A0A0A]/5 text-[10px] text-[#0A0A0A]/60 leading-relaxed uppercase tracking-wider">
-                    Upon approval, this collaborator will be granted immediate access to the B2B portal. An automated email containing these credentials will be dispatched.
+              
+              <div className="p-5 md:p-6">
+                <div className="flex items-start gap-3 md:gap-4 p-4 bg-[#0A3622]/5 border border-[#0A3622]/20 rounded-sm shadow-sm">
+                  <ShieldCheck size={20} className="text-[#0A3622] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#0A3622] mb-1.5">Platform Fee Logged</p>
+                    <p className="text-[9px] md:text-[10px] text-[#0A0A0A]/70 leading-relaxed uppercase tracking-wider">
+                      Confirming this action will log the payment and unlock their dashboard access until the NEXT financial year end (March 31st).
+                    </p>
                   </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
-                      <Mail size={12} /> Assigned Username (Locked)
-                    </label>
-                    <input type="email" disabled value={provisionCollab.email} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-xs font-bold tracking-wide text-[#0A0A0A]/50 cursor-not-allowed rounded-sm" />
-                  </div>
-
-                  <div className="flex flex-col gap-2 relative group">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] flex items-center gap-2">
-                      <KeyRound size={12} /> Initial Password Assignment
-                    </label>
-                    <input required type="text" placeholder="ENTER SECURE PASSWORD" value={provisionPassword} onChange={(e) => setProvisionPassword(e.target.value)} className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 px-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/30 outline-none focus:border-[#0A0A0A] transition-colors" />
-                  </div>
-
-                  {/* --- MODULE ACCESS CONTROL CHECKBOXES --- */}
-                  <div className="pt-2">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-4">
-                      Assign Module Access
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {PERMISSION_MODULES.map((module) => {
-                        const isSelected = selectedPermissions.includes(module.id);
-                        return (
-                          <label 
-                            key={module.id} 
-                            className="flex items-center gap-3 cursor-pointer group"
-                            onClick={(e) => {
-                              e.preventDefault(); 
-                              togglePermission(module.id);
-                            }}
-                          >
-                            <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-colors ${
-                              isSelected 
-                                ? 'bg-[#0A0A0A] border-[#0A0A0A]' 
-                                : 'border-[#0A0A0A]/20 group-hover:border-[#0A0A0A]/50 bg-transparent'
-                            }`}>
-                              {isSelected && <Check size={10} className="text-[#FAFAFA]" strokeWidth={3} />}
-                            </div>
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mt-0.5">
-                              {module.label}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                    {selectedPermissions.length === 0 && (
-                      <p className="text-[8px] font-bold uppercase tracking-widest text-red-500 mt-4">
-                        * You must assign at least one module.
-                      </p>
-                    )}
-                  </div>
-                </form>
+                </div>
               </div>
 
-              <div className="p-6 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex gap-4 shrink-0">
-                <button type="button" onClick={() => setProvisionCollab(null)} className="flex-1 py-4 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col sm:flex-row gap-3 shrink-0">
+                <button type="button" onClick={() => setConfirmRenewCollab(null)} className="w-full sm:flex-1 py-3.5 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm shadow-sm">
                   Cancel
                 </button>
                 <button 
-                  form="provision-form"
-                  type="submit" 
-                  disabled={isApproving || provisionPassword.length < 6 || selectedPermissions.length === 0} 
-                  className="flex-1 py-4 bg-[#0A0A0A] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-xl"
+                  onClick={handleRenewSubscription} 
+                  disabled={isUpdatingSubscription === confirmRenewCollab.id} 
+                  className="w-full sm:flex-1 py-3.5 bg-[#0A3622] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-md"
                 >
-                  {isApproving ? <Loader2 size={14} className="animate-spin" /> : "Confirm Approval"}
+                  {isUpdatingSubscription === confirmRenewCollab.id ? <Loader2 size={14} className="animate-spin" /> : "Confirm & Renew"}
                 </button>
               </div>
-
             </motion.div>
           </div>
         )}

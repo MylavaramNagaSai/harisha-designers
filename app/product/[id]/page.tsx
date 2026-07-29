@@ -43,7 +43,6 @@ interface Product {
   stock?: number;
 }
 
-// 1. SAFE SCRIPT LOADER UTILITY
 const loadScript = (src: string) => {
   return new Promise((resolve) => {
     const script = document.createElement("script");
@@ -164,7 +163,6 @@ export default function ProductDetailPage() {
     }
   }, [product]);
 
-  // --- UPDATED WISHLIST TOGGLE WITH INSTANT EMAIL TRIGGER ---
   const handleWishlistToggle = () => {
     if (!product) return;
     if (isWishlisted) {
@@ -180,7 +178,6 @@ export default function ProductDetailPage() {
         image: displayImage, 
       });
 
-      // Silently trigger the instant email
       const userEmail = auth.currentUser?.email;
       if (userEmail) {
         fetch('/api/email/wishlist-added', {
@@ -239,15 +236,17 @@ export default function ProductDetailPage() {
     }, 600);
   };
 
+  // --- REFINED LOADING STATE (No pt-32 gap) ---
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#FDFDFB] pt-32 px-6 lg:px-12 flex justify-center">
-        <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-2 gap-12 animate-pulse">
-          <div className="aspect-[3/4] bg-gray-200 rounded-sm"></div>
+      <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
+        <Navbar />
+        <div className="w-full max-w-[1400px] mx-auto px-6 lg:px-12 pt-8 flex-grow grid grid-cols-1 lg:grid-cols-2 gap-12 animate-pulse">
+          <div className="aspect-[3/4] bg-[#F0F0F0] rounded-sm"></div>
           <div className="flex flex-col gap-6 pt-10">
-            <div className="w-1/4 h-4 bg-gray-200"></div>
-            <div className="w-3/4 h-10 bg-gray-200"></div>
-            <div className="w-1/3 h-8 bg-gray-200"></div>
+            <div className="w-1/4 h-4 bg-[#F0F0F0]"></div>
+            <div className="w-3/4 h-10 bg-[#F0F0F0]"></div>
+            <div className="w-1/3 h-8 bg-[#F0F0F0]"></div>
           </div>
         </div>
       </main>
@@ -256,8 +255,9 @@ export default function ProductDetailPage() {
 
   if (!product || !activeVariant) {
     return (
-      <main className="min-h-screen bg-[#FDFDFB] flex flex-col items-center justify-center pt-32">
-        <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4">Product Not Found</h1>
+      <main className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center">
+        <Navbar />
+        <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4 mt-8">Product Not Found</h1>
         <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-[#0A3622] text-[#0A3622]">Return to Boutique</Link>
       </main>
     );
@@ -273,30 +273,32 @@ export default function ProductDetailPage() {
     <main className="min-h-screen bg-[#FAFAFA] pb-24">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 lg:px-12 pt-32">
+      {/* FIX APPLIED: Reduced top padding to pt-4/lg:pt-8 to pull content flush with the header */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 pt-4 lg:pt-8">
         
         {/* BREADCRUMBS */}
-        <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-8">
-          <Link href="/" className="hover:text-[#0A0A0A] transition-colors">HOME</Link>
-          <ChevronRight size={10} />
-          <Link href={`/shop/${product.department?.toLowerCase()}`} className="hover:text-[#0A0A0A] transition-colors">{product.department}</Link>
-          <ChevronRight size={10} />
-          <span className="text-[#0A0A0A] truncate max-w-[150px] md:max-w-[300px]">{product.title}</span>
+        <div className="flex items-center gap-2 text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-4 lg:mb-8 whitespace-nowrap overflow-hidden text-ellipsis">
+          <Link href="/" className="hover:text-[#0A0A0A] transition-colors shrink-0">HOME</Link>
+          <ChevronRight size={10} className="shrink-0" />
+          <Link href={`/shop/${product.department?.toLowerCase()}`} className="hover:text-[#0A0A0A] transition-colors shrink-0">{product.department}</Link>
+          <ChevronRight size={10} className="shrink-0" />
+          <span className="text-[#0A0A0A] truncate">{product.title}</span>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-10 lg:gap-16">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
           
           {/* --- LEFT: GALLERY LAYOUT --- */}
-          <div className="lg:w-3/5 flex flex-col-reverse md:flex-row gap-4 h-max sticky top-32">
+          {/* FIX APPLIED: Changed to lg:sticky to prevent the mobile overlap bug */}
+          <div className="w-full lg:w-3/5 flex flex-col-reverse lg:flex-row gap-4 h-max lg:sticky lg:top-[160px] z-10">
             
-            {/* Vertical Thumbnails */}
+            {/* Vertical/Horizontal Thumbnails */}
             {activeVariant.images && activeVariant.images.length > 1 && (
-              <div className="flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto md:w-[90px] md:max-h-[80vh] hide-scrollbar shrink-0">
+              <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto lg:w-[90px] lg:max-h-[70vh] hide-scrollbar shrink-0 snap-x snap-mandatory">
                 {activeVariant.images.map((img, idx) => (
                   <button 
                     key={idx} 
                     onClick={() => setActiveImage(img)}
-                    className={`relative w-[70px] md:w-full aspect-[3/4] flex-shrink-0 transition-all rounded-sm overflow-hidden ${activeImage === img ? 'border border-[#0A0A0A]' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                    className={`relative w-[70px] lg:w-full aspect-[3/4] flex-shrink-0 snap-start transition-all rounded-sm overflow-hidden ${activeImage === img ? 'border border-[#0A0A0A]' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   >
                     <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
                   </button>
@@ -315,32 +317,32 @@ export default function ProductDetailPage() {
           </div>
 
           {/* --- RIGHT: PRODUCT DETAILS --- */}
-          <div className="lg:w-2/5 flex flex-col">
+          <div className="w-full lg:w-2/5 flex flex-col z-20">
             
             {/* Title & Brand */}
             <div className="mb-6">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-2">
                 {product.brandName || product.brand || "Harisha Designers"}
               </h2>
-              <h1 className="text-2xl md:text-3xl font-normal tracking-wide text-[#0A0A0A] uppercase leading-tight mb-4">
+              <h1 className="text-2xl sm:text-3xl font-normal tracking-wide text-[#0A0A0A] uppercase leading-tight mb-4">
                 {product.title}
               </h1>
               
-              {/* --- ADVANCED ANIMATED PRICING BLOCK --- */}
-              <div className="mb-4 h-[110px] relative">
+              {/* --- FIX APPLIED: Removed absolute positioning from Pricing Block to prevent overlapping text bugs --- */}
+              <div className="mb-4 min-h-[60px] flex flex-col justify-center">
                 <AnimatePresence mode="popLayout">
                   {isFlashActive ? (
                     <motion.div 
                       key="flash-pricing"
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
+                      exit={{ opacity: 0 }}
                       transition={{ duration: 0.3, ease: "easeOut" }}
-                      className="flex flex-col gap-3 absolute w-full"
+                      className="flex flex-col gap-3"
                     >
                       {/* Line 1: Static Price + Pulsating Timer Pill */}
-                      <div className="flex items-center gap-4">
-                        <span className="text-[32px] font-semibold text-red-600 leading-none">
+                      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                        <span className="text-[28px] sm:text-[32px] font-semibold text-red-600 leading-none">
                           ₹{displayPrice?.toLocaleString('en-IN')}
                         </span>
                         
@@ -352,17 +354,17 @@ export default function ProductDetailPage() {
                           transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
                           className="flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-sm"
                         >
-                          <Clock size={12} className="text-red-600" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-red-600">
-                            Offer valid till {timeLeft.d > 0 && `${timeLeft.d}d `}{String(timeLeft.h).padStart(2, '0')}:{String(timeLeft.m).padStart(2, '0')}:{String(timeLeft.s).padStart(2, '0')}
+                          <Clock size={12} className="text-red-600 shrink-0" />
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-red-600">
+                            Valid till {timeLeft.d > 0 && `${timeLeft.d}d `}{String(timeLeft.h).padStart(2, '0')}:{String(timeLeft.m).padStart(2, '0')}:{String(timeLeft.s).padStart(2, '0')}
                           </span>
                         </motion.div>
                       </div>
 
                       {/* Line 2: Highlighted Post Offer Price */}
                       {standardOfferPrice && standardOfferPrice > (displayPrice || 0) && (
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 w-32">Post Offer Price</span>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 w-28 sm:w-32">Post Offer Price</span>
                           <span className="text-sm font-semibold text-[#0A0A0A] line-through decoration-[#0A0A0A]/40 decoration-1">
                             ₹{standardOfferPrice.toLocaleString('en-IN')}
                           </span>
@@ -372,11 +374,11 @@ export default function ProductDetailPage() {
                       {/* Line 3: Actual MRP */}
                       {originalPrice && originalPrice > (displayPrice || 0) && (
                         <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 w-32">Actual MRP</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 w-28 sm:w-32">Actual MRP</span>
                           <span className="text-sm font-medium text-[#0A0A0A]/40 line-through">
                             ₹{originalPrice.toLocaleString('en-IN')}
                           </span>
-                          <span className="text-[9px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm ml-2">
+                          <span className="text-[8px] sm:text-[9px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm ml-2">
                             {Math.round(((originalPrice - (displayPrice || 0)) / originalPrice) * 100)}% TOTAL OFF
                           </span>
                         </div>
@@ -388,11 +390,11 @@ export default function ProductDetailPage() {
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, ease: "easeOut" }}
-                      className="flex flex-col gap-2 absolute w-full"
+                      className="flex flex-col gap-2"
                     >
                       {/* Standard Smooth Post-Timer Transition */}
-                      <div className="flex items-center gap-3">
-                        <motion.span layout className="text-[32px] font-semibold text-[#0A0A0A] leading-none">
+                      <div className="flex items-center flex-wrap gap-3">
+                        <motion.span layout className="text-[28px] sm:text-[32px] font-semibold text-[#0A0A0A] leading-none">
                           ₹{(standardOfferPrice || originalPrice || 0).toLocaleString('en-IN')}
                         </motion.span>
                         
@@ -401,7 +403,7 @@ export default function ProductDetailPage() {
                             <span className="text-sm font-medium text-[#0A0A0A]/40 line-through">
                               ₹{originalPrice.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-[10px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm">
+                            <span className="text-[9px] sm:text-[10px] font-bold text-red-600 tracking-widest bg-red-50 px-2 py-0.5 rounded-sm">
                               {standardDiscountPercent}% OFF
                             </span>
                           </div>
@@ -412,7 +414,7 @@ export default function ProductDetailPage() {
                 </AnimatePresence>
               </div>
 
-              <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Inclusive of all taxes</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 mt-2">Inclusive of all taxes</p>
             </div>
 
             {/* COLOR VARIANT SELECTOR */}
@@ -467,7 +469,6 @@ export default function ProductDetailPage() {
                             setSelectedSize(size);
                             setSizeError(false);
                           }}
-                          /* FIXED: Changed to min-w-[48px] and added px-4 so it expands elegantly for 'CUSTOM FIT' */
                           className={`min-w-[48px] px-3 h-12 border rounded-sm flex items-center justify-center text-xs font-bold uppercase tracking-wider transition-all relative overflow-hidden
                             ${isSelected 
                               ? 'border-[#0A3622] bg-[#0A3622] text-white shadow-md' 
@@ -476,7 +477,6 @@ export default function ProductDetailPage() {
                                 : 'border-[#0A0A0A]/20 text-[#0A0A0A] hover:border-[#0A3622]'}`}
                         >
                           <span className="relative z-10">{size}</span>
-                          {/* OUT OF STOCK GRAY STRIKE-THROUGH */}
                           {isOutOfStock && (
                             <div className="absolute w-[150%] h-[1.5px] bg-[#A3A3A3] rotate-45 pointer-events-none z-0"></div>
                           )}
@@ -505,14 +505,13 @@ export default function ProductDetailPage() {
 
             {/* BESPOKE CREATION NOTICE (ONLY FOR DESIGNER WEAR) */}
             {(product.department?.toLowerCase() === "designer" || product.category?.toLowerCase() === "designer") && (
-              /* FIXED: Increased padding (p-6), bigger text (text-sm/text-xs), larger icon (size={24}) */
-              <div className="mb-8 p-6 bg-[#0A3622]/5 border border-[#0A3622]/20 shadow-sm rounded-sm flex items-start gap-4">
+              <div className="mb-8 p-5 sm:p-6 bg-[#0A3622]/5 border border-[#0A3622]/20 shadow-sm rounded-sm flex items-start gap-3 sm:gap-4">
                 <Scissors size={24} className="text-[#0A3622] mt-1 flex-shrink-0" />
                 <div className="flex flex-col">
-                  <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-[#0A3622] mb-2">
+                  <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#0A3622] mb-1 sm:mb-2">
                     Made-To-Order Atelier
                   </h4>
-                  <p className="text-xs text-[#0F1C16]/70 leading-relaxed tracking-wider">
+                  <p className="text-[10px] sm:text-xs text-[#0F1C16]/70 leading-relaxed tracking-wider">
                     This exclusive designer piece is meticulously stitched to order. Please allow <span className="font-bold text-[#0A3622]">6 to 7 business days</span> for our artisans to prepare your custom fit prior to dispatch.
                   </p>
                 </div>
@@ -578,7 +577,7 @@ export default function ProductDetailPage() {
                         initial={{ width: 0, opacity: 0, marginLeft: 0 }}
                         animate={{ width: "auto", opacity: 1, marginLeft: 8 }}
                         exit={{ width: 0, opacity: 0, marginLeft: 0 }}
-                        className="text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap overflow-hidden"
+                        className="text-[9px] font-bold uppercase tracking-[0.2em] whitespace-nowrap overflow-hidden hidden sm:block"
                       >
                         Added
                       </motion.span>
@@ -589,13 +588,13 @@ export default function ProductDetailPage() {
             </div>
 
             {/* TRUST BADGES */}
-            <div className="flex flex-wrap items-center gap-6 border-t border-b border-[#0A0A0A]/10 py-5 mb-8">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 border-t border-b border-[#0A0A0A]/10 py-5 mb-8">
               <div className="flex items-center gap-2 text-[#0A0A0A]/60">
-                <Truck size={14} strokeWidth={1.5} />
+                <Truck size={14} strokeWidth={1.5} className="shrink-0" />
                 <span className="text-[8px] font-bold uppercase tracking-widest">Complimentary Shipping</span>
               </div>
               <div className="flex items-center gap-2 text-[#0A0A0A]/60">
-                <ShieldCheck size={14} strokeWidth={1.5} />
+                <ShieldCheck size={14} strokeWidth={1.5} className="shrink-0" />
                 <span className="text-[8px] font-bold uppercase tracking-widest">100% Secure Checkout</span>
               </div>
             </div>
@@ -604,17 +603,17 @@ export default function ProductDetailPage() {
             <div className="flex flex-col gap-6">
               <div>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3">The Details</h3>
-                <p className="text-sm text-[#0A0A0A]/70 leading-relaxed font-light whitespace-pre-wrap">
+                <p className="text-[13px] sm:text-sm text-[#0A0A0A]/70 leading-relaxed font-light whitespace-pre-wrap">
                   {product.description}
                 </p>
               </div>
 
               {product.specifications && product.specifications.length > 0 && (
-                <div className="bg-[#F4F7F5] border border-[#0A0A0A]/5 p-5 rounded-sm">
+                <div className="bg-[#F4F7F5] border border-[#0A0A0A]/5 p-4 sm:p-5 rounded-sm">
                   <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4">Specifications</h3>
                   <div className="flex flex-col gap-3">
                     {product.specifications.map((spec: any, idx: number) => (
-                      <div key={idx} className="flex justify-between items-end border-b border-[#0A0A0A]/5 pb-2 text-[10px]">
+                      <div key={idx} className="flex justify-between items-end border-b border-[#0A0A0A]/5 pb-2 text-[9px] sm:text-[10px]">
                         <span className="font-bold uppercase tracking-widest text-[#0A0A0A]/50">{spec.field}</span>
                         <span className="font-medium text-[#0A0A0A] text-right max-w-[60%]">{spec.value}</span>
                       </div>

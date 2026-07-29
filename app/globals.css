@@ -2,11 +2,18 @@
 
 /* Enterprise Design Tokens */
 :root {
-  --background: #FAFAFA; /* Pristine luxury off-white */
-  --foreground: #0A0A0A; /* Deep velvet black */
-  --accent: #D4AF37;     /* Subdued premium gold */
-  --surface: #FFFFFF;    /* Pure white for elevated cards */
+  --background: #FAFAFA;
+  --foreground: #0A0A0A;
+  --accent: #D4AF37;    
+  --surface: #FFFFFF;    
   --border: rgba(0, 0, 0, 0.08);
+}
+
+/* Force vertical scrollbar globally to prevent layout shift */
+html {
+  overflow-y: scroll;
+  scrollbar-width: thin;
+  scrollbar-color: #0A0A0A #FFFFFF;
 }
 
 body {
@@ -14,6 +21,9 @@ body {
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Kill horizontal scrollbar here ONLY */
+  overflow-x: hidden;
+  width: 100%;
 }
 
 /* Fluid selection highlight */
@@ -22,12 +32,31 @@ body {
   color: var(--background);
 }
 
-/* Hide scrollbars for a clean, native-app experience */
+/* --- PERMANENT LUXURY SCROLLBAR --- */
 ::-webkit-scrollbar {
-  display: show;
-}
-* {
-  -ms-overflow-style: show;
-  scrollbar-width: show;
+  width: 8px; 
+  height: 8px;
 }
 
+::-webkit-scrollbar-track {
+  background: #FFFFFF; 
+  border-left: 1px solid var(--border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #0A0A0A; 
+  border-radius: 4px;  
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #333333; 
+}
+
+/* Hide scrollbars ONLY on specific horizontal components */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

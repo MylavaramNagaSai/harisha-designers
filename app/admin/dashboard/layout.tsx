@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { 
   LayoutDashboard, LogOut, Loader2, ShoppingBag, 
-  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket 
+  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X 
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -15,12 +15,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   
-  // Auth & Data States
   const [isLoading, setIsLoading] = useState(true);
   const [approvedCollabs, setApprovedCollabs] = useState<any[]>([]);
   const [isCollabsLoading, setIsCollabsLoading] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // 1. Authentication Check
+  // Auto-close menu when navigating on mobile
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) setIsLoading(false);
@@ -29,7 +33,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => unsubscribe();
   }, [router]);
 
-  // 2. Real-time Approved Collaborators Listener
   useEffect(() => {
     if (isLoading) return; 
 
@@ -60,7 +63,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
-  // --- MENU ITEMS ARRAY ---
   const menuItems = [
     { name: "Overview", path: "/admin/dashboard", icon: <LayoutDashboard size={16} strokeWidth={1.5} /> },
     { name: "Users", path: "/admin/dashboard/users", icon: <User size={16} strokeWidth={1.5} /> },
@@ -79,21 +81,45 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAFAFA] w-full">
       
-      {/* Persistent Sidebar */}
-      <aside className="w-64 border-r border-[#0A0A0A]/10 hidden lg:flex flex-col py-12 sticky top-0 h-screen bg-[#FAFAFA] z-20 flex-shrink-0">
+      {/* --- MOBILE TOP NAVIGATION BAR --- */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-[#0A0A0A]/10 z-30 flex items-center justify-between px-6 shadow-sm">
+        <div className="flex flex-col">
+          <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-0.5">Admin Portal</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] truncate">Harisha Designers</span>
+        </div>
+        {/* Hamburger Menu on the Top Right */}
+        <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 -mr-2 text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-sm transition-colors">
+          <Menu size={20} strokeWidth={1.5} />
+        </button>
+      </div>
+
+      {/* --- MOBILE OVERLAY DIMMER --- */}
+      {isMobileMenuOpen && (
+        <div 
+          className="lg:hidden fixed inset-0 bg-[#0A0A0A]/20 backdrop-blur-sm z-40 transition-opacity"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* --- PERFECTED FIXED SIDEBAR --- */}
+      <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAFAFA] z-50 flex flex-col py-8 lg:py-12 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
         
-        {/* Logo Section */}
-        <div className="mb-12 flex-shrink-0 px-10">
+        {/* Mobile Close Button inside Sidebar */}
+        <button onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden absolute top-5 right-5 p-2 text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-full transition-colors">
+          <X size={18} strokeWidth={1.5} />
+        </button>
+
+        <div className="mb-8 lg:mb-12 flex-shrink-0 px-8 lg:px-10 mt-2 lg:mt-0">
           <h1 className="text-xs font-light tracking-[0.3em] text-[#0A0A0A] uppercase whitespace-nowrap">Harisha</h1>
           <h1 className="text-xs font-light tracking-[0.3em] text-[#0A0A0A] uppercase whitespace-nowrap mb-6">Designers</h1>
           <div className="w-8 h-[1px] bg-[#0A0A0A]/20"></div>
         </div>
         
-        {/* Scrollable Navigation Area */}
-        <div className="flex-1 overflow-y-auto pr-1 flex flex-col custom-scrollbar">
-          <nav className="flex flex-col gap-8 px-10">
+        {/* Scrollable Inner Nav Area */}
+        <div className="flex-1 overflow-y-auto hide-scrollbar flex flex-col">
+          <nav className="flex flex-col gap-6 px-8 lg:px-10">
             {menuItems.map((item) => {
               const isActive = item.path === "/admin/dashboard" 
                 ? pathname === item.path 
@@ -103,19 +129,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link 
                   key={item.name} 
                   href={item.path} 
-                  className={`flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 w-full ${isActive ? 'text-[#0A0A0A] translate-x-2' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:translate-x-1'}`}
+                  className={`group flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 w-full outline-none ${isActive ? 'text-[#0A0A0A] translate-x-2' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:translate-x-1'}`}
                 >
-                  <span className={`transition-transform duration-500 ${isActive ? 'scale-110' : 'scale-100'}`}>
+                  <span className={`flex-shrink-0 transition-transform duration-500 ${isActive ? 'scale-110' : 'scale-100'}`}>
                     {item.icon}
                   </span>
-                  {item.name}
+                  <span className="whitespace-nowrap mt-[2px]">{item.name}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* DYNAMIC COLLABORATORS SECTION */}
-          <div className="mt-12 mb-4 px-10">
+          <div className="mt-12 mb-4 px-8 lg:px-10">
             <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/30 block mb-6">
               Active Partners
             </span>
@@ -133,12 +158,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <Link 
                       key={partner.id} 
                       href={partnerPath}
-                      className={`flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 w-full ${isActive ? 'text-[#0A0A0A] translate-x-2' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:translate-x-1'}`}
+                      className={`group flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-500 w-full outline-none ${isActive ? 'text-[#0A0A0A] translate-x-2' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:translate-x-1'}`}
                     >
-                      <span className={`transition-transform duration-500 flex-shrink-0 ${isActive ? 'scale-110' : 'scale-100'}`}>
+                      <span className={`flex-shrink-0 transition-transform duration-500 ${isActive ? 'scale-110' : 'scale-100'}`}>
                         <Store size={14} strokeWidth={1.5} />
                       </span>
-                      <span className="truncate">{partner.brandName}</span>
+                      <span className="truncate mt-[2px]">{partner.brandName}</span>
                     </Link>
                   );
                 })
@@ -147,19 +172,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
         
-        {/* Logout Section */}
-        <div className="pt-8 mt-4 border-t border-[#0A0A0A]/10 flex-shrink-0 px-10">
-          <button onClick={handleLogout} className="group flex items-center gap-4 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-all duration-300 w-fit">
-            <LogOut size={14} strokeWidth={1.5} className="group-hover:-translate-x-1 transition-transform duration-300" />
-            Terminate Session
+        <div className="pt-8 mt-4 border-t border-[#0A0A0A]/10 flex-shrink-0 px-8 lg:px-10">
+          <button onClick={handleLogout} className="group flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-all duration-300 w-full outline-none">
+            <span className="flex-shrink-0 group-hover:-translate-x-1 transition-transform duration-300">
+              <LogOut size={16} strokeWidth={1.5} />
+            </span>
+            <span className="whitespace-nowrap mt-[2px]">Terminate Session</span>
           </button>
         </div>
 
       </aside>
       
-      {/* Dynamic Content Area */}
-      <main className="flex-1 p-6 sm:p-12 lg:p-20 relative h-screen overflow-y-auto">
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gray-200/20 blur-[120px] rounded-full pointer-events-none -z-10 -translate-y-1/2 translate-x-1/3" />
+      {/* MAIN CONTENT - Pushed down on mobile to clear the fixed top bar */}
+      <main className="flex-1 w-full lg:ml-64 lg:w-[calc(100%-256px)] min-h-screen p-6 pt-24 lg:pt-20 sm:p-12 lg:p-20 relative overflow-x-hidden">
+        <div className="fixed top-0 right-0 w-[800px] h-[800px] bg-gray-200/20 blur-[120px] rounded-full pointer-events-none -z-10 -translate-y-1/2 translate-x-1/3" />
         {children}
       </main>
       

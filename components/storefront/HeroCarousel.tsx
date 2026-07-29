@@ -86,10 +86,7 @@ const slides = [
   }
 ];
 
-// LUXURY TIMING 1: Slower, cinematic base transition (0.8s)
 const transitionSettings = { duration: 0.8, ease: [0.25, 1, 0.5, 1] };
-
-// LUXURY TIMING 2: Full cycle now takes exactly 6 Seconds
 const AUTO_PLAY_INTERVAL = 6000; 
 
 export default function HeroCarousel() {
@@ -118,69 +115,32 @@ export default function HeroCarousel() {
 
   return (
     <section 
-      // Maintained the exact ultra-flush spacing you approved
-      className="bg-[#FAFAFA] min-h-[75vh] flex items-start px-6 pt-2 md:pt-4 pb-8 lg:pb-10 -mt-8 md:-mt-12 lg:-mt-16 md:px-16 lg:px-24 selection:bg-[#0A0A0A] selection:text-white relative overflow-hidden z-10"
+      // FIX 1: pt-4 on mobile to snap tight to the marquee. pt-8 on desktop.
+      className="bg-[#FAFAFA] pt-4 lg:pt-8 pb-24 lg:pb-28 px-4 md:px-12 lg:px-24 selection:bg-[#0A0A0A] selection:text-white relative overflow-hidden z-10"
       onMouseEnter={() => setIsAutoPlaying(false)} 
       onMouseLeave={() => setIsAutoPlaying(true)} 
     >
       
-      {/* ==================== PINNED NAVIGATION CONTROLS ==================== */}
-      <div className="absolute bottom-4 lg:bottom-6 left-6 md:left-16 lg:left-24 right-6 md:right-16 lg:right-24 flex justify-between items-end z-50">
-        
-        <div className="flex items-center gap-4">
-          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]">
-            0{current + 1}
-          </span>
-          <div className="w-16 md:w-32 h-[1px] bg-[#0A0A0A]/10 relative overflow-hidden">
-            {/* The bar now takes exactly 6 seconds to fill, perfectly synced with the slide change */}
-            <motion.div 
-              key={current + (isAutoPlaying ? "-play" : "-pause")}
-              initial={{ width: isAutoPlaying ? "0%" : "100%" }}
-              animate={{ width: "100%" }}
-              transition={{ duration: 6, ease: "linear" }}
-              className="absolute top-0 left-0 h-full bg-[#0A0A0A]"
-            />
-          </div>
-          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]/30">
-            0{slides.length}
-          </span>
-        </div>
-
-        <div className="flex gap-4">
-          <button 
-            onClick={() => { prevSlide(); setIsAutoPlaying(false); }} 
-            className="group w-10 h-10 lg:w-12 lg:h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-transparent text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden"
-          >
-            <ArrowLeft size={16} strokeWidth={1.5} className="relative z-10 group-hover:-translate-x-1 transition-transform duration-300" />
-          </button>
-          <button 
-            onClick={() => { nextSlide(); setIsAutoPlaying(false); }} 
-            className="group w-10 h-10 lg:w-12 lg:h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-transparent text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden"
-          >
-            <ArrowRight size={16} strokeWidth={1.5} className="relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
-          </button>
-        </div>
-      </div>
-
       {/* ==================== DYNAMIC SLIDE CONTAINER ==================== */}
       <div className="max-w-[1500px] mx-auto w-full relative z-10">
         
         <AnimatePresence mode="wait">
           <motion.div
             key={current}
-            // LUXURY TIMING 3: Slide movement duration matched to 0.8s
             initial={{ opacity: 0, x: direction > 0 ? 60 : -60 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: direction > 0 ? -60 : 60, transition: { duration: 0.4 } }}
             transition={{ duration: 0.8, ease: [0.25, 1, 0.5, 1] }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center w-full"
+            // FIX 2: Removed mobile vertical centering. Uses lg:items-center only for desktop.
+            className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-16 lg:items-center w-full"
           >
             
             {/* TEXT COLUMN */}
-            <div className={`lg:col-span-6 flex flex-col justify-center h-full z-20 mt-4 md:mt-8
-              ${slides[current].align === 'left' ? 'order-2 lg:pl-12' : 'order-1 lg:pr-12'}
+            <div className={`w-full lg:col-span-6 flex flex-col z-20 
+              ${slides[current].align === 'left' ? 'lg:order-2 lg:pl-12' : 'lg:order-1 lg:pr-12'}
+              order-1 /* On mobile, text is ALWAYS on top */
             `}>
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-4 lg:gap-5">
                 
                 <div className="overflow-hidden">
                   <motion.span 
@@ -192,7 +152,7 @@ export default function HeroCarousel() {
                   </motion.span>
                 </div>
 
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.05em] text-[#0A0A0A] leading-[1.1] uppercase">
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.05em] text-[#0A0A0A] leading-[1.05] uppercase">
                   <div className="overflow-hidden pb-1">
                     <motion.span 
                       initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.3 } }} 
@@ -213,11 +173,11 @@ export default function HeroCarousel() {
                   </div>
                 </h1>
 
-                <div className="overflow-hidden mt-2">
+                <div className="overflow-hidden mt-1 lg:mt-2">
                   <motion.p 
                     initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%", opacity: 0, transition: { duration: 0.3 } }} 
                     transition={{ ...transitionSettings, delay: 0.25 } as any}
-                    className="text-xs md:text-sm font-medium text-[#0A0A0A]/60 leading-relaxed max-w-[420px]"
+                    className="text-xs md:text-sm lg:text-base font-medium text-[#0A0A0A]/60 leading-relaxed max-w-[480px]"
                   >
                     {slides[current].description}
                   </motion.p>
@@ -226,10 +186,10 @@ export default function HeroCarousel() {
                 <motion.div 
                   initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.3 } }} 
                   transition={{ ...transitionSettings, delay: 0.3 } as any}
-                  className="flex flex-wrap gap-2 mt-2"
+                  className="hidden sm:flex flex-wrap gap-2 mt-2"
                 >
                   {slides[current].features.map((feature, idx) => (
-                    <span key={idx} className="px-3 py-1.5 border border-[#0A0A0A]/10 text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 rounded-sm">
+                    <span key={idx} className="px-3 py-1.5 border border-[#0A0A0A]/10 text-[8px] lg:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 rounded-sm">
                       {feature}
                     </span>
                   ))}
@@ -241,7 +201,7 @@ export default function HeroCarousel() {
                 >
                   <Link 
                     href={slides[current].link}
-                    className="mt-6 flex items-center justify-between w-fit gap-6 text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors duration-300 group"
+                    className="mt-2 lg:mt-6 flex items-center justify-between w-fit gap-6 text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A] hover:text-[#0A0A0A]/50 transition-colors duration-300 group"
                   >
                     View {slides[current].category} 
                     <ArrowRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" strokeWidth={1.5} />
@@ -251,11 +211,13 @@ export default function HeroCarousel() {
             </div>
 
             {/* IMAGE COLUMN */}
-            <div className={`lg:col-span-6 h-[45vh] lg:h-[65vh] w-full max-w-[650px] mx-auto relative z-10 flex items-center justify-center
-              ${slides[current].align === 'left' ? 'order-1' : 'order-2'}
+            <div className={`w-full lg:col-span-6 flex items-center justify-center relative z-10
+              ${slides[current].align === 'left' ? 'lg:order-1' : 'lg:order-2'}
+              order-2 /* On mobile, image is ALWAYS on bottom */
             `}>
               
-              <div className="w-full h-full relative">
+              {/* FIX 3: Restored elegant editorial sizing (max-w-600px). Refined mobile height to fit perfectly. */}
+              <div className="w-full max-w-[500px] lg:max-w-[600px] h-[360px] sm:h-[450px] lg:h-[65vh] lg:max-h-[650px] relative mx-auto">
                 <motion.div
                   initial={{ scale: 0.95, opacity: 0, borderRadius: "60px" }}
                   animate={{ scale: 1, opacity: 1, borderRadius: "24px" }}
@@ -266,7 +228,6 @@ export default function HeroCarousel() {
                   <motion.img 
                     initial={{ scale: 1.15 }}
                     animate={{ scale: 1 }}
-                    // LUXURY TIMING 4: Image zoom relaxed to 1.5s for a cinematic settle effect
                     transition={{ duration: 1.5, ease: [0.25, 1, 0.5, 1] } as any}
                     src={slides[current].image} 
                     alt={slides[current].title}
@@ -281,6 +242,44 @@ export default function HeroCarousel() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* ==================== PINNED NAVIGATION CONTROLS ==================== */}
+      <div className="absolute bottom-6 left-4 right-4 lg:left-24 lg:right-24 flex justify-between items-end z-50 pointer-events-none">
+        
+        <div className="flex items-center gap-2 sm:gap-4 pointer-events-auto bg-white/80 backdrop-blur-md px-4 py-2.5 lg:bg-transparent lg:backdrop-blur-none lg:p-0 rounded-full lg:rounded-none shadow-sm lg:shadow-none">
+          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]">
+            0{current + 1}
+          </span>
+          <div className="w-16 sm:w-20 md:w-32 h-[1px] bg-[#0A0A0A]/20 relative overflow-hidden">
+            <motion.div 
+              key={current + (isAutoPlaying ? "-play" : "-pause")}
+              initial={{ width: isAutoPlaying ? "0%" : "100%" }}
+              animate={{ width: "100%" }}
+              transition={{ duration: 6, ease: "linear" }}
+              className="absolute top-0 left-0 h-full bg-[#0A0A0A]"
+            />
+          </div>
+          <span className="text-[10px] font-bold tracking-[0.3em] text-[#0A0A0A]/40">
+            0{slides.length}
+          </span>
+        </div>
+
+        <div className="flex gap-2 sm:gap-4 pointer-events-auto">
+          <button 
+            onClick={() => { prevSlide(); setIsAutoPlaying(false); }} 
+            className="group w-10 h-10 lg:w-12 lg:h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-white/80 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden shadow-sm lg:shadow-none"
+          >
+            <ArrowLeft size={16} strokeWidth={1.5} className="relative z-10 group-hover:-translate-x-1 transition-transform duration-300" />
+          </button>
+          <button 
+            onClick={() => { nextSlide(); setIsAutoPlaying(false); }} 
+            className="group w-10 h-10 lg:w-12 lg:h-12 flex items-center justify-center rounded-full border border-[#0A0A0A]/20 bg-white/80 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none text-[#0A0A0A] hover:border-[#0A0A0A] transition-all duration-300 relative overflow-hidden shadow-sm lg:shadow-none"
+          >
+            <ArrowRight size={16} strokeWidth={1.5} className="relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
+          </button>
+        </div>
+      </div>
+
     </section>
   );
 }

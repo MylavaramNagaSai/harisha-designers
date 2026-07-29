@@ -22,9 +22,8 @@ export default function Home() {
       <Navbar />
 
       {/* SECTION 1: THE HOOK (Shoppable Hero) */}
-      <div className="pt-24">
-        <HeroCarousel />
-      </div>
+      {/* FIX APPLIED: Removed the <div className="pt-24"> wrapper so the carousel snaps perfectly to the Navbar */}
+      <HeroCarousel />
 
       {/* SECTION 2: VISUAL NAVIGATION (Quick Links) */}
       <CategoryStrip />

@@ -1,22 +1,22 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { use } from "react";
+import { useParams } from "next/navigation";
 import ProductFormFactory from "@/components/admin/ProductFormFactory";
 
-export default function CategoryPage({ params }: { params: Promise<{ department: string, category: string }> }) {
-  // Safely unwrap the async params (Next.js 15 pattern)
-  const resolvedParams = use(params);
+export default function CategoryProductUploadPage() {
+  const params = useParams();
   
-  // Format the URL slugs back into readable titles
-  const formatName = (slug: string) => slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  // Safely extract the URL parameters (Only 2 levels deep here!)
+  const department = typeof params.department === 'string' ? params.department : "";
+  const category = typeof params.category === 'string' ? params.category : "";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
+    <div className="pb-20">
       <ProductFormFactory 
-        department={resolvedParams.department} 
-        category={formatName(resolvedParams.category)} 
+        department={department} 
+        category={category} 
+        // We do not pass 'item' here because this route stops at the category level
       />
-    </motion.div>
+    </div>
   );
 }

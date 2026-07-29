@@ -63,7 +63,7 @@ export default function AddressBookPage() {
           setFormData(prev => ({
             ...prev,
             mandal: data.city || prev.mandal,
-            district: data.region || prev.district, // Usually IP gives region for district
+            district: data.region || prev.district,
             state: data.region || prev.state,
             pincode: data.postal || prev.pincode,
             country: data.country_name || prev.country
@@ -174,19 +174,29 @@ export default function AddressBookPage() {
   };
 
   if (isLoading) {
-    return <div className="h-full flex items-center justify-center min-h-[40vh]"><Loader2 className="animate-spin text-[#0A0A0A]/20" /></div>;
+    return (
+      <div className="h-[50vh] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="animate-spin text-[#0A0A0A]/30 w-8 h-8 md:w-10 md:h-10" />
+        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Loading Book...</span>
+      </div>
+    );
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.5 }}
+      className="pb-24 lg:pb-12"
+    >
       
-      {/* Header */}
-      <header className="mb-10 border-b border-[#0A0A0A]/10 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      {/* FLUID HEADER */}
+      <header className="mb-6 md:mb-10 border-b border-[#0A0A0A]/10 pb-5 md:pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 md:gap-6">
         <div>
-          <h1 className="text-2xl font-light tracking-[0.15em] text-[#0A0A0A] uppercase">
+          <h1 className="text-xl md:text-3xl lg:text-4xl font-light tracking-[0.15em] md:tracking-[0.2em] text-[#0A0A0A] uppercase">
             Address Book
           </h1>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-2">
+          <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-2 md:mt-3 leading-relaxed">
             Manage your shipping destinations
           </p>
         </div>
@@ -194,9 +204,9 @@ export default function AddressBookPage() {
         {!isAddingNew && (
           <button 
             onClick={() => setIsAddingNew(true)}
-            className="w-max px-6 py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-2 shadow-lg rounded-sm"
+            className="w-full sm:w-auto px-6 py-3.5 md:py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 shadow-md rounded-sm shrink-0"
           >
-            <Plus size={14} /> Add New Address
+            <Plus size={14} className="md:w-4 md:h-4" /> Add New Address
           </button>
         )}
       </header>
@@ -208,30 +218,30 @@ export default function AddressBookPage() {
             key="form"
             initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
             onSubmit={handleSaveAddress} 
-            className="bg-[#FAFAFA] border border-[#0A0A0A]/5 p-6 md:p-10 flex flex-col gap-8 shadow-sm rounded-sm"
+            className="bg-[#FAFAFA] border border-[#0A0A0A]/5 p-5 md:p-8 lg:p-10 flex flex-col gap-6 md:gap-8 shadow-sm rounded-sm"
           >
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2 md:mb-4">
               <button 
                 type="button" 
                 onClick={() => { setIsAddingNew(false); setLocationError(""); }}
-                className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 hover:text-[#0A0A0A] w-max transition-colors"
+                className="flex items-center gap-1.5 md:gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 hover:text-[#0A0A0A] w-max transition-colors"
               >
-                <ArrowLeft size={12} /> Back to Addresses
+                <ArrowLeft size={12} className="md:w-4 md:h-4" /> Back to Addresses
               </button>
 
-              <div className="flex flex-col items-end gap-2">
+              <div className="flex flex-col items-start md:items-end gap-2 w-full md:w-auto mt-2 md:mt-0">
                 <button 
                   type="button"
                   onClick={handleGetLocation}
                   disabled={isFetchingLocation}
-                  className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2.5 rounded-sm hover:bg-blue-100 transition-colors disabled:opacity-50"
+                  className="w-full md:w-auto flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] bg-blue-50 text-blue-700 border border-blue-200 px-4 py-3.5 md:py-2.5 rounded-sm hover:bg-blue-100 transition-colors disabled:opacity-50"
                 >
-                  {isFetchingLocation ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} />}
+                  {isFetchingLocation ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : <LocateFixed size={14} className="md:w-4 md:h-4" />}
                   {isFetchingLocation ? "Locating..." : "Auto-Fill via Live Location"}
                 </button>
                 {/* DYNAMIC FEEDBACK TEXT */}
                 {locationError && (
-                  <span className={`text-[9px] font-bold uppercase tracking-widest ${locationError.includes("failed") || locationError.includes("denied") ? "text-red-500" : "text-[#0A3622]"}`}>
+                  <span className={`text-[8px] md:text-[9px] font-bold uppercase tracking-widest leading-relaxed ${locationError.includes("failed") || locationError.includes("denied") ? "text-red-500" : "text-[#0A3622]"}`}>
                     {locationError}
                   </span>
                 )}
@@ -239,55 +249,55 @@ export default function AddressBookPage() {
             </div>
 
             {/* Form Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Full Name *</label>
-                <input required name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="e.g. Harisha" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Full Name *</label>
+                <input required name="fullName" value={formData.fullName} onChange={handleInputChange} placeholder="e.g. Harisha" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
               </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Mobile Number *</label>
-                <input required name="mobileNumber" value={formData.mobileNumber} onChange={handleInputChange} placeholder="e.g. +91 98765 43210" type="tel" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Mobile Number *</label>
+                <input required name="mobileNumber" value={formData.mobileNumber} onChange={handleInputChange} placeholder="e.g. +91 98765 43210" type="tel" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">House / Apartment / Flat No. *</label>
-              <input required name="houseNumber" value={formData.houseNumber} onChange={handleInputChange} placeholder="e.g. Flat 402, Block B" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+            <div className="flex flex-col gap-1.5 md:gap-2">
+              <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">House / Apartment / Flat No. *</label>
+              <input required name="houseNumber" value={formData.houseNumber} onChange={handleInputChange} placeholder="e.g. Flat 402, Block B" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Street Name / Area *</label>
-              <input required name="street" value={formData.street} onChange={handleInputChange} placeholder="e.g. Jubilee Hills Road No. 36" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+            <div className="flex flex-col gap-1.5 md:gap-2">
+              <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Street Name / Area *</label>
+              <input required name="street" value={formData.street} onChange={handleInputChange} placeholder="e.g. Jubilee Hills Road No. 36" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">City / Mandal *</label>
-                <input required name="mandal" value={formData.mandal} onChange={handleInputChange} placeholder="e.g. Hyderabad" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">City / Mandal *</label>
+                <input required name="mandal" value={formData.mandal} onChange={handleInputChange} placeholder="e.g. Hyderabad" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
               </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">District *</label>
-                <input required name="district" value={formData.district} onChange={handleInputChange} placeholder="e.g. Hyderabad District" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">State / Province *</label>
-                <input required name="state" value={formData.state} onChange={handleInputChange} placeholder="e.g. Telangana" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pincode / ZIP *</label>
-                <input required name="pincode" value={formData.pincode} onChange={handleInputChange} placeholder="e.g. 500033" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Country *</label>
-                <input required name="country" value={formData.country} onChange={handleInputChange} placeholder="e.g. India" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2 text-xs font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">District *</label>
+                <input required name="district" value={formData.district} onChange={handleInputChange} placeholder="e.g. Hyderabad District" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
               </div>
             </div>
 
-            <button type="submit" disabled={isSaving} className="mt-6 w-full py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 shadow-xl rounded-sm">
-              {isSaving ? <Loader2 size={16} className="animate-spin" /> : "Save Address To Account"}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">State / Province *</label>
+                <input required name="state" value={formData.state} onChange={handleInputChange} placeholder="e.g. Telangana" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+              </div>
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pincode / ZIP *</label>
+                <input required name="pincode" value={formData.pincode} onChange={handleInputChange} placeholder="e.g. 500033" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+              </div>
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Country *</label>
+                <input required name="country" value={formData.country} onChange={handleInputChange} placeholder="e.g. India" className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-2.5 md:py-2 text-xs md:text-sm font-bold tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/20 outline-none focus:border-[#0A0A0A] transition-colors" />
+              </div>
+            </div>
+
+            <button type="submit" disabled={isSaving} className="mt-4 md:mt-6 w-full py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 shadow-md rounded-sm">
+              {isSaving ? <Loader2 size={16} className="animate-spin md:w-4 md:h-4" /> : "Save Address To Account"}
             </button>
           </motion.form>
 
@@ -296,39 +306,39 @@ export default function AddressBookPage() {
           <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {addresses.length === 0 ? (
               
-              <div className="flex flex-col items-center justify-center py-20 text-center bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm">
-                <MapPin size={28} className="text-[#0A0A0A]/20 mb-6" strokeWidth={1.5} />
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2">No Addresses Saved</h3>
-                <p className="text-[11px] text-[#0A0A0A]/50 max-w-sm mb-8 tracking-wide">Add a local or international address to expedite your luxury checkout experience.</p>
+              <div className="flex flex-col items-center justify-center py-16 md:py-24 text-center bg-[#FAFAFA] border border-[#0A0A0A]/5 border-dashed rounded-sm px-4">
+                <MapPin size={32} className="text-[#0A0A0A]/20 mb-4 md:mb-6 md:w-10 md:h-10" strokeWidth={1.5} />
+                <h3 className="text-[11px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1.5 md:mb-2">No Addresses Saved</h3>
+                <p className="text-[9px] md:text-[10px] font-medium text-[#0A0A0A]/50 max-w-sm mb-6 md:mb-8 tracking-widest uppercase leading-relaxed">Add a local or international address to expedite your luxury checkout experience.</p>
               </div>
 
             ) : (
               
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 {addresses.map((addr) => (
-                  <div key={addr.id} className="relative flex flex-col p-6 border border-[#0A0A0A]/10 bg-white hover:border-[#0A0A0A]/30 transition-colors shadow-sm rounded-sm">
+                  <div key={addr.id} className="relative flex flex-col p-5 md:p-6 lg:p-8 border border-[#0A0A0A]/10 bg-white hover:border-[#0A0A0A]/30 transition-colors shadow-sm rounded-sm">
                     
                     <button 
                       onClick={() => handleDelete(addr.id)}
-                      className="absolute top-6 right-6 text-[#0A0A0A]/30 hover:text-red-600 transition-colors"
+                      className="absolute top-4 right-4 md:top-6 md:right-6 text-[#0A0A0A]/30 hover:text-red-600 hover:bg-red-50 transition-colors p-2 rounded-sm"
                       title="Delete Address"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={16} className="md:w-4 md:h-4" />
                     </button>
 
-                    <h4 className="text-sm font-bold tracking-widest text-[#0A0A0A] uppercase mb-4 pr-8">
+                    <h4 className="text-[11px] md:text-sm font-bold tracking-[0.15em] text-[#0A0A0A] uppercase mb-3 md:mb-4 pr-10 truncate">
                       {addr.fullName}
                     </h4>
                     
-                    <div className="flex flex-col gap-1.5 text-xs text-[#0A0A0A]/70 tracking-wide uppercase leading-relaxed">
-                      <p>{addr.houseNumber}, {addr.street}</p>
-                      <p>{addr.mandal}, {addr.district}</p>
-                      <p className="font-medium text-[#0A0A0A] mt-1">{addr.state}, {addr.country} — {addr.pincode}</p>
+                    <div className="flex flex-col gap-1 md:gap-1.5 text-[9px] md:text-xs text-[#0A0A0A]/70 tracking-wider md:tracking-wide uppercase leading-relaxed pr-2">
+                      <p className="truncate">{addr.houseNumber}, {addr.street}</p>
+                      <p className="truncate">{addr.mandal}, {addr.district}</p>
+                      <p className="font-bold text-[#0A0A0A] mt-1 truncate">{addr.state}, {addr.country} — {addr.pincode}</p>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-[#0A0A0A]/5 flex items-center justify-between">
-                      <span className="text-[9px] font-bold tracking-[0.2em] text-[#0A0A0A]/40 uppercase">Mobile Contact</span>
-                      <span className="text-xs font-medium tracking-widest text-[#0A0A0A]">{addr.mobileNumber}</span>
+                    <div className="mt-5 md:mt-6 pt-3 md:pt-4 border-t border-[#0A0A0A]/5 flex items-center justify-between">
+                      <span className="text-[8px] md:text-[9px] font-bold tracking-[0.2em] text-[#0A0A0A]/40 uppercase">Mobile Contact</span>
+                      <span className="text-[10px] md:text-xs font-bold tracking-widest text-[#0A0A0A]">{addr.mobileNumber}</span>
                     </div>
 
                   </div>

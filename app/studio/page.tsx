@@ -35,12 +35,11 @@ const formatUrl = (str: string) => {
 };
 
 // --- HIGH-END PHYSICS VARIANTS ---
-// Added `: any` to permanently bypass Vercel's strict type checking
 const pageStagger: any = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: { staggerChildren: 0.15, delayChildren: 0.3 }
+    transition: { staggerChildren: 0.15, delayChildren: 0.2 }
   }
 };
 
@@ -52,9 +51,8 @@ const columnStagger: any = {
   }
 };
 
-// Uses spring physics for a buttery, weighted entrance
 const springItem: any = {
-  hidden: { opacity: 0, y: 30, rotateX: 10 },
+  hidden: { opacity: 0, y: 15, rotateX: 5 },
   show: { 
     opacity: 1, 
     y: 0, 
@@ -63,12 +61,12 @@ const springItem: any = {
   }
 };
 
-// Smooth, cinematic line draw
 const lineDraw: any = {
-  hidden: { scaleX: 0, originX: 0 },
+  hidden: { scaleX: 0, opacity: 0 }, 
   show: { 
-    scaleX: 1, 
-    transition: { duration: 1.5, ease: [0.16, 1, 0.3, 1] } 
+    scaleX: 1,
+    opacity: 1,
+    transition: { duration: 1.2, ease: [0.16, 1, 0.3, 1] } 
   }
 };
 
@@ -85,44 +83,44 @@ export default function StudioDirectoryPage() {
         <div className="absolute top-[40%] right-[-10%] w-[500px] h-[500px] bg-[#4A5568]/[0.03] blur-[100px] rounded-full pointer-events-none -z-10"></div>
 
         {/* --- HERO SECTION --- */}
-        <div className="w-full pt-20 pb-24 px-6 lg:px-12 flex flex-col items-center justify-center relative z-10">
+        <div className="w-full pt-6 sm:pt-12 lg:pt-16 pb-12 sm:pb-24 px-4 sm:px-6 lg:px-12 flex flex-col items-center justify-center relative z-10">
           <motion.div 
-            initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
+            initial={{ opacity: 0, y: 30, filter: "blur(5px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="text-center max-w-4xl mx-auto flex flex-col items-center"
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            className="text-center max-w-4xl mx-auto flex flex-col items-center w-full"
           >
             {/* Breadcrumb */}
-            <div className="flex items-center justify-center gap-3 text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-10">
+            <div className="flex items-center justify-center gap-2 sm:gap-3 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-6 sm:mb-10">
               <Link href="/" className="hover:text-[#0A3622] transition-colors">Home</Link>
               <span className="w-1 h-1 rounded-full bg-[#0A0A0A]/20"></span>
               <span className="text-[#0A0A0A]">Studio</span>
             </div>
 
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.3em] text-[#0A0A0A] uppercase mb-10 leading-tight mr-[-0.3em]">
-              The <span className="font-bold text-[#0A3622]">Studio</span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light tracking-[0.2em] sm:tracking-[0.3em] text-[#0A0A0A] uppercase mb-6 sm:mb-10 leading-tight mr-[-0.2em] sm:mr-[-0.3em]">
+              The <span className="font-bold text-[#0A3622] block sm:inline mt-2 sm:mt-0">Studio</span>
             </h1>
             
             <motion.div 
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
-              transition={{ delay: 0.5, duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-              className="w-16 h-[1px] bg-[#0A3622]/40 mb-10"
+              transition={{ delay: 0.4, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              className="w-12 sm:w-16 h-[1px] bg-[#0A3622]/40 mb-6 sm:mb-10"
             />
             
-            <p className="text-[12px] md:text-[13px] tracking-[0.15em] text-[#0A0A0A]/50 max-w-2xl mx-auto leading-[2em] uppercase font-medium">
+            <p className="text-[11px] sm:text-[13px] tracking-[0.15em] text-[#0A0A0A]/50 max-w-[90%] sm:max-w-2xl mx-auto leading-[2em] uppercase font-medium">
               Step inside the heart of our craftsmanship. Discover our bespoke design process, explore seasonal lookbooks, and connect with our virtual styling atelier.
             </p>
           </motion.div>
         </div>
 
         {/* --- EDITORIAL CATEGORY GRID --- */}
-        <div className="w-full px-6 lg:px-16 xl:px-24 pb-40 relative z-10 flex-1">
+        <div className="w-full px-4 sm:px-6 lg:px-16 xl:px-24 pb-32 sm:pb-40 relative z-10 flex-1">
           <motion.div 
             variants={pageStagger}
             initial="hidden"
             animate="show"
-            className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-12 gap-y-20"
+            className="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 sm:gap-x-12 gap-y-16 sm:gap-y-20"
           >
             {Object.entries(studioMenuData).map(([category, items]) => (
               <motion.div 
@@ -130,49 +128,37 @@ export default function StudioDirectoryPage() {
                 variants={columnStagger}
                 className="flex flex-col h-full"
               >
-                {/* Category Header with Animated Line */}
-                <motion.div variants={springItem} className="mb-8">
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#0A0A0A]">
-                    {category}
-                  </h3>
-                  <motion.div variants={lineDraw} className="w-full h-[1px] bg-[#0A0A0A]/10 mt-5" />
+                {/* Header centers on mobile, left-aligns on desktop */}
+                <motion.div variants={springItem} className="mb-4 sm:mb-8 flex flex-col items-center md:items-start">
+                  <div className="min-h-[2.5rem] sm:min-h-[3rem] flex items-end justify-center md:justify-start pb-1 w-full">
+                    <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.25em] text-[#0A0A0A] leading-snug text-center md:text-left w-full">
+                      {category}
+                    </h3>
+                  </div>
+                  {/* Animates from center on mobile, from left on desktop */}
+                  <motion.div variants={lineDraw} className="w-full h-[1px] bg-[#0A0A0A]/10 mt-2 sm:mt-4 origin-center md:origin-left" />
                 </motion.div>
                 
-                {/* Links with Interactive Physics Hover */}
-                <ul className="flex flex-col gap-1 flex-1">
+                {/* List takes w-full, forcing all items flush to the left edge perfectly */}
+                <ul className="flex flex-col gap-2.5 sm:gap-3 flex-1 pt-1 w-full">
                   {items.map((item) => {
                     const href = `/studio/${formatUrl(category)}/${formatUrl(item)}`;
                     return (
                       <motion.li 
                         key={item}
                         variants={springItem}
-                        initial="initial"
-                        whileHover="hover"
-                        className="relative flex items-center overflow-hidden py-2"
+                        className="relative flex items-center overflow-hidden py-1 sm:py-1.5 group w-full"
                       >
-                        <Link href={href} className="w-full block">
+                        <Link href={href} className="w-full block text-left">
                           
-                          {/* The Arrow (Snaps in on hover) */}
-                          <motion.div
-                            variants={{
-                              initial: { x: -20, opacity: 0 },
-                              hover: { x: 0, opacity: 1, transition: { type: "spring", stiffness: 400, damping: 17 } }
-                            }}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 text-[#0A3622]"
-                          >
+                          {/* Desktop Arrow: Slides in from left */}
+                          <div className="absolute left-0 top-1/2 -translate-y-1/2 text-[#0A3622] hidden sm:flex items-center opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 ease-out">
                             <ArrowRight size={14} strokeWidth={2} />
-                          </motion.div>
+                          </div>
 
-                          {/* The Text (Slides over dynamically) */}
-                          <motion.span 
-                            variants={{
-                              initial: { x: 0, color: "rgba(10, 10, 10, 0.5)" },
-                              hover: { x: 24, color: "#0A3622", transition: { type: "spring", stiffness: 400, damping: 17 } }
-                            }}
-                            className="text-[13px] tracking-[0.05em] font-medium block"
-                          >
+                          <span className="text-xs sm:text-[13px] tracking-[0.05em] font-medium block leading-snug text-[#0A0A0A]/80 sm:group-hover:translate-x-6 group-hover:text-[#0A3622] transition-all duration-300 ease-out">
                             {item}
-                          </motion.span>
+                          </span>
 
                         </Link>
                       </motion.li>
@@ -185,7 +171,7 @@ export default function StudioDirectoryPage() {
         </div>
       </main>
 
-      <Footer />
+  
     </>
   );
 }
