@@ -91,7 +91,6 @@ export default function BespokeAtelierAdminPage() {
   const fetchOrders = async () => {
     try {
       const snapshot = await getDocs(collection(db, "custom_orders"));
-      // FIX APPLIED: Cast the mapped result as any[] to bypass strict TypeScript checking on doc.totalAmount
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
       
       data.sort((a: any, b: any) => {
@@ -386,7 +385,8 @@ export default function BespokeAtelierAdminPage() {
     }
     setWorkImages(legacyWorks);
 
-    setVideoFile(typeof order.video === 'string' && order.video ? { url: order.video, preview: '', description: '' } : null);
+    // FIX APPLIED: Only passing url to comply with the videoFile state interface
+    setVideoFile(typeof order.video === 'string' && order.video ? { url: order.video } : null);
 
     setEditingId(safeRender(order.id));
     setIsFormOpen(true);
