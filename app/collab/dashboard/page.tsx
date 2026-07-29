@@ -205,8 +205,13 @@ export default function CollabDashboardOverview() {
 
         const historyQuery = query(collection(db, "collab_settlements"), where("collabId", "==", collabId));
         const historySnap = await getDocs(historyQuery);
-        const historyData = historySnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        historyData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        
+        // FIX: Added 'as any' to bypass TypeScript error during Vercel build
+        const historyData = historySnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+        
+        // FIX: Explicitly set 'a' and 'b' to 'any'
+        historyData.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        
         setSettlementHistory(historyData);
 
         setDbCache({
