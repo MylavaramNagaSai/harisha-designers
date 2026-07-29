@@ -91,7 +91,8 @@ export default function BespokeAtelierAdminPage() {
   const fetchOrders = async () => {
     try {
       const snapshot = await getDocs(collection(db, "custom_orders"));
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      // FIX APPLIED: Cast the mapped result as any[] to bypass strict TypeScript checking on doc.totalAmount
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
       
       data.sort((a: any, b: any) => {
         const aPri = a.isPriority || a.priority || false;
@@ -370,7 +371,7 @@ export default function BespokeAtelierAdminPage() {
     const legacyMeasurements = [];
     if (order.measurementPicUrl) legacyMeasurements.push({ url: order.measurementPicUrl, preview: order.measurementPicUrl, description: "Legacy Measurement" });
     if (Array.isArray(order.measurements)) {
-       order.measurements.forEach(m => {
+       order.measurements.forEach((m: any) => {
           if (m && m.url) legacyMeasurements.push({ url: m.url, preview: m.url, description: safeRender(m.description) });
        });
     }
@@ -379,13 +380,13 @@ export default function BespokeAtelierAdminPage() {
     const legacyWorks = [];
     if (order.extraWorkPicUrl) legacyWorks.push({ url: order.extraWorkPicUrl, preview: order.extraWorkPicUrl, description: "Legacy Reference" });
     if (Array.isArray(order.workImages)) {
-       order.workImages.forEach(w => {
+       order.workImages.forEach((w: any) => {
           if (w && w.url) legacyWorks.push({ url: w.url, preview: w.url, description: safeRender(w.description) });
        });
     }
     setWorkImages(legacyWorks);
 
-    setVideoFile(typeof order.video === 'string' && order.video ? { url: order.video } : null);
+    setVideoFile(typeof order.video === 'string' && order.video ? { url: order.video, preview: '', description: '' } : null);
 
     setEditingId(safeRender(order.id));
     setIsFormOpen(true);
