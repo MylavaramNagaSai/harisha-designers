@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { 
   LayoutDashboard, LogOut, Loader2, ShoppingBag, 
-  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X 
+  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X, Wallet 
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -72,6 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: "Broadcast", path: "/admin/dashboard/broadcast", icon: <Send size={16} strokeWidth={1.5} /> },
     { name: "Warehouse", path: "/admin/dashboard/warehouse", icon: <Archive size={16} strokeWidth={1.5} /> },
     { name: "Live Stats", path: "/admin/dashboard/live-stats", icon: <Activity size={16} strokeWidth={1.5} /> },
+    { name: "Accounting", path: "/admin/dashboard/accounting", icon: <Wallet size={16} strokeWidth={1.5} /> },
     { name: "Issue Coupons", path: "/admin/dashboard/issue-coupons", icon: <Ticket size={16} strokeWidth={1.5} /> },
     { name: "Custom Design", path: "/admin/dashboard/custom", icon: <Scissors size={16} strokeWidth={1.5} /> },
     { name: "Custom Orders", path: "/admin/dashboard/custom-orders", icon: <PenTool size={16} strokeWidth={1.5} /> },
@@ -89,7 +90,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-0.5">Admin Portal</span>
           <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] truncate">Harisha Designers</span>
         </div>
-        {/* Hamburger Menu on the Top Right */}
         <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 -mr-2 text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-sm transition-colors">
           <Menu size={20} strokeWidth={1.5} />
         </button>
@@ -106,7 +106,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* --- PERFECTED FIXED SIDEBAR --- */}
       <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAFAFA] z-50 flex flex-col py-8 lg:py-12 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
         
-        {/* Mobile Close Button inside Sidebar */}
         <button onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden absolute top-5 right-5 p-2 text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-full transition-colors">
           <X size={18} strokeWidth={1.5} />
         </button>
@@ -118,8 +117,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
         
         {/* Scrollable Inner Nav Area */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar flex flex-col">
-          <nav className="flex flex-col gap-6 px-8 lg:px-10">
+        <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pr-2">
+          <nav className="flex flex-col gap-8 px-8 lg:px-10">
             {menuItems.map((item) => {
               const isActive = item.path === "/admin/dashboard" 
                 ? pathname === item.path 
@@ -141,10 +140,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div className="mt-12 mb-4 px-8 lg:px-10">
-            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/30 block mb-6">
+            <span className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/30 block mb-8">
               Active Partners
             </span>
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-8">
               {isCollabsLoading ? (
                 <Loader2 size={14} className="animate-spin text-[#0A0A0A]/30" />
               ) : approvedCollabs.length === 0 ? (
@@ -183,7 +182,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       </aside>
       
-      {/* MAIN CONTENT - Pushed down on mobile to clear the fixed top bar */}
       <main className="flex-1 w-full lg:ml-64 lg:w-[calc(100%-256px)] min-h-screen p-6 pt-24 lg:pt-20 sm:p-12 lg:p-20 relative overflow-x-hidden">
         <div className="fixed top-0 right-0 w-[800px] h-[800px] bg-gray-200/20 blur-[120px] rounded-full pointer-events-none -z-10 -translate-y-1/2 translate-x-1/3" />
         {children}

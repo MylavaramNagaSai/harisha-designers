@@ -39,20 +39,57 @@ const getInitials = (name?: string | null, email?: string | null) => {
 const getProductPrice = (product: any) => {
   const offerPrice = Number(product.pricing?.offerPrice || product.offerPrice || product.price || 0);
   const mrp = Number(product.pricing?.mrp || product.mrp || 0);
-  
   return offerPrice > 0 ? offerPrice : mrp;
 };
+
+// --- DYNAMIC MEGA MENU FOR NEWLY ADDED DEPARTMENTS ---
+const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKey: string, closeMenu: () => void }) => {
+  if (!columns || Object.keys(columns).length === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 10 }}
+      transition={{ duration: 0.2 }}
+      className="absolute top-full left-0 w-max min-w-[500px] bg-white border border-[#0A0A0A]/10 shadow-[0_30px_60px_rgba(10,54,34,0.15)] rounded-sm p-8 z-50 flex gap-12"
+    >
+      {Object.entries(columns).map(([colName, items]: [string, any]) => (
+        <div key={colName} className="flex flex-col gap-4 min-w-[140px]">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-2">
+            {colName}
+          </h3>
+          <ul className="flex flex-col gap-3">
+            {Array.isArray(items) && items.map((item, idx) => (
+              <li key={idx}>
+                <Link
+                  href={`/${deptKey}/${item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')}`}
+                  onClick={closeMenu}
+                  className="text-[10.5px] font-medium text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:translate-x-1 transition-all block"
+                >
+                  {item}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </motion.div>
+  );
+};
+
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname(); 
   
-  // --- DESKTOP MENU STATE ---
+  // --- DESKTOP & MOBILE MENU STATE ---
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  
-  // --- MOBILE MENU STATE ---
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
+  // --- DYNAMIC STRUCTURE STATE ---
+  const [navStructure, setNavStructure] = useState<any>(null);
+
   // --- GLOBAL CONTEXT STATES ---
   const { cartCount, addToCart } = useCart() as any;
   const { wishlistCount } = useWishlist() as any;
@@ -63,7 +100,7 @@ export default function Navbar() {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  // --- UPGRADED MARQUEE STATE ---
+  // --- MARQUEE STATE ---
   const [marqueeUpdates, setMarqueeUpdates] = useState<string[]>([
     "WELCOME TO HARISHA DESIGNERS. BOOK YOUR EXCLUSIVE CONSULTATION TODAY."
   ]);
@@ -78,7 +115,40 @@ export default function Navbar() {
   const [isSearching, setIsSearching] = useState(false);
   const [hasFetchedProducts, setHasFetchedProducts] = useState(false);
 
-  // --- BANK-LEVEL SECURE LOGOUT ---
+  // --- FETCH DYNAMIC DEPARTMENTS FROM FIREBASE ---
+  useEffect(() => {
+    const unsubNav = onSnapshot(doc(db, "settings", "product_structure"), (docSnap) => {
+      if (docSnap.exists()) {
+        setNavStructure(docSnap.data());
+      }
+    });
+    return () => unsubNav();
+  }, []);
+
+  // --- COMPILE & ALPHABETIZE FINAL MENU LIST ---
+  const dynamicMenus = navStructure ? Object.entries(navStructure).map(([key, val]: any) => ({
+    key,
+    title: val.title || key.toUpperCase(),
+    columns: val.columns || {}
+  })) : [
+    { key: 'women', title: 'WOMEN', columns: {} },
+    { key: 'men', title: 'MEN', columns: {} },
+    { key: 'kids', title: 'KIDS', columns: {} },
+    { key: 'designer', title: 'DESIGNER', columns: {} },
+    { key: 'accessories', title: 'ACCESSORIES', columns: {} }
+  ];
+
+  const finalMenus = [...dynamicMenus];
+  
+  // Ensure "Studio" is injected if it's not managed via Firebase
+  if (!finalMenus.find(m => m.key === 'studio')) {
+    finalMenus.push({ key: 'studio', title: 'STUDIO', columns: {} });
+  }
+
+  // --- STRICT A-Z ALPHABETICAL SORTING ---
+  finalMenus.sort((a, b) => a.title.localeCompare(b.title));
+
+  // --- SECURE LOGOUT ---
   const handleSecureLogout = async () => {
     try {
       setIsProfileOpen(false);
@@ -194,8 +264,8 @@ export default function Navbar() {
     return () => { document.body.style.overflow = 'auto'; };
   }, [isMobileMenuOpen]);
 
-  const handleToggle = (menuName: string) => {
-    setActiveMenu(activeMenu === menuName ? null : menuName);
+  const handleToggle = (menuKey: string) => {
+    setActiveMenu(activeMenu === menuKey ? null : menuKey);
     setIsProfileOpen(false);
   };
 
@@ -235,32 +305,45 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* ZONE 2: DESKTOP MEGA MENU (HIDDEN ON MOBILE) */}
+          {/* ZONE 2: DESKTOP MEGA MENU (DYNAMIC FROM FIREBASE) */}
           <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-14 h-full px-4">
             <div className="h-full flex items-center py-4">
               <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
                 Home
               </Link>
             </div>
-            {["Women", "Men", "Kids", "Designer", "Studio", "Accessories"].map((menu) => (
-              <div key={menu} className={`relative h-full flex items-center py-4 dropdown-anchor`}>
+            
+            {/* Dynamic Rendering of Departments */}
+            {finalMenus.map((menu) => (
+              <div key={menu.key} className={`relative h-full flex items-center py-4 dropdown-anchor`}>
                 <button 
                   type="button"
-                  onClick={() => handleToggle(menu)}
-                  className={`text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${activeMenu === menu ? "text-[#0A3622]" : "text-[#0F1C16]/60 hover:text-[#0A3622]"}`}
+                  onClick={() => handleToggle(menu.key)}
+                  className={`text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${activeMenu === menu.key ? "text-[#0A3622]" : "text-[#0F1C16]/60 hover:text-[#0A3622]"}`}
                 >
-                  {menu}
+                  {menu.title}
                 </button>
                 <AnimatePresence>
-                  {activeMenu === "Women" && menu === "Women" && <WomenMenu />}
-                  {activeMenu === "Men" && menu === "Men" && <MenMenu />}
-                  {activeMenu === "Kids" && menu === "Kids" && <KidsMenu />}
-                  {activeMenu === "Designer" && menu === "Designer" && <DesignerMenu />}
-                  {activeMenu === "Studio" && menu === "Studio" && <StudioMenu />}
-                  {activeMenu === "Accessories" && menu === "Accessories" && <AccessoriesMenu />}
+                  {activeMenu === menu.key && (
+                    <>
+                      {/* Preserve legacy custom components if they match */}
+                      {menu.key === 'women' && <WomenMenu />}
+                      {menu.key === 'men' && <MenMenu />}
+                      {menu.key === 'kids' && <KidsMenu />}
+                      {menu.key === 'designer' && <DesignerMenu />}
+                      {menu.key === 'accessories' && <AccessoriesMenu />}
+                      {menu.key === 'studio' && <StudioMenu />}
+                      
+                      {/* Fallback to intelligent generic menu for newly added test pages */}
+                      {!['women', 'men', 'kids', 'designer', 'accessories', 'studio'].includes(menu.key) && (
+                        <GenericMegaMenu columns={menu.columns} deptKey={menu.key} closeMenu={() => setActiveMenu(null)} />
+                      )}
+                    </>
+                  )}
                 </AnimatePresence>
               </div>
             ))}
+            
             <div className="h-full flex items-center py-4">
               <Link href="/book-consult" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A3622] hover:text-[#0F1C16] transition-colors flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0A3622] animate-pulse" />
@@ -525,7 +608,6 @@ export default function Navbar() {
             <span className="text-[8px] font-bold uppercase tracking-widest">Bag</span>
           </Link>
 
-          {/* REPLACED LOGIN WITH BOOK CONSULT */}
           <Link href="/book-consult" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 transition-colors ${pathname === '/book-consult' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
             <Calendar size={22} strokeWidth={pathname === '/book-consult' ? 2.5 : 1.5} />
             <span className="text-[8px] font-bold uppercase tracking-widest">Consult</span>
@@ -554,19 +636,18 @@ export default function Navbar() {
               </button>
             </div>
             
-            {/* Menu List */}
+            {/* Dynamic Mobile Menu List */}
             <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-8 pb-[100px] custom-scrollbar">
-              {["Women", "Men", "Kids", "Designer", "Studio", "Accessories"].map((category, i) => (
+              {finalMenus.map((menu, i) => (
                 <motion.div 
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.05 + 0.1 }}
-                  key={category} 
+                  key={menu.key} 
                   className="flex flex-col border-b border-[#0A0A0A]/10 pb-6"
                 >
-                  <span className="text-2xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase mb-4">{category}</span>
-                  {/* FIX APPLIED: Corrected the route from /collections/{category} to /{category} */}
-                  <Link href={`/${category.toLowerCase()}`} onClick={() => setIsMobileMenuOpen(false)} className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622] flex items-center gap-2 w-max">
+                  <span className="text-2xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase mb-4">{menu.title}</span>
+                  <Link href={`/${menu.key}`} onClick={() => setIsMobileMenuOpen(false)} className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A3622] flex items-center gap-2 w-max">
                     View Entire Collection <span className="text-lg leading-none">&rarr;</span>
                   </Link>
                 </motion.div>
