@@ -218,7 +218,10 @@ export default function ProductsHub() {
         animate="show"
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6"
       >
-        {structure && Object.entries(structure).map(([key, dept]: [string, any]) => {
+        {/* FIX APPLIED: Force A-Z sorting on Object keys before rendering the cards */}
+        {structure && Object.entries(structure)
+          .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+          .map(([key, dept]: [string, any]) => {
           const Icon = getIconForKey(key);
           
           return (

@@ -146,7 +146,10 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
       {/* COLUMNS & ITEMS GRID */}
       {Object.keys(department.columns).length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10 lg:gap-12">
-          {Object.entries(department.columns).map(([sectionName, items]: [string, any]) => (
+          {/* FIX APPLIED: Force A-Z sorting on Object keys before rendering the columns */}
+          {Object.entries(department.columns)
+            .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+            .map(([sectionName, items]: [string, any]) => (
             <div key={sectionName} className={`flex flex-col gap-5 md:gap-6 relative transition-all ${isEditing ? 'bg-[#FAFAFA]/50 p-5 border border-[#0A0A0A]/10 rounded-sm' : ''}`}>
               
               {/* Section Header */}

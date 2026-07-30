@@ -12,14 +12,6 @@ import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, onSnapshot, collection, getDocs } from "firebase/firestore";
 
-// --- MENU IMPORTS ---
-import WomenMenu from "./menu-items/WomenMenu";
-import MenMenu from "./menu-items/MenMenu";
-import KidsMenu from "./menu-items/KidsMenu";
-import DesignerMenu from "./menu-items/DesignerMenu";
-import StudioMenu from "./menu-items/StudioMenu";
-import AccessoriesMenu from "./menu-items/AccessoriesMenu";
-
 // --- CONTEXT IMPORTS ---
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/app/context/WishlistContext";
@@ -42,9 +34,25 @@ const getProductPrice = (product: any) => {
   return offerPrice > 0 ? offerPrice : mrp;
 };
 
-// --- DYNAMIC MEGA MENU FOR NEWLY ADDED DEPARTMENTS ---
+// --- HELPER: FORMAT URLS ---
+const formatUrl = (str: string) => {
+  return str
+    .toLowerCase()
+    .replace(/&/g, '')      
+    .replace(/,/g, '')      
+    .replace(/\(/g, '')
+    .replace(/\)/g, '')
+    .replace(/'/g, '')      
+    .replace(/\s+/g, '-')   
+    .replace(/-+/g, '-');   
+};
+
+// --- DYNAMIC MEGA MENU FOR ALL DEPARTMENTS ---
 const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKey: string, closeMenu: () => void }) => {
   if (!columns || Object.keys(columns).length === 0) return null;
+
+  // Force alphabetical sorting on the columns to prevent shuffling
+  const sortedColumns = Object.entries(columns).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
   return (
     <motion.div
@@ -52,20 +60,22 @@ const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKe
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 10 }}
       transition={{ duration: 0.2 }}
-      className="absolute top-full left-0 w-max min-w-[500px] bg-white border border-[#0A0A0A]/10 shadow-[0_30px_60px_rgba(10,54,34,0.15)] rounded-sm p-8 z-50 flex gap-12"
+      className="absolute top-full left-0 w-max min-w-[600px] bg-white border border-[#0A0A0A]/10 shadow-[0_30px_60px_rgba(10,54,34,0.15)] rounded-sm p-8 z-50 flex gap-12"
     >
-      {Object.entries(columns).map(([colName, items]: [string, any]) => (
-        <div key={colName} className="flex flex-col gap-4 min-w-[140px]">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-2">
+      {sortedColumns.map(([colName, items]: [string, any]) => (
+        <div key={colName} className="flex flex-col gap-5 min-w-[160px]">
+          {/* Increased size of Column Headers */}
+          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">
             {colName}
           </h3>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3.5">
             {Array.isArray(items) && items.map((item, idx) => (
               <li key={idx}>
+                {/* Increased size of Menu Links */}
                 <Link
-                  href={`/${deptKey}/${item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')}`}
+                  href={`/shop/${deptKey}/${formatUrl(item)}`}
                   onClick={closeMenu}
-                  className="text-[10.5px] font-medium text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:translate-x-1 transition-all block"
+                  className="text-[13px] font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:translate-x-1 transition-all block py-0.5"
                 >
                   {item}
                 </Link>
@@ -125,7 +135,7 @@ export default function Navbar() {
     return () => unsubNav();
   }, []);
 
-  // --- COMPILE & ALPHABETIZE FINAL MENU LIST ---
+  // --- COMPILE MENU LIST ---
   const dynamicMenus = navStructure ? Object.entries(navStructure).map(([key, val]: any) => ({
     key,
     title: val.title || key.toUpperCase(),
@@ -145,8 +155,27 @@ export default function Navbar() {
     finalMenus.push({ key: 'studio', title: 'STUDIO', columns: {} });
   }
 
-  // --- STRICT A-Z ALPHABETICAL SORTING ---
-  finalMenus.sort((a, b) => a.title.localeCompare(b.title));
+  // --- STRICT CUSTOM ORDERING (Followed by Alphabetical) ---
+  const categoryOrder: Record<string, number> = {
+    women: 1,
+    men: 2,
+    kids: 3,
+    designer: 4,
+    studio: 5,
+    accessories: 6
+  };
+
+  finalMenus.sort((a, b) => {
+    const weightA = categoryOrder[a.key] || 999;
+    const weightB = categoryOrder[b.key] || 999;
+    
+    // Sort by custom weights first
+    if (weightA !== weightB) {
+      return weightA - weightB;
+    }
+    // If weights are the same (both 999 newly added sections), sort alphabetically
+    return a.title.localeCompare(b.title);
+  });
 
   // --- SECURE LOGOUT ---
   const handleSecureLogout = async () => {
@@ -306,9 +335,9 @@ export default function Navbar() {
           </div>
 
           {/* ZONE 2: DESKTOP MEGA MENU (DYNAMIC FROM FIREBASE) */}
-          <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-14 h-full px-4">
+          <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-12 h-full px-4">
             <div className="h-full flex items-center py-4">
-              <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
+              <Link href="/" className="text-xs font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
                 Home
               </Link>
             </div>
@@ -319,33 +348,20 @@ export default function Navbar() {
                 <button 
                   type="button"
                   onClick={() => handleToggle(menu.key)}
-                  className={`text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${activeMenu === menu.key ? "text-[#0A3622]" : "text-[#0F1C16]/60 hover:text-[#0A3622]"}`}
+                  className={`text-xs font-bold uppercase tracking-[0.2em] transition-colors ${activeMenu === menu.key ? "text-[#0A3622]" : "text-[#0F1C16]/60 hover:text-[#0A3622]"}`}
                 >
                   {menu.title}
                 </button>
                 <AnimatePresence>
                   {activeMenu === menu.key && (
-                    <>
-                      {/* Preserve legacy custom components if they match */}
-                      {menu.key === 'women' && <WomenMenu />}
-                      {menu.key === 'men' && <MenMenu />}
-                      {menu.key === 'kids' && <KidsMenu />}
-                      {menu.key === 'designer' && <DesignerMenu />}
-                      {menu.key === 'accessories' && <AccessoriesMenu />}
-                      {menu.key === 'studio' && <StudioMenu />}
-                      
-                      {/* Fallback to intelligent generic menu for newly added test pages */}
-                      {!['women', 'men', 'kids', 'designer', 'accessories', 'studio'].includes(menu.key) && (
-                        <GenericMegaMenu columns={menu.columns} deptKey={menu.key} closeMenu={() => setActiveMenu(null)} />
-                      )}
-                    </>
+                    <GenericMegaMenu columns={menu.columns} deptKey={menu.key} closeMenu={() => setActiveMenu(null)} />
                   )}
                 </AnimatePresence>
               </div>
             ))}
             
             <div className="h-full flex items-center py-4">
-              <Link href="/book-consult" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A3622] hover:text-[#0F1C16] transition-colors flex items-center gap-2">
+              <Link href="/book-consult" className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A3622] hover:text-[#0F1C16] transition-colors flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0A3622] animate-pulse" />
                 Book Consult
               </Link>
@@ -520,10 +536,28 @@ export default function Navbar() {
                     <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors ml-1">Login</Link>
                     <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm ml-1">Sign Up</Link>
                   </div>
-                  {/* MOBILE LOGIN ICON */}
-                  <Link href="/login" className="lg:hidden w-9 h-9 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] hover:bg-[#0A3622]/10 transition-colors">
-                    <User size={16} strokeWidth={2} />
-                  </Link>
+                  
+                  {/* MOBILE LOGIN/SIGNUP DROPDOWN */}
+                  <div className="lg:hidden relative">
+                    <button 
+                      onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); }}
+                      className="w-9 h-9 rounded-full bg-[#0A3622]/5 flex items-center justify-center text-[#0A3622] hover:bg-[#0A3622]/10 transition-colors"
+                    >
+                      <User size={16} strokeWidth={2} />
+                    </button>
+
+                    <div className={`absolute right-0 top-14 w-48 bg-[#FDFDFB] border border-[#0A3622]/10 shadow-[0_30px_60px_rgba(10,54,34,0.1)] rounded-sm transition-all duration-300 ease-out z-50 overflow-hidden ${isProfileOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"}`}>
+                      <div className="flex flex-col py-2">
+                        <Link href="/login" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors">
+                          Login
+                        </Link>
+                        <div className="h-[1px] bg-[#0A3622]/10 my-1 mx-4"></div>
+                        <Link href="/signup" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors">
+                          Sign Up
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
             </div>
