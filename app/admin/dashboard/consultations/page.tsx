@@ -3,13 +3,14 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
-import { Loader2, Calendar, Clock, User, Phone, Mail, CheckCircle2, Users } from "lucide-react";
+import { collection, getDocs, doc, updateDoc, deleteDoc, query } from "firebase/firestore";
+import { Loader2, Calendar, Clock, User, Phone, Mail, CheckCircle2, Users, AlertTriangle } from "lucide-react";
 
 export default function ConsultationsDashboard() {
   const [consultations, setConsultations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"PENDING" | "COMPLETED">("PENDING");
+  const [isWiping, setIsWiping] = useState(false);
 
   const fetchConsultations = async () => {
     try {
@@ -50,6 +51,32 @@ export default function ConsultationsDashboard() {
     }
   };
 
+  // TEMPORARY WIPE FUNCTION
+  const handleWipeTestData = async () => {
+    const isConfirmed = window.confirm("🚨 DANGER: Are you sure you want to PERMANENTLY delete ALL consultations in the database? This is for clearing test data before deployment.");
+    if (!isConfirmed) return;
+
+    const confirmAgain = window.confirm("Are you ABSOLUTELY sure? Type 'yes' to proceed.");
+    if (!confirmAgain) return;
+
+    setIsWiping(true);
+    try {
+      const q = query(collection(db, "consultations"));
+      const snapshot = await getDocs(q);
+
+      const deletePromises = snapshot.docs.map(d => deleteDoc(doc(db, "consultations", d.id)));
+      await Promise.all(deletePromises);
+
+      setConsultations([]);
+      alert("Consultations database successfully wiped! You are ready for deployment.");
+    } catch (error) {
+      console.error("Failed to wipe database:", error);
+      alert("Failed to wipe database. Check console for errors.");
+    } finally {
+      setIsWiping(false);
+    }
+  };
+
   const pendingConsults = consultations.filter(c => c.status === "Pending" || !c.status);
   const completedConsults = consultations.filter(c => c.status === "Completed");
 
@@ -72,7 +99,7 @@ export default function ConsultationsDashboard() {
       className="pb-20 w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto"
     >
       {/* 1. FLUID PAGE HEADER */}
-      <header className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-6 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
+      <header className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-6 border-b border-[#0A0A0A]/10 pb-6 md:pb-8 relative">
         <div>
           <h2 className="text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-light tracking-[0.2em] uppercase mb-2 md:mb-4 text-[#0A0A0A]">
             Consultation Hub
@@ -82,6 +109,17 @@ export default function ConsultationsDashboard() {
           </p>
         </div>
         
+        {/* TEMPORARY WIPE BUTTON */}
+        <button 
+          onClick={handleWipeTestData} 
+          disabled={isWiping}
+          className="absolute right-0 top-0 md:top-auto md:-translate-y-16 px-4 py-2 bg-red-600 hover:bg-red-700 transition-colors text-white text-[9px] md:text-[10px] font-bold uppercase tracking-widest rounded-sm shadow-md flex items-center gap-2 disabled:opacity-50 z-10"
+        >
+          {isWiping ? <Loader2 size={14} className="animate-spin" /> : <AlertTriangle size={14} />} 
+          <span className="hidden sm:inline">Wipe All Test Data</span>
+          <span className="sm:hidden">Wipe</span>
+        </button>
+
         {/* Responsive Stats Box */}
         <div className="flex items-center gap-6 md:gap-10 text-right bg-white border border-[#0A0A0A]/10 px-5 md:px-8 py-3 md:py-4 rounded-sm shadow-sm w-full md:w-auto justify-between md:justify-end shrink-0">
           <div className="flex flex-col items-start md:items-end flex-1 md:flex-none">

@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Activity, Smartphone, Tablet, Laptop, Monitor, Users, Globe, Eye } from "lucide-react";
+import { Activity, Smartphone, Tablet, Laptop, Monitor, Users, Globe, Eye, RefreshCw, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { doc, collection, query, where, onSnapshot } from "firebase/firestore";
+import { doc, collection, query, where, onSnapshot, setDoc, deleteDoc, getDocs } from "firebase/firestore";
 
 export default function LiveStats() {
   // --- REAL FIREBASE STATES ---
   const [liveUsers, setLiveUsers] = useState(0);
+  const [isResetting, setIsResetting] = useState(false);
   const [metrics, setMetrics] = useState({
     todayViews: 0,
     totalViews: 0,
@@ -39,7 +40,7 @@ export default function LiveStats() {
     const liveQuery = query(collection(db, "live_visitors"), where("lastActive", ">", fiveMinsAgo));
     
     const unsubLive = onSnapshot(liveQuery, (snapshot) => {
-      setLiveUsers(snapshot.size); // Snapshot size is the exact number of active documents
+      setLiveUsers(snapshot.size); 
     });
 
     return () => {
@@ -48,8 +49,40 @@ export default function LiveStats() {
     };
   }, []);
 
+  // --- MANUAL RESET ALL TELEMETRY ---
+  const handleResetTelemetry = async () => {
+    const confirmReset = window.confirm("Are you sure you want to reset all traffic and device telemetry metrics to zero?");
+    if (!confirmReset) return;
+
+    setIsResetting(true);
+    try {
+      // Reset aggregate counts
+      await setDoc(doc(db, "analytics", "traffic"), {
+        todayViews: 0,
+        totalViews: 0,
+        mobile: 0,
+        tablet: 0,
+        laptop: 0,
+        desktop: 0,
+        lastResetDate: new Date().toISOString()
+      });
+
+      // Clear old live visitor documents
+      const liveDocs = await getDocs(collection(db, "live_visitors"));
+      const deletePromises = liveDocs.docs.map(d => deleteDoc(doc(db, "live_visitors", d.id)));
+      await Promise.all(deletePromises);
+
+      alert("Telemetry metrics successfully reset to zero!");
+    } catch (error) {
+      console.error("Error resetting telemetry:", error);
+      alert("Failed to reset telemetry metrics.");
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   // --- DYNAMIC PERCENTAGE CALCULATIONS ---
-  const totalDevices = metrics.mobile + metrics.tablet + metrics.laptop + metrics.desktop || 1; // || 1 prevents division by zero
+  const totalDevices = metrics.mobile + metrics.tablet + metrics.laptop + metrics.desktop || 1;
   const getPercent = (value: number) => Math.round((value / totalDevices) * 100);
 
   // --- ANIMATION VARIANTS ---
@@ -64,7 +97,7 @@ export default function LiveStats() {
   };
 
   return (
-    <div className="pb-20 w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto">
+    <div className="pb-20 w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto mt-4 md:mt-8">
       
       {/* FLUID PAGE HEADER */}
       <motion.div 
@@ -82,12 +115,23 @@ export default function LiveStats() {
           </p>
         </div>
         
-        <div className="flex items-center gap-2.5 md:gap-3 bg-white px-4 py-3 md:px-5 md:py-3 border border-[#0A0A0A]/10 shadow-sm rounded-sm w-fit">
-          <div className="relative flex items-center justify-center w-2 h-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 animate-ping"></span>
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={handleResetTelemetry}
+            disabled={isResetting}
+            className="flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 px-4 py-3 text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] rounded-sm transition-colors shadow-sm disabled:opacity-50"
+          >
+            {isResetting ? <RefreshCw size={12} className="animate-spin" /> : <Trash2 size={12} />}
+            Reset Telemetry
+          </button>
+
+          <div className="flex items-center gap-2.5 md:gap-3 bg-white px-4 py-3 md:px-5 md:py-3 border border-[#0A0A0A]/10 shadow-sm rounded-sm w-fit">
+            <div className="relative flex items-center justify-center w-2 h-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 animate-ping"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+            </div>
+            <span className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">System Active</span>
           </div>
-          <span className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">System Active</span>
         </div>
       </motion.div>
 
@@ -139,7 +183,7 @@ export default function LiveStats() {
                 {metrics.todayViews.toLocaleString()}
               </div>
               <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-2 flex items-center gap-1">
-                Unique Sessions Today
+                Unique Sessions Today (Resets Midnight)
               </p>
             </motion.div>
 

@@ -4,19 +4,24 @@ import { MetadataRoute } from 'next'
 import { targetCities } from './locations/[city]/page'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://www.harishadesigners.com' // Replace if your domain is different
+  const baseUrl = 'https://www.harishadesigners.com'
 
-  // Core website pages
+  // 1. Core Static Pages
   const coreRoutes = [
-    { url: baseUrl, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 1 },
-    { url: `${baseUrl}/women`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.9 },
-    { url: `${baseUrl}/men`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.9 },
-    { url: `${baseUrl}/kids`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.9 },
-    { url: `${baseUrl}/designer`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.8 },
-    { url: `${baseUrl}/studio`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.8 },
+    { url: baseUrl, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 1.0 },
+    { url: `${baseUrl}/book-consult`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.9 },
   ];
 
-  // Dynamically generate the sitemap entries for all 50 cities
+  // 2. Dynamic Department Pages (Added 'accessories' here)
+  const departments = ['women', 'men', 'kids', 'designer', 'accessories', 'studio'];
+  const departmentRoutes = departments.map((dept) => ({
+    url: `${baseUrl}/${dept}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.9,
+  }));
+
+  // 3. Dynamic City Location Pages
   const locationRoutes = targetCities.map((city) => ({
     url: `${baseUrl}/locations/${city}`,
     lastModified: new Date(),
@@ -24,5 +29,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7, 
   }));
 
-  return [...coreRoutes, ...locationRoutes];
+  // 4. Combine them all into one massive sitemap for Google!
+  return [...coreRoutes, ...departmentRoutes, ...locationRoutes];
 }

@@ -531,10 +531,19 @@ export default function Navbar() {
                 </div>
               ) : (
                 <>
-                  {/* DESKTOP LOGIN/SIGNUP */}
-                  <div className="hidden lg:flex items-center gap-2">
-                    <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors ml-1">Login</Link>
-                    <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm ml-1">Sign Up</Link>
+                  {/* DESKTOP LOGIN/SIGNUP (Now With Icon) */}
+                  <div className="hidden lg:flex items-center gap-3 ml-1">
+                    <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
+                      <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
+                        <motion.div variants={{ hover: { scale: 1.15, y: -2, rotate: 0 }, tap: { scale: 0.7, y: 2 } }}>
+                          <User size={13} strokeWidth={2.5} />
+                        </motion.div>
+                        Login
+                      </Link>
+                    </motion.div>
+                    <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm">
+                      Sign Up
+                    </Link>
                   </div>
                   
                   {/* MOBILE LOGIN/SIGNUP DROPDOWN */}
