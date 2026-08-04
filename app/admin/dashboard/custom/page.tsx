@@ -213,7 +213,7 @@ export default function BespokeAtelierAdminPage() {
   // --- FINANCIAL MODAL RENDERER ---
   const getFinancialList = () => {
     if (!financialModalType) return { title: "", list: [], total: 0 };
-    let list = [];
+    let list: any[] = [];
     let title = "";
     let total = 0;
 
@@ -393,12 +393,12 @@ export default function BespokeAtelierAdminPage() {
     setArtisanMobile(safeRender(order.artisanMobile || order.artisanPhone, "+91"));
     setRemarks(safeRender(order.remarks));
     
-    const legacyMeasurements = [];
+    const legacyMeasurements: any[] = [];
     if (order.measurementPicUrl) legacyMeasurements.push({ url: order.measurementPicUrl, preview: order.measurementPicUrl, description: "Legacy Measurement" });
     if (Array.isArray(order.measurements)) { order.measurements.forEach((m: any) => { if (m && m.url) legacyMeasurements.push({ url: m.url, preview: m.url, description: safeRender(m.description) }); }); }
     setMeasurements(legacyMeasurements);
 
-    const legacyWorks = [];
+    const legacyWorks: any[] = [];
     if (order.extraWorkPicUrl) legacyWorks.push({ url: order.extraWorkPicUrl, preview: order.extraWorkPicUrl, description: "Legacy Reference" });
     if (Array.isArray(order.workImages)) { order.workImages.forEach((w: any) => { if (w && w.url) legacyWorks.push({ url: w.url, preview: w.url, description: safeRender(w.description) }); }); }
     setWorkImages(legacyWorks);
@@ -428,7 +428,7 @@ export default function BespokeAtelierAdminPage() {
 
   // --- RENDER HELPERS ---
   const renderMediaGallery = (mediaArray: any[], legacyUrl: any, title: string) => {
-    const items = [];
+    const items: any[] = [];
     if (typeof legacyUrl === 'string' && legacyUrl !== "") items.push({ url: legacyUrl, description: `Legacy ${title}` });
     if (Array.isArray(mediaArray)) { mediaArray.forEach(m => { if (m && typeof m === 'object' && typeof m.url === 'string' && m.url) items.push(m); }); }
     if (items.length === 0) return null;
