@@ -51,7 +51,6 @@ const formatUrl = (str: string) => {
 const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKey: string, closeMenu: () => void }) => {
   if (!columns || Object.keys(columns).length === 0) return null;
 
-  // Force alphabetical sorting on the columns to prevent shuffling
   const sortedColumns = Object.entries(columns).sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
 
   return (
@@ -64,14 +63,12 @@ const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKe
     >
       {sortedColumns.map(([colName, items]: [string, any]) => (
         <div key={colName} className="flex flex-col gap-5 min-w-[160px]">
-          {/* Increased size of Column Headers */}
           <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">
             {colName}
           </h3>
           <ul className="flex flex-col gap-3.5">
             {Array.isArray(items) && items.map((item, idx) => (
               <li key={idx}>
-                {/* Increased size of Menu Links */}
                 <Link
                   href={`/shop/${deptKey}/${formatUrl(item)}`}
                   onClick={closeMenu}
@@ -88,11 +85,14 @@ const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKe
   );
 };
 
-
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname(); 
   
+  // --- HYDRATION LOCK (Crucial for Security & SSR Caching) ---
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => setIsMounted(true), []);
+
   // --- DESKTOP & MOBILE MENU STATE ---
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -149,47 +149,45 @@ export default function Navbar() {
   ];
 
   const finalMenus = [...dynamicMenus];
-  
-  // Ensure "Studio" is injected if it's not managed via Firebase
   if (!finalMenus.find(m => m.key === 'studio')) {
     finalMenus.push({ key: 'studio', title: 'STUDIO', columns: {} });
   }
 
-  // --- STRICT CUSTOM ORDERING (Followed by Alphabetical) ---
   const categoryOrder: Record<string, number> = {
-    women: 1,
-    men: 2,
-    kids: 3,
-    designer: 4,
-    studio: 5,
-    accessories: 6
+    women: 1, men: 2, kids: 3, designer: 4, studio: 5, accessories: 6
   };
 
   finalMenus.sort((a, b) => {
     const weightA = categoryOrder[a.key] || 999;
     const weightB = categoryOrder[b.key] || 999;
-    
-    // Sort by custom weights first
-    if (weightA !== weightB) {
-      return weightA - weightB;
-    }
-    // If weights are the same (both 999 newly added sections), sort alphabetically
+    if (weightA !== weightB) return weightA - weightB;
     return a.title.localeCompare(b.title);
   });
 
-  // --- SECURE LOGOUT ---
+  // --- NUCLEAR SECURE LOGOUT ---
   const handleSecureLogout = async () => {
     try {
       setIsProfileOpen(false);
+      
+      // 1. Await Firebase Auth Signout (Do not skip this!)
       await signOut(auth);
+      
+      // 2. Clear Standard Web Storage
       localStorage.clear();
       sessionStorage.clear();
+      
+      // 3. Clear All Browser Cookies
       document.cookie.split(";").forEach((c) => {
-        document.cookie = c
-          .replace(/^ +/, "")
-          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
       });
-      window.location.replace("/login");
+
+      // 4. DESTROY FIREBASE INDEXED-DB (This stops the auto-login on new devices!)
+      if (window.indexedDB) {
+        window.indexedDB.deleteDatabase("firebaseLocalStorageDb");
+      }
+
+      // 5. Hard Redirect (Bypasses Next.js Router Cache)
+      window.location.href = "/login";
     } catch (error) {
       console.error("Secure logout failed:", error);
     }
@@ -283,7 +281,6 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (isMobileMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -302,9 +299,7 @@ export default function Navbar() {
 
   return (
     <>
-      {/* 1. FIXED HEADER CONTAINER (TOP BAR) */}
       <header ref={navRef} className="fixed top-0 left-0 w-full z-50 flex flex-col shadow-[0_4px_20px_rgb(10,54,34,0.02)]">
-        
         <nav className="relative z-20 w-full flex items-center justify-between px-4 lg:px-12 h-20 lg:h-24 bg-white/95 backdrop-blur-xl transition-all">
           
           {/* ZONE 1: LOGO */}
@@ -334,7 +329,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* ZONE 2: DESKTOP MEGA MENU (DYNAMIC FROM FIREBASE) */}
+          {/* ZONE 2: DESKTOP MEGA MENU */}
           <div className="hidden lg:flex flex-1 justify-center items-center gap-8 lg:gap-10 xl:gap-12 h-full px-4">
             <div className="h-full flex items-center py-4">
               <Link href="/" className="text-xs font-bold uppercase tracking-[0.2em] text-[#0F1C16] hover:text-[#0A3622] transition-colors cursor-pointer">
@@ -342,7 +337,6 @@ export default function Navbar() {
               </Link>
             </div>
             
-            {/* Dynamic Rendering of Departments */}
             {finalMenus.map((menu) => (
               <div key={menu.key} className={`relative h-full flex items-center py-4 dropdown-anchor`}>
                 <button 
@@ -371,7 +365,7 @@ export default function Navbar() {
           {/* ZONE 3: UTILITIES & ENHANCED SEARCH */}
           <div className="flex flex-1 lg:flex-none items-center justify-end gap-3 lg:gap-5 z-10">
             
-            {/* LIVE SEARCH ENGINE (EXPANDED FOR MOBILE) */}
+            {/* LIVE SEARCH ENGINE */}
             <div className="relative flex items-center group flex-1 lg:flex-none max-w-[280px] lg:max-w-none ml-auto" ref={searchRef}>
               <Search size={14} strokeWidth={2.5} className="absolute left-3.5 sm:left-4 text-[#0F1C16]/40 group-focus-within:text-[#0A3622] transition-colors z-10" />
               <input 
@@ -471,7 +465,7 @@ export default function Navbar() {
                   <motion.div variants={{ hover: { scale: 1.15, y: -2, rotate: -10 }, tap: { scale: 0.7, y: 4, rotate: 15 } }}>
                     <ShoppingBag size={13} strokeWidth={2.5} />
                   </motion.div>
-                  Bag ({cartCount})
+                  Bag ({isMounted ? cartCount : 0})
                 </Link>
               </motion.div>
 
@@ -482,16 +476,16 @@ export default function Navbar() {
                   <motion.div variants={{ hover: { scale: 1.25, y: -1 }, tap: { scale: 0.6, y: 2 } }}>
                     <Heart size={13} strokeWidth={2.5} />
                   </motion.div>
-                  Wishlist ({wishlistCount})
+                  Wishlist ({isMounted ? wishlistCount : 0})
                 </Link>
               </motion.div>
 
               <div className="w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
             </div>
 
-            {/* PROFILE ICON (VISIBLE ON ALL SCREENS) */}
+            {/* PROFILE ICON (HYDRATION LOCKED FOR SECURITY) */}
             <div className="flex-shrink-0 flex items-center">
-              {isAuthLoading ? (
+              {!isMounted || isAuthLoading ? (
                 <div className="w-9 h-9 bg-[#0A3622]/10 animate-pulse rounded-full"></div>
               ) : user ? (
                 <div className="relative">
@@ -531,7 +525,6 @@ export default function Navbar() {
                 </div>
               ) : (
                 <>
-                  {/* DESKTOP LOGIN/SIGNUP (Now With Icon) */}
                   <div className="hidden lg:flex items-center gap-3 ml-1">
                     <motion.div initial="initial" whileHover="hover" whileTap="tap" className="flex items-center">
                       <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5">
@@ -546,7 +539,6 @@ export default function Navbar() {
                     </Link>
                   </div>
                   
-                  {/* MOBILE LOGIN/SIGNUP DROPDOWN */}
                   <div className="lg:hidden relative">
                     <button 
                       onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); }}
@@ -609,8 +601,6 @@ export default function Navbar() {
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
             .dropdown-anchor > div { position: absolute !important; top: 100% !important; left: -32px !important; translate: 0 0 !important; margin-left: 0 !important; }
-            
-            /* DYNAMIC SAFE AREA PADDING FOR MOBILE BOTTOM BAR */
             @media (max-width: 1024px) { body { padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 70px); } }
           `}} />
         </div>
@@ -619,9 +609,7 @@ export default function Navbar() {
       {/* GLOBAL PERMANENT SPACER */}
       <div className="w-full h-[120px] lg:h-[136px]" aria-hidden="true" />
 
-      {/* =========================================
-          APPLE APP STORE STYLE MOBILE BOTTOM BAR 
-          ========================================= */}
+      {/* MOBILE BOTTOM BAR */}
       <div className="lg:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-[#0A0A0A]/10 z-[100] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
         <div className="flex items-center justify-between px-2 sm:px-6 h-[70px]">
           
@@ -637,7 +625,7 @@ export default function Navbar() {
 
           <Link href="/account/wishlist" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 relative transition-colors ${pathname === '/account/wishlist' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
             <Heart size={22} strokeWidth={pathname === '/account/wishlist' ? 2.5 : 1.5} />
-            {wishlistCount > 0 && (
+            {isMounted && wishlistCount > 0 && (
               <span className="absolute top-0 right-2 sm:right-3 w-[14px] h-[14px] bg-[#0A3622] text-white text-[8px] font-bold flex items-center justify-center rounded-full shadow-md">{wishlistCount}</span>
             )}
             <span className="text-[8px] font-bold uppercase tracking-widest">Wishlist</span>
@@ -645,7 +633,7 @@ export default function Navbar() {
 
           <Link href="/bag" onClick={() => setIsMobileMenuOpen(false)} className={`flex flex-col items-center justify-center gap-1.5 w-16 relative transition-colors ${pathname === '/bag' ? 'text-[#0A3622]' : 'text-[#0A0A0A]/50 hover:text-[#0A3622]'}`}>
             <ShoppingBag size={22} strokeWidth={pathname === '/bag' ? 2.5 : 1.5} />
-            {cartCount > 0 && (
+            {isMounted && cartCount > 0 && (
               <span className="absolute top-0 right-2 sm:right-3 w-[14px] h-[14px] bg-[#F2A900] text-white text-[8px] font-bold flex items-center justify-center rounded-full shadow-md">{cartCount}</span>
             )}
             <span className="text-[8px] font-bold uppercase tracking-widest">Bag</span>
@@ -659,9 +647,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* =========================================
-          SLIDE-UP MOBILE CATEGORY MENU 
-          ========================================= */}
+      {/* SLIDE-UP MOBILE CATEGORY MENU */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
@@ -671,7 +657,6 @@ export default function Navbar() {
             transition={{ type: "spring", damping: 28, stiffness: 250 }}
             className="lg:hidden fixed inset-0 z-[110] bg-[#FAFAFA] flex flex-col"
           >
-            {/* Header */}
             <div className="flex items-center justify-between px-6 h-20 border-b border-[#0A0A0A]/10 bg-white shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Explore Collections</span>
               <button onClick={() => setIsMobileMenuOpen(false)} className="w-8 h-8 flex items-center justify-center bg-[#0A0A0A]/5 hover:bg-[#0A0A0A]/10 rounded-full transition-colors">
@@ -679,7 +664,6 @@ export default function Navbar() {
               </button>
             </div>
             
-            {/* Dynamic Mobile Menu List */}
             <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-8 pb-[100px] custom-scrollbar">
               {finalMenus.map((menu, i) => (
                 <motion.div 
