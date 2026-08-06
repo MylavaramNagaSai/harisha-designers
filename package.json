@@ -18,7 +18,7 @@
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.21.0",
     "next": "16.2.9",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^9.0.4",
     "razorpay": "^2.9.6",
     "react": "19.2.4",
     "react-color": "^2.19.3",
