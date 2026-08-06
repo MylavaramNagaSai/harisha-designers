@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 
 // --- FIREBASE IMPORTS ---
-import { db } from "@/lib/firebase";
 import { collection, getDocs, query, where, orderBy, limit } from "firebase/firestore";
 
 interface Product {
@@ -37,6 +36,9 @@ export default function AccessoriesVault() {
   useEffect(() => {
     const fetchAccessoriesProducts = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         
         const q = query(

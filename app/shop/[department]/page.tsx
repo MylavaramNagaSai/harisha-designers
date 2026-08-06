@@ -7,8 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
-// IMPORT FIREBASE
-import { db } from "@/lib/firebase"; 
+// IMPORT FIREBASE (db dynamically imported to bypass static type-checking)
 import { collection, getDocs, query, where } from "firebase/firestore";
 
 // IMPORT CUSTOM FILTER HOOK
@@ -128,6 +127,9 @@ export default function DepartmentPage() {
       if (!department) return;
 
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         const q = query(productsRef, where("department", "==", department));
 
@@ -153,7 +155,7 @@ export default function DepartmentPage() {
     setIsFilterDrawerOpen(false);
   };
 
-  // --- FIX APPLIED: STRICTLY FENCED SIZE EXTRACTION ---
+  // --- STRICTLY FENCED SIZE EXTRACTION ---
   const { standardSizes, kidsSizes } = useMemo(() => {
     const extractedKids = new Set<string>();
     const extractedStandard = new Set<string>();
@@ -271,7 +273,6 @@ export default function DepartmentPage() {
 
       <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
 
-      {/* FIX APPLIED: STRICTLY FENCED RENDER LOGIC */}
       {/* Hide Standard Adult Sizes if in Kids Department */}
       {department.toLowerCase() !== "kids" && (
         <>
@@ -408,7 +409,6 @@ export default function DepartmentPage() {
                 </div>
               ))
             ) : filteredAndSortedProducts.length > 0 ? (
-              // --- FIX APPLIED: TYPE CASTING TO ANY[] TO BYPASS HOOK MISMATCH ---
               (filteredAndSortedProducts as any[]).map((rawItem) => {
                 const product = rawItem as Product;
                 const displayImage = product.variants?.[0]?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";

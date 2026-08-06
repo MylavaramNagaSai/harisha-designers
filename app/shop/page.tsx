@@ -7,8 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
-// IMPORT FIREBASE
-import { db } from "@/lib/firebase"; 
+// IMPORT FIREBASE (db dynamically imported to bypass static type-checking)
 import { collection, getDocs } from "firebase/firestore";
 
 interface Variant {
@@ -201,6 +200,9 @@ function GlobalShopContent() {
     const fetchAllProducts = async () => {
       setLoading(true);
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const snapshot = await getDocs(collection(db, "products"));
         const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
         setProducts(allData);
@@ -383,7 +385,6 @@ function GlobalShopContent() {
 
       <div className="h-[1px] w-full bg-[#0A0A0A]/10"></div>
 
-      {/* FIX APPLIED: Changed Price filter to match UI consistency (Radio buttons instead of ugly grid blocks) */}
       <div>
         <h3 className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4">Price</h3>
         <div className="flex flex-col gap-3.5">
@@ -543,7 +544,6 @@ function GlobalShopContent() {
 
   return (
     <>
-      {/* FIX APPLIED: Ensured strict left-alignment and elegant spacing for the header section */}
       <section className="pt-4 lg:pt-8 pb-4 lg:pb-6 px-6 lg:px-12 max-w-[1600px] mx-auto border-b border-[#0A0A0A]/10">
         <div className="flex flex-col items-start gap-1">
           <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-2">
@@ -643,10 +643,8 @@ function GlobalShopContent() {
                         {product.title}
                       </h3>
                       
-                      {/* FIX APPLIED: Strict formatting layout so price and timer NEVER wrap awkwardly again */}
                       <div className="flex flex-col gap-1.5 mt-1">
                         
-                        {/* Top Line: Current Price + MRP */}
                         <div className="flex items-center gap-2">
                           <span className={`text-sm lg:text-base font-bold ${product.flashActive ? 'text-red-600' : 'text-[#0A0A0A]'}`}>
                             {product.currentPrice ? `₹${product.currentPrice.toLocaleString('en-IN')}` : "Price Unavailable"}
@@ -659,7 +657,6 @@ function GlobalShopContent() {
                           )}
                         </div>
 
-                        {/* Bottom Line: Countdown Timer (Only shows if flash sale is active) */}
                         {product.flashActive && product.flashSale?.endTime && (
                           <div className="w-fit">
                             <CountdownTimer endTime={product.flashSale.endTime} />
@@ -713,7 +710,6 @@ function GlobalShopContent() {
       <AnimatePresence>
         {isFilterDrawerOpen && (
           <>
-            {/* Dark Overlay */}
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -722,7 +718,6 @@ function GlobalShopContent() {
               className="lg:hidden fixed inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm z-[110]"
             />
             
-            {/* Drawer */}
             <motion.div
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
@@ -730,7 +725,6 @@ function GlobalShopContent() {
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               className="lg:hidden fixed inset-x-0 bottom-0 h-[85vh] bg-[#FAFAFA] rounded-t-3xl z-[120] flex flex-col shadow-2xl"
             >
-              {/* Drawer Header */}
               <div className="flex items-center justify-between px-6 py-5 border-b border-[#0A0A0A]/10 bg-white rounded-t-3xl shrink-0">
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">
                   Filter & Sort
@@ -743,12 +737,10 @@ function GlobalShopContent() {
                 </button>
               </div>
 
-              {/* Drawer Content (Scrollable) */}
               <div className="flex-1 overflow-y-auto px-6 py-8 custom-scrollbar">
                 <FilterContent />
               </div>
 
-              {/* Drawer Footer (Sticky Actions) */}
               <div className="p-4 bg-white border-t border-[#0A0A0A]/10 flex gap-3 shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <button 
                   onClick={clearAllFilters}

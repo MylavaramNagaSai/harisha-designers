@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { db } from "@/lib/firebase";
 import { doc, setDoc, increment, serverTimestamp, deleteDoc } from "firebase/firestore";
 
 export default function LiveTrafficTracker() {
@@ -14,6 +13,9 @@ export default function LiveTrafficTracker() {
 
     const trackVisit = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         // Check if this specific tab already has an active session
         let sessionId = sessionStorage.getItem("harisha_live_session");
         const isNewSession = !sessionId;

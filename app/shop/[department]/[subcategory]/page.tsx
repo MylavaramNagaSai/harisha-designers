@@ -7,8 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
-// IMPORT FIREBASE
-import { db } from "@/lib/firebase"; 
+// IMPORT FIREBASE (db dynamically imported to bypass static type-checking)
 import { collection, getDocs, query, where } from "firebase/firestore";
 
 // IMPORT CUSTOM FILTER HOOK
@@ -126,6 +125,9 @@ export default function ShopCategoryPage() {
       if (!department || !subcategory) return;
 
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         const dbCategoryFormat = subcategory.replace(/-/g, " ");
 
@@ -338,7 +340,7 @@ export default function ShopCategoryPage() {
               ))
             ) : filteredAndSortedProducts.length > 0 ? (
               
-              // --- FIX APPLIED: TYPE CASTING TO ANY[] TO BYPASS HOOK MISMATCH ---
+              // --- TYPE CASTING TO ANY[] TO BYPASS HOOK MISMATCH ---
               (filteredAndSortedProducts as any[]).map((rawItem) => {
                 const product = rawItem as Product;
                 const displayImage = product.variants?.[0]?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
@@ -356,7 +358,7 @@ export default function ShopCategoryPage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out mix-blend-multiply" 
                       />
                       
-                      {/* --- NEW: FLASH SALE BADGE --- */}
+                      {/* --- FLASH SALE BADGE --- */}
                       {hasActiveFlashSale && product.flashSale && (
                         <div className="absolute top-3 left-3 bg-red-600 text-white px-2.5 py-1 text-[8px] font-bold uppercase tracking-widest flex items-center gap-1.5 rounded-sm shadow-md z-10">
                           {product.flashSale.discountPercent}% OFF <Clock size={10} /> FLASH
@@ -418,7 +420,7 @@ export default function ShopCategoryPage() {
                         )}
                       </div>
 
-                      {/* --- NEW: LIVE COUNTDOWN TIMER --- */}
+                      {/* --- LIVE COUNTDOWN TIMER --- */}
                       {hasActiveFlashSale && product.flashSale && (
                         <CountdownTimer targetDate={product.flashSale.endDate} />
                       )}

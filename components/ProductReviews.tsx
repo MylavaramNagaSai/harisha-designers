@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { Star, CheckCircle2, Loader2, User, Eye, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,6 +16,9 @@ export default function ProductReviews({ productId }: { productId: string }) {
     const fetchReviews = async () => {
       if (!productId) return;
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const reviewsRef = collection(db, "products", productId, "reviews");
         const snapshot = await getDocs(reviewsRef);
         

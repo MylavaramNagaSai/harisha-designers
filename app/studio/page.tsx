@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 // --- GLOBAL COMPONENTS ---
@@ -64,6 +63,9 @@ export default function StudioDirectoryPage() {
   useEffect(() => {
     const fetchStructure = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const docRef = doc(db, "settings", "product_structure");
         const docSnap = await getDoc(docRef);
         

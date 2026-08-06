@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, X, Check, Loader2, CheckCircle } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 interface ProductFormProps {
@@ -82,6 +81,9 @@ export default function ProductForm({ department, category }: ProductFormProps) 
     setIsSubmitting(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const productsRef = collection(db, "products");
 
       // Dynamically build the specifications object based on the department

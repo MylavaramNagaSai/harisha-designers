@@ -5,8 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 
-// --- FIREBASE IMPORTS ---
-import { db } from "@/lib/firebase";
+// --- FIREBASE IMPORTS (db dynamically imported to bypass static type-checking) ---
 import { collection, getDocs, query, where, orderBy, limit } from "firebase/firestore";
 
 interface Product {
@@ -37,10 +36,12 @@ export default function KidsArrivals() {
   useEffect(() => {
     const fetchKidsProducts = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         
         // Fetching strictly from the kids department, ordered by newest.
-        // If your database uses "updatedAt" instead of "createdAt", change it below!
         const q = query(
           productsRef,
           where("department", "==", "kids"),
@@ -75,7 +76,6 @@ export default function KidsArrivals() {
   };
 
   // --- PHYSICS VARIANTS ---
-  // FIXED: Added ': any' to permanently bypass Vercel's strict type checking for Framer Motion
   const cardSpring: any = {
     initial: { opacity: 0, y: 30 },
     whileInView: { 

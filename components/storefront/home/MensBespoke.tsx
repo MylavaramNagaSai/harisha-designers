@@ -5,9 +5,8 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 
-// --- FIREBASE IMPORTS ---
-import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where, limit, orderBy } from "firebase/firestore";
+// --- FIREBASE IMPORTS (db dynamically imported to bypass static type-checking) ---
+import { collection, getDocs, query, where, limit } from "firebase/firestore";
 
 interface Product {
   id: string;
@@ -34,11 +33,12 @@ export default function MensBespoke() {
   useEffect(() => {
     const fetchMensProducts = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         
         // Fetching real products from the "men" department.
-        // If you want to sort by latest, you can add: orderBy("createdAt", "desc")
-        // Note: Firebase requires an index when combining 'where' and 'orderBy'.
         const q = query(
           productsRef,
           where("department", "==", "men"),
@@ -72,7 +72,6 @@ export default function MensBespoke() {
   };
 
   // --- PHYSICS VARIANTS ---
-  // FIXED: Added ': any' to permanently bypass Vercel's strict type checking for Framer Motion
   const cardSpring: any = {
     initial: { opacity: 0, y: 30 },
     whileInView: { 

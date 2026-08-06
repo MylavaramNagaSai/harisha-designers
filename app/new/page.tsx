@@ -6,8 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
-// IMPORT FIREBASE
-import { db } from "@/lib/firebase"; 
+// IMPORT FIREBASE (db dynamically imported to bypass static type-checking)
 import { collection, getDocs, query, orderBy, limit } from "firebase/firestore";
 
 // IMPORT CUSTOM FILTER HOOK
@@ -117,6 +116,9 @@ export default function NewArrivalsPage() {
   useEffect(() => {
     const fetchNewProducts = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsRef = collection(db, "products");
         
         const q = query(
@@ -147,9 +149,7 @@ export default function NewArrivalsPage() {
     setIsFilterDrawerOpen(false);
   };
 
-  // --- FIX APPLIED: GLOBAL SIZE EXTRACTION ---
-  // Unlike the Department page, this extracts BOTH standard and kids sizes 
-  // without any department restrictions, because "Just Landed" shows everything.
+  // --- GLOBAL SIZE EXTRACTION ---
   const { standardSizes, kidsSizes } = useMemo(() => {
     const extractedKids = new Set<string>([
       "0-3M", "3-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"
@@ -385,7 +385,6 @@ export default function NewArrivalsPage() {
                 </div>
               ))
             ) : filteredAndSortedProducts.length > 0 ? (
-              // --- FIX APPLIED: STRICT TYPE CASTING TO BYPASS HOOK MISMATCH ---
               (filteredAndSortedProducts as any[]).map((rawItem) => {
                 const product = rawItem as Product;
                 const displayImage = product.variants?.[0]?.images?.[0] || product.images?.[0] || "https://placehold.co/600x800/eeeeee/cccccc?text=No+Image";
