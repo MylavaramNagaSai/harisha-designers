@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Star, Upload, CheckCircle2, X, Loader2, MessageSquare, Package, Edit2, Lock, CalendarClock, Trash2 } from "lucide-react";
 
 // FIREBASE
-import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 
@@ -31,76 +30,91 @@ export default function ClientReviewsPage() {
   const [submittedMessage, setSubmittedMessage] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!currentUser) {
-        router.push("/login?redirect=/account/reviews");
-        return;
-      }
-      setUser(currentUser);
+    let unsubscribe: () => void = () => {};
 
+    const initAuthAndFetch = async () => {
       try {
-        // 1. Fetch User Profile Name
-        const userDocRef = doc(db, "users", currentUser.uid);
-        const userSnap = await getDoc(userDocRef);
-        if (userSnap.exists()) {
-          setUserName(userSnap.data().fullName || currentUser.displayName || "Client");
-        } else {
-          setUserName(currentUser.displayName || "Client");
-        }
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
 
-        // 2. Fetch User Orders to find "Delivered" products
-        const ordersRef = collection(db, "users", currentUser.uid, "orders");
-        const orderSnap = await getDocs(ordersRef);
+        unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+          if (!currentUser) {
+            router.push("/login?redirect=/account/reviews");
+            return;
+          }
+          setUser(currentUser);
 
-        let itemsFound: any[] = [];
-        orderSnap.forEach((orderDoc) => {
-          const orderData = orderDoc.data();
-          const status = (orderData.status || "").toLowerCase();
-
-          if (status === "delivered") {
-            const deliveryDateStr = orderData.expectedDelivery || orderData.createdAt;
-
-            if (orderData.items && Array.isArray(orderData.items)) {
-              orderData.items.forEach((item: any) => {
-                itemsFound.push({
-                  ...item,
-                  orderId: orderDoc.id,
-                  deliveryDate: deliveryDateStr
-                });
-              });
-            } else if (orderData.productTitle) {
-              itemsFound.push({
-                productId: orderData.productId,
-                title: orderData.productTitle,
-                brandName: orderData.brandName || "Harisha Designers",
-                price: orderData.totalAmount || 0,
-                size: orderData.size || "Standard",
-                color: orderData.color || "Standard",
-                image: orderData.image,
-                orderId: orderDoc.id,
-                deliveryDate: deliveryDateStr
-              });
+          try {
+            // 1. Fetch User Profile Name
+            const userDocRef = doc(db, "users", currentUser.uid);
+            const userSnap = await getDoc(userDocRef);
+            if (userSnap.exists()) {
+              setUserName(userSnap.data().fullName || currentUser.displayName || "Client");
+            } else {
+              setUserName(currentUser.displayName || "Client");
             }
+
+            // 2. Fetch User Orders to find "Delivered" products
+            const ordersRef = collection(db, "users", currentUser.uid, "orders");
+            const orderSnap = await getDocs(ordersRef);
+
+            let itemsFound: any[] = [];
+            orderSnap.forEach((orderDoc) => {
+              const orderData = orderDoc.data();
+              const status = (orderData.status || "").toLowerCase();
+
+              if (status === "delivered") {
+                const deliveryDateStr = orderData.expectedDelivery || orderData.createdAt;
+
+                if (orderData.items && Array.isArray(orderData.items)) {
+                  orderData.items.forEach((item: any) => {
+                    itemsFound.push({
+                      ...item,
+                      orderId: orderDoc.id,
+                      deliveryDate: deliveryDateStr
+                    });
+                  });
+                } else if (orderData.productTitle) {
+                  itemsFound.push({
+                    productId: orderData.productId,
+                    title: orderData.productTitle,
+                    brandName: orderData.brandName || "Harisha Designers",
+                    price: orderData.totalAmount || 0,
+                    size: orderData.size || "Standard",
+                    color: orderData.color || "Standard",
+                    image: orderData.image,
+                    orderId: orderDoc.id,
+                    deliveryDate: deliveryDateStr
+                  });
+                }
+              }
+            });
+            setDeliveredItems(itemsFound);
+
+            // 3. Fetch User's Published Reviews
+            const reviewsRef = collection(db, "users", currentUser.uid, "reviews");
+            const reviewsSnap = await getDocs(reviewsRef);
+            const reviewsMap: Record<string, any> = {};
+            
+            reviewsSnap.forEach(doc => {
+              reviewsMap[doc.id] = doc.data();
+            });
+            setMyReviews(reviewsMap);
+
+          } catch (error) {
+            console.error("Error loading review data:", error);
+          } finally {
+            setLoading(false);
           }
         });
-        setDeliveredItems(itemsFound);
-
-        // 3. Fetch User's Published Reviews
-        const reviewsRef = collection(db, "users", currentUser.uid, "reviews");
-        const reviewsSnap = await getDocs(reviewsRef);
-        const reviewsMap: Record<string, any> = {};
-        
-        reviewsSnap.forEach(doc => {
-          reviewsMap[doc.id] = doc.data();
-        });
-        setMyReviews(reviewsMap);
-
       } catch (error) {
-        console.error("Error loading review data:", error);
-      } finally {
+        console.error("Error initializing Firebase:", error);
         setLoading(false);
       }
-    });
+    };
+
+    initAuthAndFetch();
 
     return () => unsubscribe();
   }, [router]);
@@ -143,6 +157,9 @@ export default function ClientReviewsPage() {
     if (!window.confirm("Are you sure you want to permanently delete this review?")) return;
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await deleteDoc(doc(db, "users", user.uid, "reviews", reviewId));
       await deleteDoc(doc(db, "products", productId, "reviews", reviewId));
 
@@ -169,6 +186,9 @@ export default function ClientReviewsPage() {
     setIsSubmitting(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const reviewId = `${activeItem.orderId}_${activeItem.productId}`;
       
       const reviewData = {
