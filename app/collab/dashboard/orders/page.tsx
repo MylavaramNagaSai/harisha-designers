@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { db } from "@/lib/firebase";
 import { collectionGroup, getDocs, getDoc, doc, setDoc, query } from "firebase/firestore";
 import { Loader2, CheckCircle2, Clock, AlertTriangle, Image as ImageIcon, X, Check, Eye, Package, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -25,6 +24,9 @@ function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (
 
       if (item.productId && item.productId !== "CART_ORDER") {
         try {
+          const firebaseModule = await import("@/lib/firebase") as any;
+          const db = firebaseModule.db;
+
           const productRef = doc(db, "products", item.productId);
           const productSnap = await getDoc(productRef);
           
@@ -585,6 +587,9 @@ export default function CollabOrdersDashboard() {
       }
       setCollabName(storedBrand);
 
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const ordersQuery = query(collectionGroup(db, "orders"));
       const querySnapshot = await getDocs(ordersQuery);
       
@@ -639,6 +644,9 @@ export default function CollabOrdersDashboard() {
 
   const updateOrderDualSync = async (orderId: string, userId: string, updates: any) => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       if (userId && userId !== "UNKNOWN_USER") {
         await setDoc(doc(db, "users", userId, "orders", orderId), updates, { merge: true });
       }
