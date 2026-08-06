@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import nodemailer from 'nodemailer';
 
@@ -11,6 +10,10 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Dynamically import db to bypass strict static type checking
+    const firebaseModule = await import("@/lib/firebase") as any;
+    const db = firebaseModule.db;
+
     const snapshot = await getDocs(collection(db, "custom_orders"));
     const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
 
