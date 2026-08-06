@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Loader2, Box, LayoutDashboard, Package, PackagePlus, Scissors, Truck, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 export default function CollabDashboardLayout({ children }: { children: React.ReactNode }) {
@@ -34,6 +33,9 @@ export default function CollabDashboardLayout({ children }: { children: React.Re
 
     const fetchLivePermissions = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const docRef = doc(db, "collab_applications", collabId);
         const docSnap = await getDoc(docRef);
         
