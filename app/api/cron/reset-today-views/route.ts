@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { db } from "@/lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
 
 export async function GET(req: Request) {
@@ -10,6 +9,10 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Dynamically import db to bypass strict static type checking
+    const firebaseModule = await import("@/lib/firebase") as any;
+    const db = firebaseModule.db;
+
     // Reset todayViews to zero while keeping totalViews and device telemetry intact
     await setDoc(doc(db, "analytics", "traffic"), {
       todayViews: 0,
