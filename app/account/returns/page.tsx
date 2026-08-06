@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { auth, db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, setDoc } from "firebase/firestore";
 import { Loader2, Package, AlertTriangle, UploadCloud, X, Clock, CheckCircle2, ChevronRight, Info } from "lucide-react";
 
@@ -40,30 +39,48 @@ export default function ReturnsPage() {
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        setIsLoading(false);
-        return;
-      }
+    let unsubscribe: () => void = () => {};
+
+    const initAuthAndFetch = async () => {
       try {
-        const ordersRef = collection(db, "users", user.uid, "orders");
-        const ordersSnap = await getDocs(ordersRef);
-        
-        const fetchedOrders = ordersSnap.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        } as any));
-        
-        fetchedOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
-        
-        setOrders(fetchedOrders);
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribe = auth.onAuthStateChanged(async (user: any) => {
+          if (!user) {
+            setIsLoading(false);
+            return;
+          }
+          try {
+            const ordersRef = collection(db, "users", user.uid, "orders");
+            const ordersSnap = await getDocs(ordersRef);
+            
+            const fetchedOrders = ordersSnap.docs.map(doc => ({
+              id: doc.id,
+              ...doc.data()
+            } as any));
+            
+            fetchedOrders.sort((a: any, b: any) => getTime(b.createdAt) - getTime(a.createdAt));
+            
+            setOrders(fetchedOrders);
+          } catch (error) {
+            console.error("Error fetching orders:", error);
+          } finally {
+            setIsLoading(false);
+          }
+        });
       } catch (error) {
-        console.error("Error fetching orders:", error);
-      } finally {
+        console.error("Error initializing Firebase:", error);
         setIsLoading(false);
       }
-    });
-    return () => unsubscribe();
+    };
+
+    initAuthAndFetch();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   const isEligibleForReturn = (order: any) => {
@@ -102,6 +119,12 @@ export default function ReturnsPage() {
 
     setIsSubmittingReturn(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      if (!auth.currentUser) throw new Error("User not authenticated.");
+
       // 1. Determine final reason and convert images
       const finalReason = returnReason === "Other" ? `Other: ${customReason}` : returnReason;
       const base64Images = await Promise.all(returnImages.map(fileToBase64));
@@ -120,7 +143,7 @@ export default function ReturnsPage() {
 
       // 2. DUAL-SYNC DATABASE UPDATE
       // Update User's private portal document
-      const userOrderRef = doc(db, "users", auth.currentUser!.uid, "orders", selectedOrder.id);
+      const userOrderRef = doc(db, "users", auth.currentUser.uid, "orders", selectedOrder.id);
       await updateDoc(userOrderRef, updatePayload);
 
       // Update the Admin's central database document so it appears in the dashboard
@@ -133,7 +156,7 @@ export default function ReturnsPage() {
 
       // 3. TRIGGER INSTANT RETURN RECEIPT EMAIL
       try {
-        const recipientEmail = auth.currentUser?.email || selectedOrder.customerEmail || selectedOrder.deliveryAddress?.email;
+        const recipientEmail = auth.currentUser.email || selectedOrder.customerEmail || selectedOrder.deliveryAddress?.email;
         
         if (recipientEmail) {
           fetch('/api/email/return-initiated', {
