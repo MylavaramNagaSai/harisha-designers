@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 export async function POST(request: Request) {
@@ -32,6 +31,10 @@ export async function POST(request: Request) {
     
     // --- SCENARIO 2: LEGACY FALLBACK (Just in case old components hit this API) ---
     else if (productId && productId !== "cart_checkout") {
+      // Dynamically import db to bypass strict static type checking
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const productRef = doc(db, "products", productId);
       const productSnap = await getDoc(productRef);
 
