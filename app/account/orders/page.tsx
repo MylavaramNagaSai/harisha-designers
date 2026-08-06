@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { auth, db } from "@/lib/firebase";
 import { collection, query, getDocs, orderBy } from "firebase/firestore";
 import { Loader2, Package, ArrowRight, ChevronRight, Clock, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -13,32 +12,46 @@ export default function OrderHistoryPage() {
 
   // --- FETCH ORDERS FROM FIREBASE ---
   useEffect(() => {
-    const fetchOrders = async () => {
-      const unsubscribe = auth.onAuthStateChanged(async (user) => {
-        if (!user) {
-          setIsLoading(false);
-          return;
-        }
-        
-        try {
-          const q = query(
-            collection(db, "users", user.uid, "orders"),
-            orderBy("createdAt", "desc")
-          );
-          const snapshot = await getDocs(q);
+    let unsubscribeAuth: () => void = () => {};
+
+    const initAuthAndFetch = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribeAuth = auth.onAuthStateChanged(async (user: any) => {
+          if (!user) {
+            setIsLoading(false);
+            return;
+          }
           
-          const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          setOrders(fetchedOrders);
-        } catch (error) {
-          console.error("Error fetching orders:", error);
-        } finally {
-          setIsLoading(false);
-        }
-      });
-      return () => unsubscribe();
+          try {
+            const q = query(
+              collection(db, "users", user.uid, "orders"),
+              orderBy("createdAt", "desc")
+            );
+            const snapshot = await getDocs(q);
+            
+            const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            setOrders(fetchedOrders);
+          } catch (error) {
+            console.error("Error fetching orders:", error);
+          } finally {
+            setIsLoading(false);
+          }
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase:", error);
+        setIsLoading(false);
+      }
     };
 
-    fetchOrders();
+    initAuthAndFetch();
+
+    return () => {
+      if (unsubscribeAuth) unsubscribeAuth();
+    };
   }, []);
 
   // --- DYNAMIC STATUS STYLING ---
