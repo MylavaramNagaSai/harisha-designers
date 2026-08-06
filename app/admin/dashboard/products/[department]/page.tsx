@@ -2,7 +2,6 @@
 
 import { useState, useEffect, use } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import Link from "next/link";
 import { Loader2, Plus, Trash2, Edit3, ArrowLeft } from "lucide-react";
@@ -29,6 +28,9 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
 
   const fetchDepartmentData = async () => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const docRef = doc(db, "settings", "product_structure");
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
@@ -47,6 +49,9 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
 
   const saveToFirebase = async (updatedDept: any) => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       setDepartment(updatedDept);
       const updatedStructure = { ...structure, [deptKey]: updatedDept };
       setStructure(updatedStructure);
