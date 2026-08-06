@@ -7,8 +7,8 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 
-// --- FIREBASE IMPORTS (db and auth dynamically imported to bypass static type-checking) ---
-import { User as FirebaseUser } from "firebase/auth";
+// --- FIREBASE IMPORTS ---
+import { User as FirebaseUser, signOut } from "firebase/auth";
 import { doc, getDoc, onSnapshot, collection, getDocs } from "firebase/firestore";
 
 // --- CONTEXT IMPORTS ---
@@ -267,6 +267,8 @@ export default function Navbar() {
         const firebaseModule = await import("@/lib/firebase") as any;
         const auth = firebaseModule.auth;
         const db = firebaseModule.db;
+
+        const { onAuthStateChanged } = await import("firebase/auth");
 
         unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
           setUser(currentUser);
