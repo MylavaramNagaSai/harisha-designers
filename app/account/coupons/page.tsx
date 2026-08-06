@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Sparkles, Lock, Unlock, CheckCircle2, Clock } from "lucide-react";
-import { auth, db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, setDoc, query, where } from "firebase/firestore";
 
 interface RedeemedCoupon {
@@ -28,13 +27,14 @@ function PrivilegesContent() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [pointsBalance, setPointsBalance] = useState(0);
-  
-  // NEW: State to hold the redemption ledger
   const [redemptionHistory, setRedemptionHistory] = useState<RedeemedCoupon[]>([]);
 
   // --- CALCULATE POINTS & HISTORY FROM FIREBASE ---
   const fetchPoints = async (currentUser: any) => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       let earned = 0;
       let spent = 0;
       const now = new Date();
@@ -68,12 +68,10 @@ function PrivilegesContent() {
 
         const isExpired = expiryDate ? now > expiryDate : false;
 
-        // Only add the points to balance if the current date is before the expiration date
         if (expiryDate && !isExpired) {
           earned += data.pointsValue || 0;
         }
 
-        // Push to history array for the UI ledger
         historyTemp.push({
           id: doc.id,
           code: data.code,
@@ -84,7 +82,6 @@ function PrivilegesContent() {
         });
       });
 
-      // Sort history so the newest redemptions appear at the top
       historyTemp.sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime());
       
       setRedemptionHistory(historyTemp);
@@ -104,6 +101,9 @@ function PrivilegesContent() {
     try {
       if (!currentUser) throw new Error("Please log in.");
 
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const upperCode = codeToUse.toUpperCase();
       const q = query(collection(db, "coupons"), where("code", "==", upperCode));
       const snap = await getDocs(q);
@@ -116,7 +116,6 @@ function PrivilegesContent() {
       const couponDoc = snap.docs[0];
       const couponData = couponDoc.data();
 
-      // Check global coupon status/expiry
       if (couponData.status === "REDEEMED") {
         setMessage({ text: "This code has already been redeemed.", type: "error" });
         setIsRedeeming(false); return;
@@ -127,19 +126,16 @@ function PrivilegesContent() {
         setIsRedeeming(false); return;
       }
 
-      // Calculate the 1-year expiration date for the user's wallet
       const redeemedDate = new Date();
       const userExpiryDate = new Date(redeemedDate);
       userExpiryDate.setFullYear(userExpiryDate.getFullYear() + 1);
 
-      // Update the global coupon document
       await updateDoc(doc(db, "coupons", couponDoc.id), { 
         status: "REDEEMED", 
         redeemedAt: redeemedDate.toISOString(),
         redeemedBy: currentUser.email 
       });
 
-      // Save to the user's profile with the new expiresAt timestamp
       await setDoc(doc(db, "users", currentUser.uid, "redeemed_coupons", couponDoc.id), {
         code: upperCode,
         pointsValue: couponData.pointsValue,
@@ -163,34 +159,44 @@ function PrivilegesContent() {
   useEffect(() => {
     if (autoCode && !hasAutoRedeemed) setRedeemCode(autoCode);
 
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) {
-        fetchPoints(user);
-        
-        // Auto-Trigger Redemption if coming from email link
-        if (autoCode && !hasAutoRedeemed) {
-          setHasAutoRedeemed(true);
-          processRedemption(autoCode, user).then(() => {
-            router.replace("/account/coupons", { scroll: false });
-          });
+    let unsubscribeAuth: any = () => {};
+
+    const initAuth = async () => {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+
+      unsubscribeAuth = auth.onAuthStateChanged((user: any) => {
+        if (user) {
+          fetchPoints(user);
+          
+          if (autoCode && !hasAutoRedeemed) {
+            setHasAutoRedeemed(true);
+            processRedemption(autoCode, user).then(() => {
+              router.replace("/account/coupons", { scroll: false });
+            });
+          }
+        } else {
+          setIsLoading(false);
         }
-      } else {
-        setIsLoading(false);
-      }
-    });
-    return () => unsubscribe();
+      });
+    };
+
+    initAuth();
+    return () => unsubscribeAuth();
   }, [autoCode, hasAutoRedeemed, router]);
 
-  const handleManualRedeem = (e: React.FormEvent) => {
+  const handleManualRedeem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!redeemCode.trim()) return;
+    
+    const firebaseModule = await import("@/lib/firebase") as any;
+    const auth = firebaseModule.auth;
     processRedemption(redeemCode, auth.currentUser);
   };
 
   const progressPercent = Math.min((pointsBalance / 50) * 100, 100);
   const isUnlocked = pointsBalance >= 50;
 
-  // Formatting helper for beautiful date output (e.g. 27 Jul 2026)
   const formatDate = (isoString: string) => {
     return new Date(isoString).toLocaleDateString('en-IN', {
       day: '2-digit', month: 'short', year: 'numeric'
@@ -298,7 +304,6 @@ function PrivilegesContent() {
             {redemptionHistory.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 md:p-5 lg:px-6 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm gap-3 md:gap-4 transition-colors hover:bg-white">
                 
-                {/* Left: Code & Redeemed Date */}
                 <div className="flex flex-col min-w-0">
                   <p className="text-[11px] md:text-xs font-bold text-[#0A0A0A] uppercase tracking-widest mb-1 truncate">{item.code}</p>
                   <p className="text-[8px] md:text-[9px] uppercase tracking-widest text-[#0A0A0A]/50 font-medium">
@@ -306,7 +311,6 @@ function PrivilegesContent() {
                   </p>
                 </div>
                 
-                {/* Right: Points & Expiry Status */}
                 <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 sm:gap-1.5 shrink-0 pt-3 sm:pt-0 border-t border-[#0A0A0A]/5 sm:border-none">
                   <span className={`text-xs md:text-sm font-bold tracking-wider ${item.isExpired ? 'text-[#0A0A0A]/30 line-through decoration-1' : 'text-[#0A3622]'}`}>
                     +{item.pointsValue} Points
@@ -326,7 +330,6 @@ function PrivilegesContent() {
   );
 }
 
-// Wrap in Suspense for Next.js App Router query parameter handling
 export default function PrivilegesPage() {
   return (
     <Suspense fallback={<div className="h-[50vh] flex flex-col items-center justify-center gap-4"><Loader2 className="animate-spin text-[#0A0A0A]/30 w-8 h-8 md:w-10 md:h-10" /><span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">Loading Database...</span></div>}>
