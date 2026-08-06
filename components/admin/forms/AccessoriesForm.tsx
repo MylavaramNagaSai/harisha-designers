@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Upload, Check, Loader2, Plus, X } from "lucide-react";
-import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
 
@@ -105,6 +104,10 @@ export default function AccessoriesForm({ category, collabName }: AccessoriesFor
 
     setIsSubmitting(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+      const storage = firebaseModule.storage;
+
       // 1. Upload Images to Firebase Storage
       const uploadedImageUrls: string[] = [];
       

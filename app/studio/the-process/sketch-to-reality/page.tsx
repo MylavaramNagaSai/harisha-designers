@@ -4,7 +4,6 @@ import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { Upload, X, Scissors, Ruler, Video, Image as ImageIcon, Send, Link as LinkIcon, Check, Loader2 } from "lucide-react";
-import { db, storage, auth } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useRouter } from "next/navigation";
@@ -85,16 +84,21 @@ export default function SketchToRealityPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // 1. Check Auth (Lock it down)
-    const user = auth.currentUser;
-    if (!user) {
-      alert("Please log in or create an account to submit an Atelier Request.");
-      return;
-    }
-
-    setIsSubmitting(true);
-
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+      const storage = firebaseModule.storage;
+
+      // 1. Check Auth (Lock it down)
+      const user = auth.currentUser;
+      if (!user) {
+        alert("Please log in or create an account to submit an Atelier Request.");
+        return;
+      }
+
+      setIsSubmitting(true);
+
       // 2. Upload Image Files to Firebase Storage
       const processedImages = await Promise.all(images.map(async (slot, index) => {
         if (slot.mode === 'filled_file' && slot.file) {

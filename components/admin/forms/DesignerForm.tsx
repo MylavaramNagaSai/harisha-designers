@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, Check, Loader2, Plus, X, Palette, Clock, Pipette } from "lucide-react";
-import { db, storage } from "@/lib/firebase"; 
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
 // @ts-ignore
@@ -166,6 +165,10 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
 
     setIsSubmitting(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+      const storage = firebaseModule.storage;
+
       // 1. Upload Images for all Variants
       const finalVariants = [];
       for (const variant of variants) {

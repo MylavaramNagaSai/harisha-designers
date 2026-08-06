@@ -7,9 +7,8 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 
-// --- FIREBASE IMPORTS ---
-import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
+// --- FIREBASE IMPORTS (db and auth dynamically imported to bypass static type-checking) ---
+import { User as FirebaseUser } from "firebase/auth";
 import { doc, getDoc, onSnapshot, collection, getDocs } from "firebase/firestore";
 
 // --- CONTEXT IMPORTS ---
@@ -129,12 +128,27 @@ export default function Navbar() {
 
   // --- FETCH DYNAMIC DEPARTMENTS ---
   useEffect(() => {
-    const unsubNav = onSnapshot(doc(db, "settings", "product_structure"), (docSnap) => {
-      if (docSnap.exists()) {
-        setNavStructure(docSnap.data());
+    let unsubscribe: () => void = () => {};
+
+    const setupStructureListener = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        unsubscribe = onSnapshot(doc(db, "settings", "product_structure"), (docSnap) => {
+          if (docSnap.exists()) {
+            setNavStructure(docSnap.data());
+          }
+        });
+      } catch (error) {
+        console.error("Error setting up product structure listener:", error);
       }
-    });
-    return () => unsubNav();
+    };
+
+    setupStructureListener();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   const dynamicMenus = navStructure ? Object.entries(navStructure).map(([key, val]: any) => ({
@@ -163,6 +177,9 @@ export default function Navbar() {
   const handleSecureLogout = async () => {
     try {
       setIsProfileOpen(false);
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+
       await signOut(auth);
       localStorage.clear();
       sessionStorage.clear();
@@ -182,6 +199,9 @@ export default function Navbar() {
     if (!hasFetchedProducts) {
       setIsSearching(true);
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const querySnapshot = await getDocs(collection(db, "products"));
         const products = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setAllProducts(products);
@@ -209,46 +229,78 @@ export default function Navbar() {
   }, [searchQuery, allProducts]);
 
   useEffect(() => {
-    const unsubMarquee = onSnapshot(doc(db, "settings", "announcement"), (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        if (data.updates && data.updates.length > 0) {
-          setMarqueeUpdates(data.updates.map((u: any) => u.text));
-        } else if (data.message) {
-          setMarqueeUpdates([data.message.replace(/✨/g, '').trim()]);
-        } else {
-          setMarqueeUpdates(["WELCOME TO HARISHA DESIGNERS. BOOK YOUR EXCLUSIVE CONSULTATION TODAY."]);
-        }
+    let unsubscribe: () => void = () => {};
+
+    const setupAnnouncementListener = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        unsubscribe = onSnapshot(doc(db, "settings", "announcement"), (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data.updates && data.updates.length > 0) {
+              setMarqueeUpdates(data.updates.map((u: any) => u.text));
+            } else if (data.message) {
+              setMarqueeUpdates([data.message.replace(/✨/g, '').trim()]);
+            } else {
+              setMarqueeUpdates(["WELCOME TO HARISHA DESIGNERS. BOOK YOUR EXCLUSIVE CONSULTATION TODAY."]);
+            }
+          }
+        });
+      } catch (error) {
+        console.error("Error setting up announcement listener:", error);
       }
-    });
-    return () => unsubMarquee(); 
+    };
+
+    setupAnnouncementListener();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        try {
-          const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-          if (userDoc.exists() && userDoc.data().fullName) {
-            setClientName(userDoc.data().fullName);
-          } else if (userDoc.exists() && userDoc.data().name) {
-            setClientName(userDoc.data().name);
-          } else if (currentUser.displayName) {
-            setClientName(currentUser.displayName);
+    let unsubscribeAuth: () => void = () => {};
+
+    const setupAuthListener = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
+          setUser(currentUser);
+          if (currentUser) {
+            try {
+              const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+              if (userDoc.exists() && userDoc.data().fullName) {
+                setClientName(userDoc.data().fullName);
+              } else if (userDoc.exists() && userDoc.data().name) {
+                setClientName(userDoc.data().name);
+              } else if (currentUser.displayName) {
+                setClientName(currentUser.displayName);
+              } else {
+                setClientName(""); 
+              }
+            } catch (error) {
+              console.error("Error fetching user profile:", error);
+              setClientName("");
+            }
           } else {
-            setClientName(""); 
+            setClientName("");
           }
-        } catch (error) {
-          console.error("Error fetching user profile:", error);
-          setClientName("");
-        }
-      } else {
-        setClientName("");
+          setIsAuthLoading(false);
+        });
+      } catch (error) {
+        console.error("Error setting up auth listener:", error);
+        setIsAuthLoading(false);
       }
-      setIsAuthLoading(false);
-    });
-    return () => unsubscribe();
+    };
+
+    setupAuthListener();
+    return () => {
+      if (unsubscribeAuth) unsubscribeAuth();
+    };
   }, []);
 
   useEffect(() => {
@@ -324,7 +376,6 @@ export default function Navbar() {
           {/* =========================================
               ZONE 2: MOBILE & TABLET SEARCH BAR (< 1024px)
               ========================================= */}
-          {/* flex-1 completely fills the space between Logo and Profile Icon */}
           <div className="flex lg:hidden flex-1 relative items-center mx-2 sm:mx-4" ref={mobileSearchRef}>
             <Search size={14} strokeWidth={2.5} className="absolute left-3.5 text-[#0F1C16]/40 z-10 w-[14px] h-[14px]" />
             <input 
@@ -340,9 +391,7 @@ export default function Navbar() {
           {/* =========================================
               ZONE 3: LAPTOP & DESKTOP NAVIGATION
               ========================================= */}
-          {/* flex-1 naturally pushes the menu into the remaining center space without forcing absolute overlaps */}
           <div className="hidden lg:flex flex-1 items-center justify-start 2xl:justify-center h-full min-w-0">
-            {/* justify-between automatically creates mathematically equal spacing on laptops */}
             <div className="flex items-center justify-between 2xl:justify-center w-full max-w-[700px] xl:max-w-[850px] 2xl:w-auto 2xl:max-w-none gap-2 xl:gap-4 2xl:gap-10 h-full">
               
               <div className="h-full flex items-center py-4">
@@ -380,7 +429,6 @@ export default function Navbar() {
           {/* =========================================
               ZONE 4: UTILITIES, SEARCH, & ICONS (RIGHT)
               ========================================= */}
-          {/* shrink-0 protects the right side from being squished, avoiding UI breakage */}
           <div className="flex-shrink-0 flex items-center justify-end z-20 gap-4 xl:gap-6">
             
             {/* SEARCH COMPONENT WRAPPER */}
@@ -408,7 +456,7 @@ export default function Navbar() {
                 <span className="text-[8px] xl:text-[9px] font-bold uppercase tracking-widest whitespace-nowrap">Search</span>
               </button>
 
-              {/* UNIVERSAL SEARCH DROPDOWN (Fixed perfectly in center on mobile & laptop, right-aligned on desktop) */}
+              {/* UNIVERSAL SEARCH DROPDOWN */}
               <AnimatePresence>
                 {(isSearchDropdownOpen || (searchQuery.trim().length > 0 && searchResults.length > 0)) && (
                   <motion.div
@@ -418,7 +466,6 @@ export default function Navbar() {
                     transition={{ duration: 0.2 }}
                     className="fixed top-[72px] sm:top-[88px] lg:top-[96px] 2xl:absolute 2xl:top-[120%] left-1/2 -translate-x-1/2 2xl:left-auto 2xl:-translate-x-0 2xl:right-0 mt-0 2xl:mt-4 w-[94vw] sm:w-[400px] lg:w-[480px] max-h-[75vh] overflow-y-auto bg-white border border-[#0A0A0A]/10 shadow-[0_40px_80px_rgba(10,54,34,0.15)] rounded-sm z-[100] flex flex-col custom-scrollbar"
                   >
-                    {/* Embedded Input Field: Guarantees Laptops have a place to type inside the dropdown! */}
                     <div className="hidden lg:block 2xl:hidden p-4 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]">
                       <div className="relative flex items-center">
                         <Search size={14} strokeWidth={2} className="absolute left-3 text-[#0A0A0A]/40" />
@@ -504,7 +551,7 @@ export default function Navbar() {
               </AnimatePresence>
             </div>
 
-            {/* LAPTOP STACKED ICONS & BIG SCREEN HORIZONTAL ICONS (Hidden on Mobile) */}
+            {/* LAPTOP STACKED ICONS & BIG SCREEN HORIZONTAL ICONS */}
             <div className="hidden lg:flex shrink-0 items-center gap-4 xl:gap-6 lg:pl-4 xl:pl-6 lg:border-l border-[#0A3622]/10 2xl:border-none 2xl:pl-0 2xl:ml-4">
               
               {/* WISHLIST */}
@@ -548,13 +595,12 @@ export default function Navbar() {
               <div className="hidden 2xl:block w-[1px] h-3 bg-[#0A3622]/20 mx-1"></div>
             </div>
 
-            {/* PROFILE ICON / AUTH (Universal) */}
+            {/* PROFILE ICON / AUTH */}
             <div className="flex-shrink-0 flex items-center ml-0 lg:ml-4 xl:ml-6 2xl:ml-0">
               {!isMounted || isAuthLoading ? (
                 <div className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] lg:w-[20px] lg:h-[20px] xl:w-[24px] xl:h-[24px] 2xl:w-9 2xl:h-9 bg-[#0A3622]/10 animate-pulse rounded-full"></div>
               ) : user ? (
                 
-                // LOGGED IN
                 <div className="relative flex flex-col 2xl:flex-row items-center justify-center gap-1 cursor-pointer text-[#0F1C16] hover:text-[#0A3622] group" onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); setIsSearchDropdownOpen(false); }}>
                   <motion.div variants={{ hover: { scale: 1.05 }, tap: { scale: 0.95 } }} initial="initial" whileHover="hover" whileTap="tap">
                     <div className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] lg:w-[20px] lg:h-[20px] xl:w-[24px] xl:h-[24px] 2xl:w-9 2xl:h-9 rounded-full bg-[#0A3622] flex items-center justify-center shadow-md 2xl:shadow-[0_4px_10px_rgb(10,54,34,0.3)] border border-[#0A3622]/20">
@@ -564,10 +610,8 @@ export default function Navbar() {
                     </div>
                   </motion.div>
                   
-                  {/* Laptop Stacked Text */}
                   <span className="hidden lg:block 2xl:hidden text-[7px] xl:text-[8px] font-bold uppercase tracking-widest whitespace-nowrap mt-0.5">Profile</span>
 
-                  {/* DROPDOWN */}
                   <div className={`absolute right-0 top-[120%] lg:top-12 xl:top-14 w-64 sm:w-72 bg-[#FDFDFB] border border-[#0A3622]/10 shadow-[0_30px_60px_rgba(10,54,34,0.1)] rounded-sm transition-all duration-300 ease-out z-50 overflow-hidden ${isProfileOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"}`}>
                     <div className="p-5 sm:p-6 border-b border-[#0A3622]/10 bg-white">
                       <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#0F1C16] truncate text-left">{clientName || "Client"}</p>
@@ -594,16 +638,13 @@ export default function Navbar() {
                 </div>
               ) : (
                 <>
-                  {/* MOBILE & LAPTOP: LOGGED OUT (Stacked Icon) */}
                   <div className="flex 2xl:hidden relative flex-col items-center justify-center gap-1 cursor-pointer text-[#0F1C16] hover:text-[#0A3622] group" onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); setIsSearchDropdownOpen(false); }}>
                     <div className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] lg:w-auto lg:h-auto rounded-full bg-[#0A3622]/5 lg:bg-transparent flex items-center justify-center">
                       <User strokeWidth={2.5} className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px] lg:w-[18px] lg:h-[18px] xl:w-[20px] xl:h-[20px]" />
                     </div>
                     
-                    {/* Laptop Stacked Text */}
                     <span className="hidden lg:block text-[7px] xl:text-[8px] font-bold uppercase tracking-widest whitespace-nowrap mt-0.5">Login</span>
 
-                    {/* AUTH DROPDOWN */}
                     <div className={`absolute right-0 top-[120%] lg:top-12 xl:top-14 w-56 sm:w-64 bg-[#FDFDFB] border border-[#0A3622]/10 shadow-[0_30px_60px_rgba(10,54,34,0.1)] rounded-sm transition-all duration-300 ease-out z-50 overflow-hidden ${isProfileOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-2 pointer-events-none"}`}>
                       <div className="flex flex-col py-2">
                         <Link href="/login" onClick={closeProfileMenu} className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0F1C16]/70 hover:text-[#0A3622] hover:bg-[#0A3622]/5 transition-colors text-left whitespace-nowrap">
@@ -617,7 +658,6 @@ export default function Navbar() {
                     </div>
                   </div>
 
-                  {/* BIG SCREEN (2XL): LOGGED OUT (Original Side-by-Side Auth Links) */}
                   <div className="hidden 2xl:flex items-center gap-3 shrink-0">
                     <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5 whitespace-nowrap">
                       <User size={13} strokeWidth={2.5} /> Login

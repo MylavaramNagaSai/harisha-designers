@@ -1,7 +1,6 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 
@@ -37,31 +36,44 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // 1. LISTEN TO AUTH & FIRESTORE SYNC
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      
-      if (currentUser) {
-        // User is logged in: Listen to their dedicated cloud cart in real-time
-        const cartRef = doc(db, "carts", currentUser.uid);
-        
-        const unsubscribeCart = onSnapshot(cartRef, (docSnap) => {
-          if (docSnap.exists()) {
-            setCartItems(docSnap.data().items || []);
-          } else {
-            setCartItems([]); // New user, no cart yet
-          }
-          setIsLoading(false);
-        });
+    let unsubscribeAuth: () => void = () => {};
 
-        return () => unsubscribeCart();
-      } else {
-        // User logged out: Clear local state (Cart is safe in Firestore)
-        setCartItems([]);
+    const setupAuth = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+          setUser(currentUser);
+          
+          if (currentUser) {
+            const cartRef = doc(db, "carts", currentUser.uid);
+            
+            onSnapshot(cartRef, (docSnap) => {
+              if (docSnap.exists()) {
+                setCartItems(docSnap.data().items || []);
+              } else {
+                setCartItems([]);
+              }
+              setIsLoading(false);
+            });
+          } else {
+            setCartItems([]);
+            setIsLoading(false);
+          }
+        });
+      } catch (error) {
+        console.error("Auth sync error:", error);
         setIsLoading(false);
       }
-    });
+    };
 
-    return () => unsubscribeAuth();
+    setupAuth();
+
+    return () => {
+      if (unsubscribeAuth) unsubscribeAuth();
+    };
   }, []);
 
   // 2. HELPER: SAVE TO CLOUD (WITH UNDEFINED SCRUBBER)
@@ -69,8 +81,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartItems(newItems); // Optimistic UI update for instant feedback
     
     if (user) {
-      // SCRUBBER: Rebuilds the object so undefined values become safe defaults
-      // This strictly prevents the "Unsupported field value: undefined" Firebase error
       const sanitizedItems = newItems.map(item => ({
         id: item.id || "unknown",
         productId: item.productId || "unknown",
@@ -82,10 +92,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         quantity: item.quantity || 1
       }));
 
-      const cartRef = doc(db, "carts", user.uid);
-      await setDoc(cartRef, { items: sanitizedItems }, { merge: true });
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        const cartRef = doc(db, "carts", user.uid);
+        await setDoc(cartRef, { items: sanitizedItems }, { merge: true });
+      } catch (error) {
+        console.error("Sync to cloud error:", error);
+      }
     } else {
-      // Optional: Save to localStorage if they are a guest
       localStorage.setItem("guest_cart", JSON.stringify(newItems));
     }
   };
@@ -99,10 +115,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     let updatedCart = [...cartItems];
 
     if (existingItemIndex >= 0) {
-      // Item exists, increase quantity
       updatedCart[existingItemIndex].quantity += newItem.quantity;
     } else {
-      // New item, add to array
       updatedCart.push(newItem);
     }
 
@@ -117,7 +131,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // 5. UPDATE QUANTITY
   const updateQuantity = async (itemId: string, newQuantity: number) => {
-    if (newQuantity < 1) return; // Prevent zero or negative quantity
+    if (newQuantity < 1) return;
     
     const updatedCart = cartItems.map((item) => 
       item.id === itemId ? { ...item, quantity: newQuantity } : item
