@@ -5,7 +5,6 @@ import {
   Activity, Database, Server, Wifi, Cpu, Clock, 
   Terminal, ShieldCheck, Box, Users, HardDrive, ArrowRight 
 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import Link from "next/link";
 
@@ -31,6 +30,9 @@ export default function DeveloperTelemetry() {
     
     const startTime = performance.now();
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       addLog("Pinging Firestore database...");
       
       // Real-time live data fetch
