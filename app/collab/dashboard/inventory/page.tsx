@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Edit2, Trash2, Clock, Package, Image as ImageIcon, X, Zap, Loader2, CheckCircle2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 
 interface Variant {
@@ -58,40 +57,56 @@ export default function CollabInventoryPage() {
 
   // --- LIVE REAL-TIME STOCK SYNC (FILTERED FOR COLLAB) ---
   useEffect(() => {
-    const storedBrand = localStorage.getItem("collab_name");
-    if (!storedBrand) {
-      setLoading(false);
-      return;
-    }
-    setCollabName(storedBrand);
+    let unsubscribe: () => void = () => {};
 
-    const productsRef = collection(db, "products");
-    
-    const unsubscribe = onSnapshot(productsRef, (snapshot) => {
-      const fetchedProducts = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Product[];
-      
-      const myProducts = fetchedProducts.filter(p => {
-        const pBrand = (p.brandName || p.brand || "").trim().toUpperCase();
-        return pBrand === storedBrand.trim().toUpperCase();
-      });
+    const initListener = async () => {
+      const storedBrand = localStorage.getItem("collab_name");
+      if (!storedBrand) {
+        setLoading(false);
+        return;
+      }
+      setCollabName(storedBrand);
 
-      myProducts.sort((a: any, b: any) => {
-        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return timeB - timeA;
-      });
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
 
-      setProducts(myProducts);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching inventory data live:", error);
-      setLoading(false);
-    });
+        const productsRef = collection(db, "products");
+        
+        unsubscribe = onSnapshot(productsRef, (snapshot: any) => {
+          const fetchedProducts = snapshot.docs.map((doc: any) => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Product[];
+          
+          const myProducts = fetchedProducts.filter(p => {
+            const pBrand = (p.brandName || p.brand || "").trim().toUpperCase();
+            return pBrand === storedBrand.trim().toUpperCase();
+          });
 
-    return () => unsubscribe();
+          myProducts.sort((a: any, b: any) => {
+            const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+            const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+            return timeB - timeA;
+          });
+
+          setProducts(myProducts);
+          setLoading(false);
+        }, (error: any) => {
+          console.error("Error fetching inventory data live:", error);
+          setLoading(false);
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase listener:", error);
+        setLoading(false);
+      }
+    };
+
+    initListener();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   const handleDelete = async (productId: string, title: string) => {
@@ -99,6 +114,9 @@ export default function CollabInventoryPage() {
       return;
     }
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await deleteDoc(doc(db, "products", productId));
     } catch (error) {
       console.error("Error deleting product:", error);
@@ -128,6 +146,9 @@ export default function CollabInventoryPage() {
     setEditLoading(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       let totalCalculatedStock = 0;
       const parsedSizes: Record<string, number> = {};
 
