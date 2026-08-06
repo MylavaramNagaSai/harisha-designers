@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 // --- GLOBAL COMPONENTS ---
@@ -62,16 +61,18 @@ export default function AccessoriesDirectoryPage() {
   const [menuData, setMenuData] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
 
-  // Fetch dynamic structure from Firebase
+  // Fetch dynamic structure from Firebase safely via dynamic import
   useEffect(() => {
     const fetchStructure = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const docRef = doc(db, "settings", "product_structure");
         const docSnap = await getDoc(docRef);
         
         if (docSnap.exists()) {
           const data = docSnap.data();
-          // specifically extract the 'accessories' department columns
           if (data.accessories && data.accessories.columns) {
             setMenuData(data.accessories.columns);
           }
@@ -151,18 +152,15 @@ export default function AccessoriesDirectoryPage() {
                   variants={columnStagger}
                   className="flex flex-col h-full"
                 >
-                  {/* Header centers on mobile, left-aligns on desktop */}
                   <motion.div variants={springItem} className="mb-4 sm:mb-8 flex flex-col items-center md:items-start">
                     <div className="min-h-[2.5rem] sm:min-h-[3rem] flex items-end justify-center md:justify-start pb-1 w-full">
                       <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.25em] text-[#0A0A0A] leading-snug text-center md:text-left w-full">
                         {category}
                       </h3>
                     </div>
-                    {/* Animates from center on mobile, from left on desktop */}
                     <motion.div variants={lineDraw} className="w-full h-[1px] bg-[#0A0A0A]/10 mt-2 sm:mt-4 origin-center md:origin-left" />
                   </motion.div>
                   
-                  {/* List takes w-full, forcing all items flush to the left edge perfectly */}
                   <ul className="flex flex-col gap-2.5 sm:gap-3 flex-1 pt-1 w-full">
                     {Array.isArray(items) && items.map((item) => {
                       const href = `/accessories/${formatUrl(item)}`;
@@ -173,8 +171,6 @@ export default function AccessoriesDirectoryPage() {
                           className="relative flex items-center overflow-hidden py-1 sm:py-1.5 group w-full"
                         >
                           <Link href={href} className="w-full block text-left">
-                            
-                            {/* Desktop Arrow: Slides in from left */}
                             <div className="absolute left-0 top-1/2 -translate-y-1/2 text-[#0A3622] hidden sm:flex items-center opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 ease-out">
                               <ArrowRight size={14} strokeWidth={2} />
                             </div>
@@ -182,7 +178,6 @@ export default function AccessoriesDirectoryPage() {
                             <span className="text-xs sm:text-[13px] tracking-[0.05em] font-medium block leading-snug text-[#0A0A0A]/80 sm:group-hover:translate-x-6 group-hover:text-[#0A3622] transition-all duration-300 ease-out">
                               {item}
                             </span>
-
                           </Link>
                         </motion.li>
                       );
@@ -194,7 +189,6 @@ export default function AccessoriesDirectoryPage() {
           )}
         </div>
       </main>
-
     </>
   );
 }
