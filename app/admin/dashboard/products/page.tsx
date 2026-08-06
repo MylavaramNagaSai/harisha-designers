@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { 
   Sparkles, Shirt, Baby, PenTool, Gem, ArrowRight, Package, Loader2, Edit3, Plus, Trash2 
@@ -90,6 +89,9 @@ export default function ProductsHub() {
 
   const fetchStructure = async () => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const docRef = doc(db, "settings", "product_structure");
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
@@ -108,6 +110,9 @@ export default function ProductsHub() {
 
   const saveStructure = async (updated: any) => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       setStructure(updated);
       await setDoc(doc(db, "settings", "product_structure"), updated);
     } catch (error) {
