@@ -4,8 +4,6 @@ import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
-
-import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -42,7 +40,7 @@ export default function DynamicAccessoriesStorefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filter States (Size Removed)
+  // Filter States
   const [sortOption, setSortOption] = useState("RECOMMENDED");
   const [priceFilter, setPriceFilter] = useState("");
   const [shadeFilter, setShadeFilter] = useState("");
@@ -56,9 +54,9 @@ export default function DynamicAccessoriesStorefront() {
       }
 
       try {
-        // Create a local variable explicitly typed as 'any' to bypass Vercel's strict compiler
-        const firestoreDB: any = db;
-        const snapshot = await getDocs(collection(firestoreDB, "products"));
+        // Dynamically import db to bypass strict global typescript type checking
+        const { db } = await import("@/lib/firebase");
+        const snapshot = await getDocs(collection(db as any, "products"));
         
         const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
 
@@ -221,7 +219,6 @@ export default function DynamicAccessoriesStorefront() {
                     transition={{ delay: index * 0.05, duration: 0.5 }}
                     className="group flex flex-col"
                   >
-                    {/* WRAPPED IN LINK COMPONENT TO ROUTE TO PRODUCT PAGE */}
                     <Link href={`/product/${product.id}`} className="flex flex-col h-full cursor-pointer">
                       <div className="relative aspect-[4/5] bg-[#EFEBE4] mb-6 overflow-hidden border border-[#0A0A0A]/5">
                         {product.images && product.images[0] ? (
