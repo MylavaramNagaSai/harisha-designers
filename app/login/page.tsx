@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 
-// --- FIREBASE IMPORTS ---
-import { auth, db } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { 
   GoogleAuthProvider, 
@@ -63,6 +61,9 @@ export default function LoginPage() {
     e.preventDefault();
     clearNotifications();
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+
       // ENFORCE BANKING-LEVEL SESSION SECURITY
       await setPersistence(auth, browserSessionPersistence);
       
@@ -102,6 +103,9 @@ export default function LoginPage() {
     setIsCheckingEmail(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const standardizedEmail = email.toLowerCase().trim();
 
       const usersRef = collection(db, "users");
@@ -148,6 +152,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+
       const standardizedEmail = email.toLowerCase().trim();
 
       const res = await fetch('/api/email-otp', {
