@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Activity, Smartphone, Tablet, Laptop, Monitor, Users, Globe, Eye, RefreshCw, Trash2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { doc, collection, query, where, onSnapshot, setDoc, deleteDoc, getDocs } from "firebase/firestore";
 
 export default function LiveStats() {
@@ -20,32 +19,46 @@ export default function LiveStats() {
   });
 
   useEffect(() => {
-    // 1. LISTEN TO AGGREGATE TRAFFIC METRICS
-    const unsubMetrics = onSnapshot(doc(db, "analytics", "traffic"), (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setMetrics({
-          todayViews: data.todayViews || 0,
-          totalViews: data.totalViews || 0,
-          mobile: data.mobile || 0,
-          tablet: data.tablet || 0,
-          laptop: data.laptop || 0,
-          desktop: data.desktop || 0
-        });
-      }
-    });
+    let unsubMetrics: () => void = () => {};
+    let unsubLive: () => void = () => {};
 
-    // 2. LISTEN TO LIVE ACTIVE VISITORS (Active within the last 5 minutes)
-    const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
-    const liveQuery = query(collection(db, "live_visitors"), where("lastActive", ">", fiveMinsAgo));
-    
-    const unsubLive = onSnapshot(liveQuery, (snapshot) => {
-      setLiveUsers(snapshot.size); 
-    });
+    const initListeners = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        // 1. LISTEN TO AGGREGATE TRAFFIC METRICS
+        unsubMetrics = onSnapshot(doc(db, "analytics", "traffic"), (docSnap: any) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            setMetrics({
+              todayViews: data.todayViews || 0,
+              totalViews: data.totalViews || 0,
+              mobile: data.mobile || 0,
+              tablet: data.tablet || 0,
+              laptop: data.laptop || 0,
+              desktop: data.desktop || 0
+            });
+          }
+        });
+
+        // 2. LISTEN TO LIVE ACTIVE VISITORS (Active within the last 5 minutes)
+        const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
+        const liveQuery = query(collection(db, "live_visitors"), where("lastActive", ">", fiveMinsAgo));
+        
+        unsubLive = onSnapshot(liveQuery, (snapshot: any) => {
+          setLiveUsers(snapshot.size); 
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase listeners:", error);
+      }
+    };
+
+    initListeners();
 
     return () => {
-      unsubMetrics();
-      unsubLive();
+      if (unsubMetrics) unsubMetrics();
+      if (unsubLive) unsubLive();
     };
   }, []);
 
@@ -56,6 +69,9 @@ export default function LiveStats() {
 
     setIsResetting(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       // Reset aggregate counts
       await setDoc(doc(db, "analytics", "traffic"), {
         todayViews: 0,
@@ -69,7 +85,7 @@ export default function LiveStats() {
 
       // Clear old live visitor documents
       const liveDocs = await getDocs(collection(db, "live_visitors"));
-      const deletePromises = liveDocs.docs.map(d => deleteDoc(doc(db, "live_visitors", d.id)));
+      const deletePromises = liveDocs.docs.map((d: any) => deleteDoc(doc(db, "live_visitors", d.id)));
       await Promise.all(deletePromises);
 
       alert("Telemetry metrics successfully reset to zero!");
