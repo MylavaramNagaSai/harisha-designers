@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { auth, db } from "@/lib/firebase";
 import { doc, onSnapshot, getDoc, updateDoc, arrayRemove, setDoc } from "firebase/firestore";
 import { Loader2, ShoppingBag, HeartOff, X } from "lucide-react";
 import Link from "next/link";
@@ -11,59 +10,85 @@ export default function WishlistPage() {
   const [wishlistItems, setWishlistItems] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // --- BULLETPROOF REAL-TIME SYNC ---
+  // --- BULLETPROOF REAL-TIME SYNC & DYNAMIC IMPORT ---
   useEffect(() => {
-    const unsubscribeAuth = auth.onAuthStateChanged((user) => {
-      if (user) {
-        const userDocRef = doc(db, "users", user.uid);
-        
-        const unsubscribeSnapshot = onSnapshot(userDocRef, async (docSnap) => {
-          if (docSnap.exists()) {
-            const userData = docSnap.data();
-            const wishlistData = userData.wishlist || [];
+    let unsubscribeAuth: () => void = () => {};
+    let unsubscribeSnapshot: () => void = () => {};
 
-            if (wishlistData.length === 0) {
-              setWishlistItems([]);
-              setIsLoading(false);
-              return;
-            }
+    const initAuthAndFetch = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
 
-            if (typeof wishlistData[0] === 'string') {
-              try {
-                const productPromises = wishlistData.map((id: string) => getDoc(doc(db, "products", id)));
-                const productSnaps = await Promise.all(productPromises);
-                const items = productSnaps.filter(p => p.exists()).map(p => ({ id: p.id, ...p.data() }));
-                setWishlistItems(items);
-              } catch (error) {
-                console.error("Error fetching full product details:", error);
+        unsubscribeAuth = auth.onAuthStateChanged((user: any) => {
+          // Clean up any existing snapshot listener if the user state changes
+          if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+          if (user) {
+            const userDocRef = doc(db, "users", user.uid);
+            
+            unsubscribeSnapshot = onSnapshot(userDocRef, async (docSnap: any) => {
+              if (docSnap.exists()) {
+                const userData = docSnap.data();
+                const wishlistData = userData.wishlist || [];
+
+                if (wishlistData.length === 0) {
+                  setWishlistItems([]);
+                  setIsLoading(false);
+                  return;
+                }
+
+                if (typeof wishlistData[0] === 'string') {
+                  try {
+                    const productPromises = wishlistData.map((id: string) => getDoc(doc(db, "products", id)));
+                    const productSnaps = await Promise.all(productPromises);
+                    const items = productSnaps.filter(p => p.exists()).map(p => ({ id: p.id, ...p.data() }));
+                    setWishlistItems(items);
+                  } catch (error) {
+                    console.error("Error fetching full product details:", error);
+                  }
+                } else {
+                  setWishlistItems(wishlistData);
+                }
+              } else {
+                setWishlistItems([]);
               }
-            } else {
-              setWishlistItems(wishlistData);
-            }
+              setIsLoading(false);
+            }, (error: any) => {
+              console.error("Error syncing wishlist:", error);
+              setIsLoading(false);
+            });
+
           } else {
             setWishlistItems([]);
+            setIsLoading(false);
           }
-          setIsLoading(false);
-        }, (error) => {
-          console.error("Error syncing wishlist:", error);
-          setIsLoading(false);
         });
-
-        return () => unsubscribeSnapshot();
-      } else {
-        setWishlistItems([]);
+      } catch (error) {
+        console.error("Error initializing Firebase:", error);
         setIsLoading(false);
       }
-    });
+    };
 
-    return () => unsubscribeAuth();
+    initAuthAndFetch();
+
+    return () => {
+      if (unsubscribeAuth) unsubscribeAuth();
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+    };
   }, []);
 
   // --- REMOVE FROM WISHLIST LOGIC ---
   const removeFromWishlist = async (item: any) => {
-    if (!auth.currentUser) return;
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      if (!auth.currentUser) return;
       const userDocRef = doc(db, "users", auth.currentUser.uid);
+      
       await updateDoc(userDocRef, {
         wishlist: arrayRemove(item.id)
       });
@@ -77,13 +102,19 @@ export default function WishlistPage() {
 
   // --- MOVE TO BAG LOGIC ---
   const moveToBag = async (item: any) => {
-    if (!auth.currentUser) return;
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      if (!auth.currentUser) return;
+      
       await setDoc(doc(db, "users", auth.currentUser.uid, "cart", item.id), {
         ...item,
         quantity: 1, 
         addedAt: new Date().toISOString()
       });
+      
       await removeFromWishlist(item);
     } catch (error) {
       console.error("Error moving item to bag:", error);
