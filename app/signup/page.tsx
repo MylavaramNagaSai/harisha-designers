@@ -6,8 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-// --- FIREBASE IMPORTS ---
-import { auth, db } from "@/lib/firebase";
+// --- FIREBASE IMPORTS (db dynamically imported inside handlers) ---
 import { doc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { 
   GoogleAuthProvider, 
@@ -37,7 +36,6 @@ export default function SignUpPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // --- PROGRESSIVE DISCLOSURE LOCKS ---
-  // Requires Email verified, a Name, and a valid Mobile Number (10+ digits)
   const canSubmit = emailVerified && fullName.trim().length >= 2 && phoneNumber.trim().length >= 10;
 
   const clearNotifications = () => {
@@ -50,6 +48,10 @@ export default function SignUpPage() {
     e.preventDefault();
     clearNotifications();
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       await setDoc(doc(db, "users", result.user.uid), {
@@ -79,6 +81,9 @@ export default function SignUpPage() {
     setIsCheckingEmail(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const standardizedEmail = email.toLowerCase().trim();
 
       const usersRef = collection(db, "users");
@@ -150,10 +155,12 @@ export default function SignUpPage() {
     setIsSubmitting(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
       const standardizedEmail = email.toLowerCase().trim();
       
-      // Since we removed passwords, we generate a highly secure random password under the hood.
-      // The user will never need this because they will log in using OTP.
       const generatedPassword = Math.random().toString(36).slice(-10) + "A1!@";
       
       const userCredential = await createUserWithEmailAndPassword(auth, standardizedEmail, generatedPassword);
@@ -164,18 +171,15 @@ export default function SignUpPage() {
       await setDoc(doc(db, "users", user.uid), {
         fullName: fullName,
         email: standardizedEmail,
-        phoneNumber: phoneNumber, // Saved directly to the profile here!
+        phoneNumber: phoneNumber, 
         role: "client",
         createdAt: new Date().toISOString()
       });
 
-      // --- DISPATCH PREMIUM WELCOME EMAIL ---
-      // Wrapped in a try/catch so a failing email doesn't break the user's login flow
       try {
         await fetch('/api/send-welcome-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // Passed 'name: fullName' to match what our API route expects
           body: JSON.stringify({ email: standardizedEmail, name: fullName })
         });
       } catch (emailError) {
@@ -202,7 +206,6 @@ export default function SignUpPage() {
       
       <div className="pt-28 md:pt-40 pb-20 px-4 sm:px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 xl:gap-32">
         
-        {/* Editorial Left Branding Column */}
         <div className="flex flex-col justify-center text-center lg:text-left mt-4 lg:mt-0">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4 md:mb-6 block">
             The Inner Circle
@@ -216,7 +219,6 @@ export default function SignUpPage() {
           <div className="hidden lg:block w-full h-[1px] bg-[#0A0A0A]/10 mt-auto"></div>
         </div>
 
-        {/* Clean Luxury Interactive Form Interface */}
         <div className="bg-white p-5 sm:p-8 md:p-12 shadow-[0_20px_40px_rgba(0,0,0,0.04)] border border-[#0A0A0A]/5 rounded-sm h-fit relative">
           <h2 className="text-base md:text-lg font-bold tracking-widest text-[#0A0A0A] uppercase mb-8 md:mb-10 border-b border-[#0A0A0A]/10 pb-4">
             Client Details
@@ -250,7 +252,6 @@ export default function SignUpPage() {
 
           <div className="flex flex-col gap-8">
             
-            {/* STEP 1: EMAIL VERIFICATION */}
             <div>
               <div className="relative flex items-center">
                 <input 
@@ -302,7 +303,6 @@ export default function SignUpPage() {
               </AnimatePresence>
             </div>
 
-            {/* STEP 2: PROFILE DETAILS (Revealed After Email Verification) */}
             <AnimatePresence>
               {emailVerified && (
                 <motion.div 
@@ -319,7 +319,6 @@ export default function SignUpPage() {
                     className="w-full bg-transparent border-b border-[#0A0A0A]/20 py-3 text-xs font-bold tracking-[0.15em] text-[#0A0A0A] placeholder-[#0A0A0A]/40 focus:border-[#0A0A0A] outline-none transition-colors" 
                   />
                   
-                  {/* Clean Mobile Number Input (No Verification Attached) */}
                   <input 
                     type="tel" 
                     value={phoneNumber}
@@ -331,7 +330,6 @@ export default function SignUpPage() {
               )}
             </AnimatePresence>
 
-            {/* MASTER PROFILE REGISTRATION SUBMIT BUTTON */}
             <motion.button 
               onClick={handleCreateAccount}
               whileHover={canSubmit ? { scale: 1.01 } : {}} 
