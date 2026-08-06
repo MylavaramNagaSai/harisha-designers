@@ -6,7 +6,6 @@ import {
   LayoutDashboard, LogOut, Loader2, ShoppingBag, 
   Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X, Wallet 
 } from "lucide-react";
-import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import Link from "next/link";
@@ -26,33 +25,72 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [pathname]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) setIsLoading(false);
-      else router.push("/admin/login");
-    });
-    return () => unsubscribe();
+    let unsubscribeAuth: () => void = () => {};
+
+    const initAuth = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+
+        unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+          if (user) setIsLoading(false);
+          else router.push("/admin/login");
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase Auth:", error);
+        router.push("/admin/login");
+      }
+    };
+
+    initAuth();
+
+    return () => {
+      if (unsubscribeAuth) unsubscribeAuth();
+    };
   }, [router]);
 
   useEffect(() => {
     if (isLoading) return; 
 
-    const q = query(collection(db, "collab_applications"), where("status", "==", "approved"));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const collabsData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        brandName: doc.data().brandName, 
-      }));
-      setApprovedCollabs(collabsData);
-      setIsCollabsLoading(false);
-    });
+    let unsubscribeSnapshot: () => void = () => {};
 
-    return () => unsubscribe();
+    const initCollabsListener = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        const q = query(collection(db, "collab_applications"), where("status", "==", "approved"));
+        
+        unsubscribeSnapshot = onSnapshot(q, (snapshot: any) => {
+          const collabsData = snapshot.docs.map((doc: any) => ({
+            id: doc.id,
+            brandName: doc.data().brandName, 
+          }));
+          setApprovedCollabs(collabsData);
+          setIsCollabsLoading(false);
+        });
+      } catch (error) {
+        console.error("Error fetching collabs listener:", error);
+        setIsCollabsLoading(false);
+      }
+    };
+
+    initCollabsListener();
+
+    return () => {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+    };
   }, [isLoading]);
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/admin/login");
+    try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      await signOut(auth);
+      router.push("/admin/login");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   if (isLoading) {
