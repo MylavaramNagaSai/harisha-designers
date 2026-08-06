@@ -6,7 +6,6 @@ import Navbar from "@/components/Navbar";
 import { ArrowRight, Loader2, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 
 export default function CollabLoginPage() {
@@ -24,6 +23,9 @@ export default function CollabLoginPage() {
     setErrorMsg("");
     
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       // 1. Query Firestore for an approved application with this email
       const q = query(
         collection(db, "collab_applications"), 
