@@ -54,10 +54,11 @@ export default function DynamicAccessoriesStorefront() {
       }
 
       try {
-        // Dynamically import db to bypass strict global typescript type checking
-        const { db } = await import("@/lib/firebase");
-        const snapshot = await getDocs(collection(db as any, "products"));
+        // Explicitly casting the import as 'any' to prevent implicit type errors
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
         
+        const snapshot = await getDocs(collection(db, "products"));
         const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
 
         const targetKeywords = itemTitle.toLowerCase().replace(/&/g, 'and').split(/[-\s]+/).filter(w => w.length > 2);
