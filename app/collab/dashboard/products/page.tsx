@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles, Shirt, Baby, PenTool, Diamond, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 // Define ALL possible modules in your system
@@ -30,6 +29,9 @@ export default function CollabProductsHub() {
       }
 
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         // 2. Fetch their LIVE data directly from Firebase
         const docRef = doc(db, "collab_applications", collabId);
         const docSnap = await getDoc(docRef);
