@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Eye, X, CheckCircle2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { updateDoc, doc } from "firebase/firestore";
 
 const safeRender = (val: any, fallback: string = "") => {
@@ -164,6 +163,9 @@ export function QuickPaymentModal({ order, onClose, onSuccess, showToast }: Quic
     e.preventDefault();
     setIsPaymentSubmitting(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await updateDoc(doc(db, "custom_orders", order.id), { 
         totalAmount: Number(paymentForm.total), 
         advancePaid: Number(paymentForm.advance), 
