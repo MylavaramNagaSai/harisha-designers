@@ -7,7 +7,6 @@ import {
   X, Mail, Phone, MapPin, Briefcase, FileText, KeyRound, 
   Trash2, Eye, EyeOff, ShieldCheck, AlertTriangle, CheckCircle2, Percent 
 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
 
 // Helper: Get the NEXT March 31st (Financial Year End)
@@ -43,6 +42,9 @@ export default function CollabDashboard() {
   const fetchApplications = async () => {
     setIsLoading(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const snapshot = await getDocs(collection(db, "collab_applications"));
       const data = snapshot.docs.map(doc => {
         const docData = doc.data();
@@ -91,6 +93,9 @@ export default function CollabDashboard() {
     setIsUpdatingSubscription(collabId);
     
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const newValidUntil = new Date(getNextMarch31()).toISOString();
       
       await updateDoc(doc(db, "collab_applications", collabId), {
@@ -126,6 +131,9 @@ export default function CollabDashboard() {
     
     setIsApproving(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
         status: "approved",
         password: editPassword,
@@ -154,6 +162,9 @@ export default function CollabDashboard() {
     
     setIsUpdatingSecurity(true);
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await updateDoc(doc(db, "collab_applications", selectedCollab.id), {
         password: editPassword,
         commissionRate: Number(editCommission)
@@ -176,6 +187,9 @@ export default function CollabDashboard() {
   const handleDelete = async (id: string, brandName: string) => {
     if (window.confirm(`CRITICAL ACTION: Are you absolutely sure you want to permanently terminate the partnership with ${brandName}? This will immediately revoke their portal access and delete their data.`)) {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         await deleteDoc(doc(db, "collab_applications", id));
         if (selectedCollab?.id === id) setSelectedCollab(null);
         fetchApplications(); 
@@ -715,7 +729,7 @@ export default function CollabDashboard() {
                 </div>
               </div>
 
-              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col sm:flex-row gap-3 shrink-0">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
                 <button type="button" onClick={() => setConfirmRenewCollab(null)} className="w-full sm:flex-1 py-3.5 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm shadow-sm">
                   Cancel
                 </button>
