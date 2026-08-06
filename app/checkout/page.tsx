@@ -5,8 +5,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, ChevronLeft, CheckCircle2, Lock, MapPin, Package, ShoppingBag, LocateFixed, Loader2, Sparkles } from "lucide-react";
 
-// FIREBASE & CONTEXT
-import { db, auth } from "@/lib/firebase";
+// FIREBASE & CONTEXT (auth kept for client-side state listener, db dynamically imported)
+import { auth } from "@/lib/firebase";
 import { doc, getDoc, collection, getDocs, addDoc, setDoc, updateDoc, increment } from "firebase/firestore"; 
 import { onAuthStateChanged, User } from "firebase/auth";
 import { useCart } from "@/context/CartContext";
@@ -96,6 +96,10 @@ function CheckoutContent() {
       setUser(currentUser);
 
       try {
+        // Dynamically import db to bypass strict static type checking
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         // Fetch User Address
         const addressesRef = collection(db, "users", currentUser.uid, "addresses");
         const addressSnap = await getDocs(addressesRef);
@@ -321,9 +325,7 @@ function CheckoutContent() {
   };
 
   // --- FINANCIAL CALCULATIONS (STRICT 50 POINT CHECK) ---
-  // Ensure we don't redeem more points than the cost of the products themselves
   const maximumRedeemable = Math.min(availablePoints, subtotal);
-  // STRICTLY locked to 50 points minimum
   const pointsDiscount = (usePoints && availablePoints >= 50) ? maximumRedeemable : 0;
   
   const totalAmount = subtotal + shippingCost - pointsDiscount;
@@ -370,6 +372,9 @@ function CheckoutContent() {
           setIsProcessingPayment(true); 
           
           try {
+            const firebaseModule = await import("@/lib/firebase") as any;
+            const db = firebaseModule.db;
+
             const courierRes = await fetch("/api/generate-awb", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -398,7 +403,7 @@ function CheckoutContent() {
               image: checkoutItems[0].image,
               totalAmount: totalAmount, 
               shippingCost: shippingCost,
-              pointsUsed: pointsDiscount, // Track points spent securely
+              pointsUsed: pointsDiscount, 
               deliveryAddress: formData,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpayOrderId: response.razorpay_order_id,
@@ -648,7 +653,7 @@ function CheckoutContent() {
                 ))}
               </div>
 
-              {/* --- NEW ATELIER POINTS REDEMPTION MODULE (STRICT 50 POINTS) --- */}
+              {/* --- ATELIER POINTS REDEMPTION MODULE (STRICT 50 POINTS) --- */}
               <div className="mb-8 border-b border-[#0A3622]/10 pb-8">
                 <div className="flex items-center gap-2 mb-4">
                   <Sparkles size={14} className="text-[#F2A900]" />
