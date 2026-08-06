@@ -3,9 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Check, AlertCircle, Megaphone, Trash2, Plus } from "lucide-react";
-
-// --- FIREBASE IMPORTS ---
-import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 interface UpdateItem {
@@ -25,6 +22,9 @@ export default function AdminMarqueeEditor() {
   useEffect(() => {
     const fetchUpdates = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const docRef = doc(db, "settings", "announcement");
         const docSnap = await getDoc(docRef);
         
@@ -46,6 +46,9 @@ export default function AdminMarqueeEditor() {
     setStatus({ type: null, message: "" });
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       // Stripped out emojis. Replaced with a clean separator for database fallback.
       let finalMarqueeMessage = updatedList.map(u => u.text).join(" • ");
       
