@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Users, Image as ImageIcon, Type, Loader2, CheckCircle2, UploadCloud, X } from "lucide-react";
-import { db, storage } from "@/lib/firebase"; 
 import { collection, query, onSnapshot } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"; 
 
@@ -23,20 +22,35 @@ export default function BroadcastPage() {
 
   // 1. LIVE AUDIENCE LISTENER
   useEffect(() => {
-    const q = query(collection(db, "users"));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      setAudienceCount(snapshot.size);
-      
-      const emails: string[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        if (data.email) emails.push(data.email);
-      });
-      setAudienceEmails(emails);
-    });
+    let unsubscribe: () => void = () => {};
 
-    return () => unsubscribe();
+    const initFetch = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        const q = query(collection(db, "users"));
+        
+        unsubscribe = onSnapshot(q, (snapshot) => {
+          setAudienceCount(snapshot.size);
+          
+          const emails: string[] = [];
+          snapshot.forEach((doc) => {
+            const data = doc.data();
+            if (data.email) emails.push(data.email);
+          });
+          setAudienceEmails(emails);
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase:", error);
+      }
+    };
+
+    initFetch();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   // 2. HANDLE LOCAL IMAGE SELECTION
@@ -70,6 +84,9 @@ export default function BroadcastPage() {
     setStatus({ type: null, text: "" });
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const storage = firebaseModule.storage;
+
       let finalImageUrl = "";
 
       // Step A: If an image was selected, upload it to Firebase Storage first
