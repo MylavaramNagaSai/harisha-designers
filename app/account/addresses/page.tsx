@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { auth, db } from "@/lib/firebase";
 import { collection, query, getDocs, addDoc, deleteDoc, doc } from "firebase/firestore";
 import { Loader2, MapPin, Plus, Trash2, ArrowLeft, LocateFixed } from "lucide-react";
 
@@ -31,8 +30,16 @@ export default function AddressBookPage() {
   // --- FETCH ADDRESSES FROM FIREBASE ---
   useEffect(() => {
     const fetchAddresses = async () => {
-      if (!auth.currentUser) return;
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        if (!auth.currentUser) {
+          setIsLoading(false);
+          return;
+        }
+
         const q = query(collection(db, "users", auth.currentUser.uid, "addresses"));
         const snapshot = await getDocs(q);
         
@@ -53,7 +60,6 @@ export default function AddressBookPage() {
     setLocationError(""); 
     setIsFetchingLocation(true);
 
-    // LEVEL 2: The Network IP Fallback (If GPS is blocked or fails on desktop)
     const fetchIpLocationFallback = async () => {
       try {
         const res = await fetch("https://ipapi.co/json/");
@@ -79,16 +85,13 @@ export default function AddressBookPage() {
       }
     };
 
-    // If browser doesn't even have geolocation, instantly fallback to IP
     if (!navigator.geolocation) {
       fetchIpLocationFallback();
       return;
     }
 
-    // SMART DEVICE DETECTOR: Check if the user is on a mobile device
     const isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-    // LEVEL 1: Attempt Native Browser Geolocation
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
@@ -110,7 +113,6 @@ export default function AddressBookPage() {
             }));
             setIsFetchingLocation(false);
           } else {
-            // Found coordinates, but couldn't get the street name. Use IP fallback to get city/state.
             fetchIpLocationFallback();
           }
         } catch (error) {
@@ -120,11 +122,9 @@ export default function AddressBookPage() {
       },
       (error) => {
         console.warn("Native GPS denied or unavailable:", error);
-        // If the user clicks "Block" or the PC has no GPS hardware, gracefully fallback to IP!
         fetchIpLocationFallback();
       },
       { 
-        // DYNAMIC ACCURACY: High accuracy pinpoint for Mobile, Standard for Desktop to prevent timeout crashing
         enableHighAccuracy: isMobileDevice, 
         timeout: 15000, 
         maximumAge: 10000 
@@ -135,10 +135,15 @@ export default function AddressBookPage() {
   // --- SAVE NEW ADDRESS ---
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth.currentUser) return;
     setIsSaving(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      if (!auth.currentUser) return;
+
       const addressRef = collection(db, "users", auth.currentUser.uid, "addresses");
       const newDoc = await addDoc(addressRef, formData);
       
@@ -160,8 +165,13 @@ export default function AddressBookPage() {
 
   // --- DELETE ADDRESS ---
   const handleDelete = async (addressId: string) => {
-    if (!auth.currentUser) return;
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      if (!auth.currentUser) return;
+
       await deleteDoc(doc(db, "users", auth.currentUser.uid, "addresses", addressId));
       setAddresses(addresses.filter(addr => addr.id !== addressId));
     } catch (error) {
@@ -239,7 +249,6 @@ export default function AddressBookPage() {
                   {isFetchingLocation ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : <LocateFixed size={14} className="md:w-4 md:h-4" />}
                   {isFetchingLocation ? "Locating..." : "Auto-Fill via Live Location"}
                 </button>
-                {/* DYNAMIC FEEDBACK TEXT */}
                 {locationError && (
                   <span className={`text-[8px] md:text-[9px] font-bold uppercase tracking-widest leading-relaxed ${locationError.includes("failed") || locationError.includes("denied") ? "text-red-500" : "text-[#0A3622]"}`}>
                     {locationError}
