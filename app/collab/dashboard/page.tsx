@@ -6,7 +6,6 @@ import {
   TrendingUp, CheckCircle2, Clock, 
   Scissors, Package, Box, Loader2, X, Eye, ImageIcon, Activity, Percent, Calendar, History, Check, Archive, Trophy, IndianRupee, ShoppingBag
 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, collectionGroup, getDocs, query, doc, getDoc, where } from "firebase/firestore";
 
 // Helper to format currency
@@ -95,6 +94,9 @@ export default function CollabDashboardOverview() {
         
         setCollabName(storedBrand);
         const upperBrand = storedBrand.toUpperCase();
+
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
 
         const collabDocRef = doc(db, "collab_applications", collabId);
         const collabDocSnap = await getDoc(collabDocRef);
