@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { collection, getDocs, addDoc, query, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Send, Gift, Copy, Mail, PlusCircle, CheckCircle2, Clock, Loader2, Unlock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -18,6 +17,9 @@ export default function IssueCouponsPage() {
   // Fetch Coupon History
   const fetchCoupons = async () => {
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const q = query(collection(db, "coupons"), orderBy("createdAt", "desc"));
       const snap = await getDocs(q);
       const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -41,6 +43,9 @@ export default function IssueCouponsPage() {
     setSuccessMessage("");
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       // 1. Generate Secure Random Code (e.g., HD-A1B2-C3D4)
       const code = "HD-" + Math.random().toString(36).substring(2, 6).toUpperCase() + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
       
