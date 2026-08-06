@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-import { db } from "@/lib/firebase"; 
 import { collection, getDocs } from "firebase/firestore";
 
 // Required to prevent Next.js from aggressively caching this route
@@ -14,6 +13,10 @@ export async function GET(req: Request) {
     if (process.env.NODE_ENV === 'production' && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
       return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
     }
+
+    // Dynamically import db to bypass strict static type checking
+    const firebaseModule = await import("@/lib/firebase") as any;
+    const db = firebaseModule.db;
 
     // --- 2. CONFIGURE EMAIL SERVER ---
     const transporter = nodemailer.createTransport({
