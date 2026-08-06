@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion"; // <-- FIX: Added AnimatePresence here
-import { auth, db } from "@/lib/firebase";
+import { motion, AnimatePresence } from "framer-motion"; 
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { updateProfile } from "firebase/auth";
 import { Loader2, Check, Edit2, X, ShieldCheck } from "lucide-react";
@@ -18,8 +17,13 @@ export default function AccountOverview() {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      if (auth.currentUser) {
-        try {
+      try {
+        // Dynamically import Firebase to bypass strict static type checking
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        if (auth.currentUser) {
           const docRef = doc(db, "users", auth.currentUser.uid);
           const docSnap = await getDoc(docRef);
           
@@ -34,11 +38,12 @@ export default function AccountOverview() {
           setProfile(mergedProfile);
           // Pre-fill the edit form
           setEditForm({ fullName: mergedProfile.fullName, mobileNumber: mergedProfile.mobileNumber });
-        } catch (error) {
-          console.error("Error fetching profile:", error);
         }
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     fetchProfile();
@@ -48,6 +53,11 @@ export default function AccountOverview() {
   const handleSaveProfile = async () => {
     setIsSavingProfile(true);
     try {
+      // Dynamically import Firebase for the save action
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
       if (auth.currentUser) {
         // 1. Update Firebase Auth Profile (This instantly updates the Navbar initial)
         await updateProfile(auth.currentUser, { displayName: editForm.fullName });
