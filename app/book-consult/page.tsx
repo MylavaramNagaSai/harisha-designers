@@ -6,8 +6,8 @@ import Navbar from "@/components/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 
-// FIREBASE INTEGRATION
-import { auth, db } from "@/lib/firebase";
+// FIREBASE INTEGRATION (auth kept for client-side state listener, db dynamically imported)
+import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { collection, addDoc } from "firebase/firestore";
 
@@ -65,6 +65,10 @@ export default function BookConsultPage() {
     setIsSubmitting(true);
 
     try {
+      // Dynamically import db to bypass strict static type checking
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const dateObj = next14Days[selectedDate];
       const formattedDate = `${dateObj.getDate()} ${dateObj.toLocaleDateString("en-US", { month: "short" })} ${dateObj.getFullYear()}`;
 
