@@ -6,7 +6,6 @@ import {
   TrendingUp, CheckCircle2, Clock, Scissors, Users, Package, 
   Box, Loader2, X, Eye, ImageIcon, Globe, ShoppingBag, AlertTriangle, IndianRupee 
 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, collectionGroup, getDocs, query } from "firebase/firestore";
 
 // Helper to format currency
@@ -65,11 +64,14 @@ export default function AdminDashboardOverview() {
 
     const fetchLiveMetrics = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const productsSnap = await getDocs(collection(db, "products"));
         let allProducts: any[] = [];
         let w = 0, m = 0, k = 0, d = 0;
 
-        productsSnap.forEach(doc => {
+        productsSnap.forEach((doc: any) => {
           const data = { id: doc.id, ...doc.data() } as any;
           allProducts.push(data);
           const category = (data.category || "").toLowerCase();
@@ -88,7 +90,7 @@ export default function AdminDashboardOverview() {
         let activeCollabs = 0; 
         let pendingCollabs = 0;
         
-        collabsSnap.forEach(doc => {
+        collabsSnap.forEach((doc: any) => {
           const data = { id: doc.id, ...doc.data() } as any;
           allCollabs.push(data);
           if (data.status === "approved" || data.status === "ACTIVE") activeCollabs++;
@@ -101,7 +103,7 @@ export default function AdminDashboardOverview() {
         let allOrders: any[] = [];
         let oRev = 0, pRev = 0, pDispatch = 0, dToday = 0, iTransit = 0;
 
-        ordersSnap.forEach((doc) => {
+        ordersSnap.forEach((doc: any) => {
           const data = { id: doc.id, ...doc.data() } as any;
           allOrders.push(data);
           const status = (data.status || "pending").toLowerCase();
@@ -145,7 +147,7 @@ export default function AdminDashboardOverview() {
         let allCustom: any[] = [];
         let cTotal = 0, cAdvance = 0, cPending = 0, cActive = 0, cPriority = 0;
         
-        customSnap.forEach((doc) => {
+        customSnap.forEach((doc: any) => {
           const data = { id: doc.id, ...doc.data() } as any;
           allCustom.push(data);
           cTotal += Number(data.total || 0);
