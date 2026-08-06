@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
@@ -37,6 +37,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
       if (currentUser) {
         try {
+          const firebaseModule = await import("@/lib/firebase") as any;
+          const db = firebaseModule.db;
+
           const userRef = doc(db, "users", currentUser.uid);
           const docSnap = await getDoc(userRef);
 
@@ -75,6 +78,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     const saveWishlist = async () => {
       if (user) {
         try {
+          const firebaseModule = await import("@/lib/firebase") as any;
+          const db = firebaseModule.db;
+
           const userRef = doc(db, "users", user.uid);
           await setDoc(userRef, { wishlist: wishlist }, { merge: true });
         } catch (error) {
