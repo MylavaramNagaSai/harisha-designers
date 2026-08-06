@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Edit2, Trash2, Clock, Package, Image as ImageIcon, X, Zap, Loader2 } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 
 interface Variant {
@@ -52,29 +51,45 @@ export default function WarehouseDashboard() {
 
   // --- LIVE REAL-TIME STOCK SYNC ---
   useEffect(() => {
-    const productsRef = collection(db, "products");
-    
-    const unsubscribe = onSnapshot(productsRef, (snapshot) => {
-      const fetchedProducts = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Product[];
-      
-      // Sort by newest first
-      fetchedProducts.sort((a: any, b: any) => {
-        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return timeB - timeA;
-      });
+    let unsubscribe: () => void = () => {};
 
-      setProducts(fetchedProducts);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching warehouse data live:", error);
-      setLoading(false);
-    });
+    const initListener = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
 
-    return () => unsubscribe();
+        const productsRef = collection(db, "products");
+        
+        unsubscribe = onSnapshot(productsRef, (snapshot: any) => {
+          const fetchedProducts = snapshot.docs.map((doc: any) => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Product[];
+          
+          // Sort by newest first
+          fetchedProducts.sort((a: any, b: any) => {
+            const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+            const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+            return timeB - timeA;
+          });
+
+          setProducts(fetchedProducts);
+          setLoading(false);
+        }, (error: any) => {
+          console.error("Error fetching warehouse data live:", error);
+          setLoading(false);
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase listener:", error);
+        setLoading(false);
+      }
+    };
+
+    initListener();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   // --- DELETE LOGIC ---
@@ -84,8 +99,10 @@ export default function WarehouseDashboard() {
     }
     
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await deleteDoc(doc(db, "products", productId));
-      // No need to manually update state, onSnapshot handles the UI removal instantly!
     } catch (error) {
       console.error("Error deleting product:", error);
       alert("Failed to delete product.");
@@ -111,6 +128,9 @@ export default function WarehouseDashboard() {
     setEditLoading(true);
 
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       const mrpNum = Number(editForm.mrp);
       const offerNum = Number(editForm.offerPrice);
       const discount = Math.round(((mrpNum - offerNum) / mrpNum) * 100);
