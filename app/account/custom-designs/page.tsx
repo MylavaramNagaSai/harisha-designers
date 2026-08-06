@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { db, auth } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { Loader2, Calendar, Palette, ArrowRight, User, Phone } from "lucide-react";
@@ -23,23 +22,38 @@ export default function ClientCustomDesignsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          // Fetch only requests belonging to this specific user
-          const q = query(collection(db, "bespoke_requests"), where("userId", "==", user.uid));
-          const snapshot = await getDocs(q);
-          const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as BespokeRequest[];
-          
-          // Sort client-side to avoid needing a complex Firebase composite index
-          data.sort((a, b) => b.createdAt?.toMillis() - a.createdAt?.toMillis());
-          setRequests(data);
-        } catch (error) {
-          console.error("Error fetching custom designs:", error);
-        }
+    let unsubscribe: any = () => {};
+
+    const initAuthAndFetch = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribe = onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            try {
+              // Fetch only requests belonging to this specific user
+              const q = query(collection(db, "bespoke_requests"), where("userId", "==", user.uid));
+              const snapshot = await getDocs(q);
+              const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as BespokeRequest[];
+              
+              // Sort client-side to avoid needing a complex Firebase composite index
+              data.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+              setRequests(data);
+            } catch (error) {
+              console.error("Error fetching custom designs:", error);
+            }
+          }
+          setLoading(false);
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase auth listener:", error);
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    };
+
+    initAuthAndFetch();
 
     return () => unsubscribe();
   }, []);
