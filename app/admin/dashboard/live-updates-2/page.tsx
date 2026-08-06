@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase"; 
 import { Loader2, Megaphone, Trash2, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -22,6 +21,9 @@ export default function LiveUpdatesTwoPage() {
   useEffect(() => {
     const fetchCurrentBanner = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const docRef = doc(db, "settings", "banner");
         const docSnap = await getDoc(docRef);
         
@@ -40,6 +42,9 @@ export default function LiveUpdatesTwoPage() {
 
   // HELPER: COMBINES ALL LIST ITEMS INTO ONE SCROLLING STRING
   const updateLiveWebsite = async (newHistory: HistoryItem[]) => {
+    const firebaseModule = await import("@/lib/firebase") as any;
+    const db = firebaseModule.db;
+
     const docRef = doc(db, "settings", "banner");
     
     // Combine all active announcements with a bullet point separator
