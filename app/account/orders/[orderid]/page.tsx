@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { auth, db } from "@/lib/firebase";
 import { doc, onSnapshot } from "firebase/firestore"; 
 import { Loader2, ArrowLeft, Package, Truck, MapPin, Receipt, Calendar, AlertTriangle, CheckCircle2, Clock, X, ExternalLink } from "lucide-react";
 
@@ -22,29 +21,43 @@ export default function OrderDetailsPage() {
       return;
     }
 
-    let unsubscribeDoc: () => void;
+    let unsubscribeDoc: () => void = () => {};
+    let unsubscribeAuth: () => void = () => {};
 
-    const unsubscribeAuth = auth.onAuthStateChanged((user) => {
-      if (!user) {
+    const initAuthAndFetch = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const db = firebaseModule.db;
+
+        unsubscribeAuth = auth.onAuthStateChanged((user: any) => {
+          if (!user) {
+            setIsLoading(false);
+            return;
+          }
+
+          const orderRef = doc(db, "users", user.uid, "orders", orderId);
+          
+          unsubscribeDoc = onSnapshot(orderRef, (docSnap) => {
+            if (docSnap.exists()) {
+              setOrder({ id: docSnap.id, ...docSnap.data() });
+            }
+            setIsLoading(false);
+          }, (error) => {
+            console.error("Error fetching live order:", error);
+            setIsLoading(false);
+          });
+        });
+      } catch (error) {
+        console.error("Error initializing Firebase:", error);
         setIsLoading(false);
-        return;
       }
+    };
 
-      const orderRef = doc(db, "users", user.uid, "orders", orderId);
-      
-      unsubscribeDoc = onSnapshot(orderRef, (docSnap) => {
-        if (docSnap.exists()) {
-          setOrder({ id: docSnap.id, ...docSnap.data() });
-        }
-        setIsLoading(false);
-      }, (error) => {
-        console.error("Error fetching live order:", error);
-        setIsLoading(false);
-      });
-    });
+    initAuthAndFetch();
 
     return () => {
-      unsubscribeAuth();
+      if (unsubscribeAuth) unsubscribeAuth();
       if (unsubscribeDoc) unsubscribeDoc();
     };
   }, [orderId]);
@@ -147,7 +160,6 @@ export default function OrderDetailsPage() {
           
           {stepsToShow.map((step, index) => {
             const isActive = index <= currentStepIndex;
-            const isCurrent = index === currentStepIndex;
             const isRejectedStep = step === "Return Rejected";
 
             return (
@@ -181,15 +193,12 @@ export default function OrderDetailsPage() {
         <div className="flex flex-col gap-8 md:gap-10">
           {displayItems.map((item: any, idx: number) => (
             
-            // --- THE FIX: flex-col on mobile so image is full width & above details ---
             <div key={idx} className="flex flex-col md:flex-row gap-5 md:gap-8 border-b border-[#0A0A0A]/5 pb-8 md:pb-10 last:border-0 last:pb-0">
               
-              {/* Full Width Image on Mobile, Thumbnail on Desktop */}
               <div className="w-full md:w-32 lg:w-40 aspect-[4/5] md:aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
                 <img src={item.image || item.images?.[0] || "https://placehold.co/300x400?text=Product"} alt={item.title} className="w-full h-full object-cover" />
               </div>
               
-              {/* Product Info (Below image on mobile, right on desktop) */}
               <div className="flex flex-col flex-1 min-w-0">
                 <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2 md:gap-4 mb-4 md:mb-6">
                   <div className="min-w-0">
@@ -208,7 +217,6 @@ export default function OrderDetailsPage() {
                   </div>
                 </div>
                 
-                {/* Clean Horizontal Specs Row */}
                 <div className="flex flex-wrap items-center gap-6 md:gap-8 border-t border-b border-[#0A0A0A]/5 py-4 mb-5 md:mb-6 bg-[#FAFAFA]/50 md:bg-transparent px-3 md:px-0 rounded-sm md:rounded-none">
                   <div className="flex flex-col gap-1 md:gap-1.5">
                     <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Size</span>
@@ -246,10 +254,9 @@ export default function OrderDetailsPage() {
         </div>
       </div>
 
-      {/* 3. ORDER META DATA GRID (3 Columns) */}
+      {/* 3. ORDER META DATA GRID */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         
-        {/* Shipping */}
         <div className="bg-white p-5 md:p-6 lg:p-8 border border-[#0A0A0A]/10 shadow-sm flex flex-col h-full rounded-sm">
           <h2 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4 md:mb-5 flex items-center gap-2 border-b border-[#0A0A0A]/5 pb-3">
             <MapPin size={14} className="text-[#0A3622] md:w-4 md:h-4" /> Shipping
@@ -262,7 +269,6 @@ export default function OrderDetailsPage() {
           </div>
         </div>
 
-        {/* Logistics or Return Protocol */}
         {isReturnFlow ? (
           <div className="bg-white p-5 md:p-6 lg:p-8 border border-[#0A0A0A]/10 shadow-sm flex flex-col h-full rounded-sm">
             <h2 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4 md:mb-5 flex items-center gap-2 border-b border-[#0A0A0A]/5 pb-3">
@@ -304,7 +310,6 @@ export default function OrderDetailsPage() {
           </div>
         )}
 
-        {/* Payment */}
         <div className="bg-white p-5 md:p-6 lg:p-8 border border-[#0A0A0A]/10 shadow-sm flex flex-col h-full rounded-sm">
           <h2 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4 md:mb-5 flex items-center gap-2 border-b border-[#0A0A0A]/5 pb-3">
             <Receipt size={14} className="text-[#0A3622] md:w-4 md:h-4" /> Payment
