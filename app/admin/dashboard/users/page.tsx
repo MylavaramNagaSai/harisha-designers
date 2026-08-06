@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { collection, getDocs, doc, deleteDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Search, Trash2, Users, MapPin, Phone, Mail, ShoppingBag, Clock, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -26,6 +25,9 @@ export default function UsersDirectoryPage() {
   useEffect(() => {
     const fetchCompleteClientData = async () => {
       try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
         const usersRef = collection(db, "users");
         const usersSnap = await getDocs(usersRef);
 
@@ -87,6 +89,9 @@ export default function UsersDirectoryPage() {
   const handleDeleteUser = async (userId: string) => {
     if (!window.confirm("Are you sure you want to permanently delete this client profile?")) return;
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       await deleteDoc(doc(db, "users", userId));
       setClients(clients.filter((c) => c.id !== userId));
     } catch (error) {
