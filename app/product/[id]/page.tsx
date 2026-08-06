@@ -7,7 +7,6 @@ import { ShoppingBag, Heart, ChevronRight, Ruler, Truck, ShieldCheck, Zap, Check
 import Navbar from "@/components/Navbar";
 import ProductReviews from "@/components/ProductReviews"; 
 import { motion, AnimatePresence } from "framer-motion";
-import { db, auth } from "@/lib/firebase"; 
 import { doc, onSnapshot } from "firebase/firestore";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/app/context/WishlistContext"; 
@@ -85,42 +84,59 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!productId) return;
     
-    const docRef = doc(db, "products", productId);
-    
-    const unsubscribe = onSnapshot(docRef, (docSnap) => {
-      if (docSnap.exists()) {
-        const data = { id: docSnap.id, ...docSnap.data() } as Product;
-        setProduct(data);
+    let unsubscribe: () => void = () => {};
+
+    const setupSync = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        const docRef = doc(db, "products", productId);
         
-        if (!isInitialized) {
-          if (data.variants && data.variants.length > 0) {
-            setActiveVariant(data.variants[0]);
-            setActiveImage(data.variants[0].images[0]);
-          } else if (data.images && data.images.length > 0) {
-            setActiveVariant({
-              colorName: "Standard",
-              colorHex: "#0A3622",
-              images: data.images
-            });
-            setActiveImage(data.images[0]);
+        unsubscribe = onSnapshot(docRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const data = { id: docSnap.id, ...docSnap.data() } as Product;
+            setProduct(data);
+            
+            if (!isInitialized) {
+              if (data.variants && data.variants.length > 0) {
+                setActiveVariant(data.variants[0]);
+                setActiveImage(data.variants[0].images[0]);
+              } else if (data.images && data.images.length > 0) {
+                setActiveVariant({
+                  colorName: "Standard",
+                  colorHex: "#0A3622",
+                  images: data.images
+                });
+                setActiveImage(data.images[0]);
+              }
+              setIsInitialized(true);
+            }
+
+            if (selectedSize && data.sizes && data.sizes[selectedSize] <= 0) {
+              setSelectedSize("");
+            }
+
+          } else {
+            console.error("Product not found!");
           }
-          setIsInitialized(true);
-        }
+          setLoading(false);
+        }, (error) => {
+          console.error("Live sync error:", error);
+          setLoading(false);
+        });
 
-        if (selectedSize && data.sizes && data.sizes[selectedSize] <= 0) {
-          setSelectedSize("");
-        }
-
-      } else {
-        console.error("Product not found!");
+      } catch (error) {
+        console.error("Error importing firebase:", error);
+        setLoading(false);
       }
-      setLoading(false);
-    }, (error) => {
-      console.error("Live sync error:", error);
-      setLoading(false);
-    });
+    };
 
-    return () => unsubscribe(); 
+    setupSync();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, [productId, isInitialized, selectedSize]);
 
   // --- FASTER FLASH SALE TIMER LOGIC ---
@@ -163,7 +179,7 @@ export default function ProductDetailPage() {
     }
   }, [product]);
 
-  const handleWishlistToggle = () => {
+  const handleWishlistToggle = async () => {
     if (!product) return;
     if (isWishlisted) {
       removeFromWishlist(product.id);
@@ -178,18 +194,25 @@ export default function ProductDetailPage() {
         image: displayImage, 
       });
 
-      const userEmail = auth.currentUser?.email;
-      if (userEmail) {
-        fetch('/api/email/wishlist-added', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: userEmail,
-            productName: product.title,
-            productImage: displayImage,
-            price: displayPrice
-          })
-        }).catch(err => console.error("Wishlist email trigger failed:", err));
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const auth = firebaseModule.auth;
+        const userEmail = auth.currentUser?.email;
+
+        if (userEmail) {
+          fetch('/api/email/wishlist-added', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: userEmail,
+              productName: product.title,
+              productImage: displayImage,
+              price: displayPrice
+            })
+          }).catch(err => console.error("Wishlist email trigger failed:", err));
+        }
+      } catch (err) {
+        console.error("Auth fetch error:", err);
       }
 
       setIsWishlistAdded(true);
@@ -197,7 +220,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleAction = (type: "buy" | "cart") => {
+  const handleAction = async (type: "buy" | "cart") => {
     if (!product) return; 
 
     if (availableSizes.length > 0 && !selectedSize) {
@@ -219,24 +242,31 @@ export default function ProductDetailPage() {
       quantity: 1
     });
 
-    setTimeout(() => {
-      setIsAdding(false);
-      if (type === "buy") {
-        const user = auth.currentUser;
-        const colorParam = activeVariant ? `&color=${activeVariant.colorName}` : "";
-        if (!user) {
-          router.push(`/login?redirect=/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+    try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const auth = firebaseModule.auth;
+      const user = auth.currentUser;
+      const colorParam = activeVariant ? `&color=${activeVariant.colorName}` : "";
+
+      setTimeout(() => {
+        setIsAdding(false);
+        if (type === "buy") {
+          if (!user) {
+            router.push(`/login?redirect=/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+          } else {
+            router.push(`/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+          }
         } else {
-          router.push(`/checkout?item=${productId}&size=${selectedSize}${colorParam}`);
+          setIsAdded(true);
+          setTimeout(() => setIsAdded(false), 2000);
         }
-      } else {
-        setIsAdded(true);
-        setTimeout(() => setIsAdded(false), 2000);
-      }
-    }, 600);
+      }, 600);
+    } catch (error) {
+      console.error("Auth module error during action:", error);
+      setIsAdding(false);
+    }
   };
 
-  // --- REFINED LOADING STATE (No pt-32 gap) ---
   if (loading) {
     return (
       <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
@@ -273,7 +303,6 @@ export default function ProductDetailPage() {
     <main className="min-h-screen bg-[#FAFAFA] pb-24">
       <Navbar />
 
-      {/* FIX APPLIED: Reduced top padding to pt-4/lg:pt-8 to pull content flush with the header */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 pt-4 lg:pt-8">
         
         {/* BREADCRUMBS */}
@@ -288,10 +317,8 @@ export default function ProductDetailPage() {
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
           
           {/* --- LEFT: GALLERY LAYOUT --- */}
-          {/* FIX APPLIED: Changed to lg:sticky to prevent the mobile overlap bug */}
           <div className="w-full lg:w-3/5 flex flex-col-reverse lg:flex-row gap-4 h-max lg:sticky lg:top-[160px] z-10">
             
-            {/* Vertical/Horizontal Thumbnails */}
             {activeVariant.images && activeVariant.images.length > 1 && (
               <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto lg:w-[90px] lg:max-h-[70vh] hide-scrollbar shrink-0 snap-x snap-mandatory">
                 {activeVariant.images.map((img, idx) => (
@@ -306,7 +333,6 @@ export default function ProductDetailPage() {
               </div>
             )}
             
-            {/* Main Image */}
             <div className="w-full relative aspect-[3/4] md:aspect-[4/5] bg-[#FDFDFB] rounded-sm overflow-hidden shadow-sm">
               <img 
                 src={activeImage || "https://placehold.co/800x1200/eeeeee/cccccc?text=No+Image"} 
@@ -319,7 +345,6 @@ export default function ProductDetailPage() {
           {/* --- RIGHT: PRODUCT DETAILS --- */}
           <div className="w-full lg:w-2/5 flex flex-col z-20">
             
-            {/* Title & Brand */}
             <div className="mb-6">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-2">
                 {product.brandName || product.brand || "Harisha Designers"}
@@ -328,7 +353,6 @@ export default function ProductDetailPage() {
                 {product.title}
               </h1>
               
-              {/* --- FIX APPLIED: Removed absolute positioning from Pricing Block to prevent overlapping text bugs --- */}
               <div className="mb-4 min-h-[60px] flex flex-col justify-center">
                 <AnimatePresence mode="popLayout">
                   {isFlashActive ? (
@@ -340,7 +364,6 @@ export default function ProductDetailPage() {
                       transition={{ duration: 0.3, ease: "easeOut" }}
                       className="flex flex-col gap-3"
                     >
-                      {/* Line 1: Static Price + Pulsating Timer Pill */}
                       <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                         <span className="text-[28px] sm:text-[32px] font-semibold text-red-600 leading-none">
                           ₹{displayPrice?.toLocaleString('en-IN')}
@@ -361,7 +384,6 @@ export default function ProductDetailPage() {
                         </motion.div>
                       </div>
 
-                      {/* Line 2: Highlighted Post Offer Price */}
                       {standardOfferPrice && standardOfferPrice > (displayPrice || 0) && (
                         <div className="flex items-center gap-3 mt-1">
                           <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 w-28 sm:w-32">Post Offer Price</span>
@@ -371,7 +393,6 @@ export default function ProductDetailPage() {
                         </div>
                       )}
 
-                      {/* Line 3: Actual MRP */}
                       {originalPrice && originalPrice > (displayPrice || 0) && (
                         <div className="flex items-center gap-3">
                           <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/40 w-28 sm:w-32">Actual MRP</span>
@@ -392,7 +413,6 @@ export default function ProductDetailPage() {
                       transition={{ duration: 0.2, ease: "easeOut" }}
                       className="flex flex-col gap-2"
                     >
-                      {/* Standard Smooth Post-Timer Transition */}
                       <div className="flex items-center flex-wrap gap-3">
                         <motion.span layout className="text-[28px] sm:text-[32px] font-semibold text-[#0A0A0A] leading-none">
                           ₹{(standardOfferPrice || originalPrice || 0).toLocaleString('en-IN')}
@@ -486,7 +506,6 @@ export default function ProductDetailPage() {
                   })}
                 </div>
                 
-                {/* DYNAMIC STOCK & ERROR MESSAGES */}
                 <div className="h-6 mt-3">
                   <AnimatePresence mode="wait">
                     {sizeError ? (
@@ -521,7 +540,6 @@ export default function ProductDetailPage() {
             {/* --- HIGH-END PHYSICS ACTION BUTTONS --- */}
             <div className="flex flex-col gap-3 mb-8">
               
-              {/* Buy Now Button */}
               <motion.button 
                 layout
                 whileHover={{ scale: 1.015, boxShadow: "0px 10px 20px rgba(10,54,34,0.15)" }}
@@ -534,7 +552,6 @@ export default function ProductDetailPage() {
               </motion.button>
 
               <div className="flex gap-3 h-[52px]">
-                {/* Add To Bag Button */}
                 <motion.button 
                   layout
                   whileHover={{ scale: 1.015, boxShadow: "0px 10px 20px rgba(0,0,0,0.05)" }}
@@ -557,7 +574,6 @@ export default function ProductDetailPage() {
                   )}
                 </motion.button>
                 
-                {/* Wishlist Button */}
                 <motion.button 
                   layout
                   whileHover={{ scale: 1.05, boxShadow: "0px 10px 20px rgba(0,0,0,0.05)" }}
