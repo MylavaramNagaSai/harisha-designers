@@ -4,7 +4,6 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, CheckCircle, Store, Mail, Phone, MapPin, Briefcase } from "lucide-react";
 import Link from "next/link";
-import { db } from "@/lib/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 export default function CollabRegistration() {
@@ -27,6 +26,9 @@ export default function CollabRegistration() {
     setIsSubmitting(true);
     
     try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
       // Push the data to Firebase, mapping the keys to match the Admin Panel's expectations
       await addDoc(collection(db, "collab_applications"), {
         brandName: formData.name, 
