@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { collection, getDocs, doc, deleteDoc } from "firebase/firestore";
-import { Search, Trash2, Users, MapPin, Phone, Mail, ShoppingBag, Clock, ShieldAlert } from "lucide-react";
+import { Search, Trash2, Users, MapPin, Phone, Mail, ShoppingBag, Clock, ShieldAlert, AlertTriangle, X, Loader2, Database } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface ClientData {
@@ -20,6 +20,11 @@ export default function UsersDirectoryPage() {
   const [clients, setClients] = useState<ClientData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+
+  // --- MODAL STATES ---
+  const [userToDelete, setUserToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // --- COMPREHENSIVE FIREBASE FETCH ---
   useEffect(() => {
@@ -59,7 +64,8 @@ export default function UsersDirectoryPage() {
               id: userDoc.id,
               name: data.displayName || data.name || addressName || "Unknown Client",
               email: data.email || "No Email",
-              role: data.role || "CLIENT",
+              // Force Admin Role for the master email
+              role: data.email === "support@harishadesigners.com" ? "ADMIN" : (data.role || "CLIENT"),
               createdAt: data.createdAt || null,
               mobile: mobileNumber,
               address: fullAddress,
@@ -85,34 +91,70 @@ export default function UsersDirectoryPage() {
     fetchCompleteClientData();
   }, []);
 
-  // --- DELETE USER LOGIC ---
-  const handleDeleteUser = async (userId: string) => {
-    if (!window.confirm("Are you sure you want to permanently delete this client profile?")) return;
-    try {
-      const firebaseModule = await import("@/lib/firebase") as any;
-      const db = firebaseModule.db;
+  // --- BULLETPROOF DELETE USER LOGIC ---
+  const confirmDeletion = async () => {
+    if (!userToDelete) return;
+    
+    setIsDeleting(true);
+    setDeleteError("");
 
-      await deleteDoc(doc(db, "users", userId));
-      setClients(clients.filter((c) => c.id !== userId));
-    } catch (error) {
-      console.error("Error deleting user:", error);
-      alert("Failed to delete user. Please check your permissions.");
+    try {
+      // 1. Try Backend API first
+      const res = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: userToDelete }),
+      });
+
+      if (!res.ok) throw new Error("API returned an error.");
+      
+      setClients((prev) => prev.filter((c) => c.id !== userToDelete));
+      setUserToDelete(null);
+      
+    } catch (apiError) {
+      console.warn("Backend API failed. Attempting client-side wipe fallback...");
+      
+      // 2. Client-Side Fallback: Destroy everything manually to prevent Ghost Documents
+      try {
+        const firebaseModule = await import("@/lib/firebase") as any;
+        const db = firebaseModule.db;
+
+        const subcollections = ["addresses", "orders", "cart", "wishlist", "reviews", "notifications"];
+        for (const sub of subcollections) {
+          const snap = await getDocs(collection(db, "users", userToDelete, sub));
+          const deletePromises = snap.docs.map(d => deleteDoc(doc(db, "users", userToDelete, sub, d.id)));
+          await Promise.all(deletePromises);
+        }
+
+        await deleteDoc(doc(db, "users", userToDelete));
+        
+        setClients((prev) => prev.filter((c) => c.id !== userToDelete));
+        setUserToDelete(null);
+
+      } catch (fallbackError: any) {
+        console.error("Complete Deletion Failure:", fallbackError);
+        setDeleteError("Failed to purge user. Check server logs and permissions.");
+      }
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  // --- TIME FORMATTING UTILITY ---
   const formatDateTime = (timestamp: any) => {
     if (!timestamp) return "Unknown Date";
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleString('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric',
-    });
+    return date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const filteredClients = clients.filter(c => 
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.mobile.includes(searchTerm)
+    // THIS NEW LINE HIDES GUEST SHOPPERS:
+    c.email !== "No Email" && 
+    (
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.mobile.includes(searchTerm)
+    )
   );
 
   return (
@@ -120,7 +162,7 @@ export default function UsersDirectoryPage() {
       initial={{ opacity: 0, y: 10 }} 
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} 
-      className="w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto pb-20"
+      className="w-full max-w-[1600px] 2xl:max-w-[2000px] mx-auto pb-20 relative"
     >
       
       {/* FLUID HEADER */}
@@ -138,7 +180,7 @@ export default function UsersDirectoryPage() {
           <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A0A0A]/40" />
           <input 
             type="text" 
-            placeholder="SEARCH ACCOUNTS OR PHONES..." 
+            placeholder="SEARCH ACCOUNTS OR IDS..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-white border border-[#0A0A0A]/10 py-3.5 pl-10 pr-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 outline-none focus:border-[#0A3622] transition-colors rounded-sm shadow-sm"
@@ -152,7 +194,11 @@ export default function UsersDirectoryPage() {
           <Users size={16} className="text-[#0A3622]" />
           <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Total Registered Clients</span>
         </div>
-        <span className="text-4xl md:text-5xl font-light text-[#0A0A0A]">{clients.length}</span>
+        
+        {/* THE FIX: Only count users that actually have an email */}
+        <span className="text-4xl md:text-5xl font-light text-[#0A0A0A]">
+          {clients.filter(c => c.email !== "No Email").length}
+        </span>
       </div>
 
       {loading ? (
@@ -172,14 +218,16 @@ export default function UsersDirectoryPage() {
             {filteredClients.map((client) => (
               <div key={client.id} className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm p-5 relative flex flex-col gap-5">
                 
-                {/* Delete Button (Absolute Top Right) */}
-                <button 
-                  onClick={() => handleDeleteUser(client.id)}
-                  className="absolute top-5 right-5 text-[#0A0A0A]/30 hover:text-red-600 transition-colors bg-[#FAFAFA] p-2 rounded-sm border border-[#0A0A0A]/5"
-                  title="Delete Profile"
-                >
-                  <Trash2 size={14} />
-                </button>
+                {/* Delete Button Triggers Modal (Hidden for Admin) */}
+                {client.role !== "ADMIN" && (
+                  <button 
+                    onClick={() => setUserToDelete(client.id)}
+                    className="absolute top-5 right-5 text-[#0A0A0A]/30 hover:text-red-600 transition-colors bg-[#FAFAFA] p-2 rounded-sm border border-[#0A0A0A]/5"
+                    title="Purge Profile"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
 
                 {/* Profile Header */}
                 <div className="flex items-center gap-4 pr-10">
@@ -187,7 +235,10 @@ export default function UsersDirectoryPage() {
                     {client.name.charAt(0)}
                   </div>
                   <div className="flex flex-col">
-                    <p className="text-sm font-bold text-[#0A0A0A] uppercase tracking-wide mb-1 truncate">{client.name}</p>
+                    <p className="text-sm font-bold text-[#0A0A0A] uppercase tracking-wide mb-0.5 truncate">{client.name}</p>
+                    <p className="text-[8px] text-[#0A0A0A]/40 font-mono tracking-widest mb-1.5 flex items-center gap-1">
+                      <Database size={8}/> {client.id}
+                    </p>
                     {client.role === "ADMIN" ? (
                       <span className="inline-flex items-center gap-1 w-fit text-[8px] font-bold uppercase tracking-widest text-white bg-[#0A3622] px-2 py-0.5 rounded-sm">
                         <ShieldAlert size={8} /> Admin
@@ -245,7 +296,7 @@ export default function UsersDirectoryPage() {
               <table className="w-full text-left border-collapse min-w-[1100px]">
                 <thead>
                   <tr className="border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
-                    <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Client Profile</th>
+                    <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Client Profile & ID</th>
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Contact Details</th>
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Default Address</th>
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 text-center">Orders</th>
@@ -257,19 +308,21 @@ export default function UsersDirectoryPage() {
                 <tbody className="divide-y divide-[#0A0A0A]/5">
                   {filteredClients.map((client) => (
                     <motion.tr 
-                      initial={{ opacity: 0 }} 
-                      animate={{ opacity: 1 }} 
+                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} 
                       key={client.id} 
                       className="hover:bg-[#FAFAFA] transition-colors group"
                     >
-                      {/* CLIENT PROFILE */}
+                      {/* CLIENT PROFILE & MAPPED FIREBASE ID */}
                       <td className="py-6 px-6">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-full bg-[#0A3622]/5 text-[#0A3622] flex items-center justify-center text-lg font-light uppercase border border-[#0A3622]/10 shrink-0">
                             {client.name.charAt(0)}
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-sm font-bold text-[#0A0A0A] uppercase tracking-wide mb-1">{client.name}</p>
+                            <p className="text-sm font-bold text-[#0A0A0A] uppercase tracking-wide mb-0.5">{client.name}</p>
+                            <p className="text-[9px] text-[#0A0A0A]/40 font-mono tracking-widest mb-1.5 flex items-center gap-1">
+                              <Database size={8}/> {client.id}
+                            </p>
                             {client.role === "ADMIN" ? (
                               <span className="inline-flex items-center gap-1 w-fit text-[8px] font-bold uppercase tracking-widest text-white bg-[#0A3622] px-2 py-0.5 rounded-sm">
                                 <ShieldAlert size={10} /> System Admin
@@ -325,13 +378,16 @@ export default function UsersDirectoryPage() {
 
                       {/* ACTIONS */}
                       <td className="py-6 px-6 text-right">
-                        <button 
-                          onClick={() => handleDeleteUser(client.id)}
-                          className="text-[#0A0A0A]/30 hover:text-red-600 hover:bg-red-50 p-2 rounded-sm transition-colors border border-transparent hover:border-red-100"
-                          title="Delete Profile"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {/* Hide Delete for ADMIN */}
+                        {client.role !== "ADMIN" && (
+                          <button 
+                            onClick={() => setUserToDelete(client.id)}
+                            className="text-[#0A0A0A]/30 hover:text-red-600 hover:bg-red-50 p-2 rounded-sm transition-colors border border-transparent hover:border-red-100"
+                            title="Purge Profile"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </td>
                     </motion.tr>
                   ))}
@@ -341,6 +397,60 @@ export default function UsersDirectoryPage() {
           </div>
         </>
       )}
+
+      {/* --- GLASS BLUR DELETION MODAL --- */}
+      <AnimatePresence>
+        {userToDelete && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
+            className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#0A0A0A]/40 backdrop-blur-md"
+          >
+            <motion.div 
+              initial={{ scale: 0.95, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, y: 20, opacity: 0 }} 
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="bg-white w-full max-w-md p-8 rounded-sm shadow-2xl relative border border-[#0A0A0A]/10 flex flex-col gap-6"
+            >
+              
+              <button onClick={() => !isDeleting && setUserToDelete(null)} className="absolute top-4 right-4 text-[#0A0A0A]/30 hover:text-[#0A0A0A] transition-colors p-1" disabled={isDeleting}>
+                <X size={20} />
+              </button>
+
+              <div className="flex flex-col items-center text-center gap-4 mt-2">
+                <div className="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center border border-red-100">
+                  <AlertTriangle size={24} strokeWidth={2} />
+                </div>
+                
+                <div>
+                  <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2">
+                    Purge Database Record?
+                  </h3>
+                  <p className="text-[11px] font-medium text-[#0A0A0A]/60 leading-relaxed max-w-[300px] mx-auto">
+                    ID: <span className="font-mono bg-[#0A0A0A]/5 px-1 py-0.5 rounded-sm">{userToDelete}</span><br/><br/>
+                    This action is irreversible. The client's login, orders, cart, and addresses will be permanently wiped.
+                  </p>
+                </div>
+              </div>
+
+              {deleteError && (
+                <div className="bg-red-50 border border-red-100 p-3 rounded-sm text-center">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-red-600">{deleteError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-3 mt-2">
+                <button onClick={() => setUserToDelete(null)} disabled={isDeleting} className="flex-1 py-3.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border border-[#0A0A0A]/20 hover:bg-[#0A0A0A]/5 transition-colors rounded-sm disabled:opacity-50">
+                  Cancel
+                </button>
+                <button onClick={confirmDeletion} disabled={isDeleting} className="flex-1 py-3.5 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white bg-red-600 hover:bg-red-700 transition-colors rounded-sm disabled:opacity-70 shadow-md">
+                  {isDeleting ? <><Loader2 size={14} className="animate-spin" /> Purging...</> : "Confirm Purge"}
+                </button>
+              </div>
+
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
     </motion.div>
   );
 }

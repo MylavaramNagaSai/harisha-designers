@@ -24,6 +24,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  // --- THE FIX: BULLETPROOF AUTHENTICATION ---
   useEffect(() => {
     let unsubscribeAuth: () => void = () => {};
 
@@ -32,9 +33,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         const firebaseModule = await import("@/lib/firebase") as any;
         const auth = firebaseModule.auth;
 
+        // 1. Force Next.js to WAIT until Firebase fully reads browser storage
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
+        }
+
+        // 2. Now it is safe to check the auth state
         unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-          if (user) setIsLoading(false);
-          else router.push("/admin/login");
+          if (user) {
+            setIsLoading(false); // Token found, show dashboard!
+          } else {
+            router.push("/admin/login"); // Truly logged out, kick them to login
+          }
         });
       } catch (error) {
         console.error("Error initializing Firebase Auth:", error);
@@ -49,6 +59,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
   }, [router]);
 
+  // --- COLLABS LISTENER ---
   useEffect(() => {
     if (isLoading) return; 
 
@@ -93,10 +104,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   };
 
+  // --- THE WAITING ROOM ---
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA]">
-        <Loader2 className="animate-spin text-[#0A0A0A]/40" size={32} />
+      <div className="min-h-screen w-full bg-[#FAFAFA] flex flex-col items-center justify-center gap-4">
+        <Loader2 size={24} className="animate-spin text-[#0A0A0A]/40" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">
+          Verifying Secure Session...
+        </span>
       </div>
     );
   }

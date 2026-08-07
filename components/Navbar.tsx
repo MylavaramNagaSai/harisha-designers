@@ -180,15 +180,8 @@ export default function Navbar() {
       const firebaseModule = await import("@/lib/firebase") as any;
       const auth = firebaseModule.auth;
 
+      // Safe Firebase-only logout (No manual memory corruption)
       await signOut(auth);
-      localStorage.clear();
-      sessionStorage.clear();
-      document.cookie.split(";").forEach((c) => {
-        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-      });
-      if (window.indexedDB) {
-        window.indexedDB.deleteDatabase("firebaseLocalStorageDb");
-      }
       window.location.href = "/login";
     } catch (error) {
       console.error("Secure logout failed:", error);
@@ -270,9 +263,14 @@ export default function Navbar() {
 
         const { onAuthStateChanged } = await import("firebase/auth");
 
+        // Wait for Firebase to properly read IndexedDB before deciding
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
+        }
+
         unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
           setUser(currentUser);
-          if (currentUser) {
+          if (currentUser && !currentUser.isAnonymous) {
             try {
               const userDoc = await getDoc(doc(db, "users", currentUser.uid));
               if (userDoc.exists() && userDoc.data().fullName) {
@@ -601,7 +599,7 @@ export default function Navbar() {
             <div className="flex-shrink-0 flex items-center ml-0 lg:ml-4 xl:ml-6 2xl:ml-0">
               {!isMounted || isAuthLoading ? (
                 <div className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] lg:w-[20px] lg:h-[20px] xl:w-[24px] xl:h-[24px] 2xl:w-9 2xl:h-9 bg-[#0A3622]/10 animate-pulse rounded-full"></div>
-              ) : user ? (
+              ) : user && !user.isAnonymous ? (
                 
                 <div className="relative flex flex-col 2xl:flex-row items-center justify-center gap-1 cursor-pointer text-[#0F1C16] hover:text-[#0A3622] group" onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); setIsSearchDropdownOpen(false); }}>
                   <motion.div variants={{ hover: { scale: 1.05 }, tap: { scale: 0.95 } }} initial="initial" whileHover="hover" whileTap="tap">

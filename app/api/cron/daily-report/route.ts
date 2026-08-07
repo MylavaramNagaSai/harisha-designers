@@ -31,14 +31,14 @@ export async function GET(req: Request) {
       return tDate === today && o.status !== "Delivered";
     });
 
-    // 1. Configure Nodemailer with your environment variables
+    // 1. Configure Nodemailer with your EXACT .env variables
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      host: 'smtp.gmail.com', // Forced to Gmail for App Passwords
       port: 465, 
       secure: true,
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS, 
+        user: process.env.EMAIL_USER,         // Perfectly matches your .env
+        pass: process.env.EMAIL_APP_PASSWORD, // Perfectly matches your .env
       },
     });
 
@@ -85,10 +85,10 @@ export async function GET(req: Request) {
       </div>
     `;
 
-    // 3. Dispatch the Email
+    // 3. Dispatch the Email to the Admin
     await transporter.sendMail({
-      from: `"Harisha Admin" <${process.env.SMTP_USER}>`,
-      to: "contact@harishadesigners.com",
+      from: `"Harisha Admin" <${process.env.EMAIL_USER}>`, // Sent from support@
+      to: process.env.EMAIL_USER,                          // Delivered to support@
       subject: `Daily Atelier Report - ${today}`,
       html: htmlContent,
     });
