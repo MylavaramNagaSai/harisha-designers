@@ -8,7 +8,8 @@ import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/app/context/WishlistContext";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.harishadesigners.com"), 
+  metadataBase: new URL("https://www.harishadesigners.com"),
+  applicationName: "Harisha Designers", // <-- NEW: Tells Google your exact app/brand name
   title: {
     default: "Harisha Designers | Premium Ethnic Fashion & Bespoke Atelier",
     template: "%s | Harisha Designers"
@@ -57,24 +58,34 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Harisha Designers",
-    "url": "https://www.harishadesigners.com", 
-    "logo": "https://www.harishadesigners.com/icon.jpg", 
-    "description": "Premium ethnic fashion and bespoke atelier.",
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Nellore",
-      "addressRegion": "Andhra Pradesh",
-      "addressCountry": "IN"
+  // Combine both Organization and WebSite schemas into one array
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Harisha Designers",
+      "url": "https://www.harishadesigners.com", 
+      "logo": "https://www.harishadesigners.com/icon.jpg", 
+      "description": "Premium ethnic fashion and bespoke atelier.",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Nellore",
+        "addressRegion": "Andhra Pradesh",
+        "addressCountry": "IN"
+      },
+      "sameAs": [
+        "https://www.instagram.com/harishadesigners", 
+        "https://www.facebook.com/harishadesigners"
+      ]
     },
-    "sameAs": [
-      "https://www.instagram.com/harishadesigners", 
-      "https://www.facebook.com/harishadesigners"
-    ]
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite", // <-- NEW: This specifically fixes the top line in Google Search
+      "name": "Harisha Designers",
+      "alternateName": "Harisha",
+      "url": "https://www.harishadesigners.com/"
+    }
+  ];
 
   return (
     <html lang="en">
