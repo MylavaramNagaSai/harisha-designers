@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { collection, addDoc, updateDoc, doc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Loader2, X, Plus, Trash2, UploadCloud, Video, Image as ImageIcon, CheckCircle2, AlertCircle, FileText, MessageCircle } from "lucide-react";
+import { Loader2, X, Plus, Trash2, UploadCloud, Video, Image as ImageIcon, CheckCircle2, AlertCircle, FileText, MessageCircle, UserCheck, UserPlus, Lock } from "lucide-react";
 import { OrderPayload, UploadedMedia, BillItem } from "../types";
 import { WhatsAppEngine } from "../utils/whatsapp-engine";
 
@@ -15,15 +15,27 @@ interface BespokeFormProps {
   onSuccess: () => void;
 }
 
+// HELPER: Turns 1 into "1st", 2 into "2nd", etc.
+const getOrdinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
 export default function BespokeForm({ editingId, initialData, onClose, onSuccess }: BespokeFormProps) {
   const [toast, setToast] = useState<{message: string, type: 'success'|'error'} | null>(null);
 
-  // --- PREMIUM OVERLAY STATES ---
   const [uploadPhase, setUploadPhase] = useState<'idle' | 'processing' | 'ready'>('idle');
   const [countdown, setCountdown] = useState(10);
   const [generatedWaLink, setGeneratedWaLink] = useState("");
 
-  // --- FORM STATES (Fully Restored from Legacy) ---
+  // --- IDENTITY & HISTORY TRACKING ---
+  const isFirstOrder = initialData?.isFirstOrder ?? false;
+  const isLockedIdentity = !editingId && !isFirstOrder && !!(initialData?.customerName || initialData?.customer);
+  const orderCount = initialData?.orderCount || 1; 
+  const carriedForwardBalance = initialData?.carriedForwardBalance || 0;
+
+  // --- FORM STATES ---
   const [customerName, setCustomerName] = useState(initialData?.customerName || initialData?.customer || "");
   const [whatsapp, setWhatsapp] = useState(initialData?.whatsapp || initialData?.phone || "+91");
   const [intakeDate, setIntakeDate] = useState(initialData?.intakeDate || new Date().toISOString().split('T')[0]);
@@ -33,9 +45,21 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const [itemSpecs, setItemSpecs] = useState(initialData?.itemSpecs || initialData?.item || "");
   const [refLink, setRefLink] = useState(initialData?.refLink || initialData?.extraWorkLink || "");
   
-  const [billItems, setBillItems] = useState<BillItem[]>(
-    initialData?.billItems?.length ? initialData.billItems : [{ name: "Base Outfit Setup", amount: Number(initialData?.totalAmount ?? initialData?.total ?? 0) }]
-  );
+  // --- NEW: DYNAMIC BILLING INJECTION ---
+  const [billItems, setBillItems] = useState<BillItem[]>(() => {
+    if (initialData?.billItems?.length) return initialData.billItems;
+    
+    // Default base setup
+    const defaults = [{ name: "Base Outfit Setup", amount: Number(initialData?.totalAmount ?? initialData?.total ?? 0) }];
+    
+    // Inject the previous debt into the new bill!
+    if (carriedForwardBalance > 0 && !editingId) {
+      defaults.push({ name: "Previous Order Pending Balance", amount: carriedForwardBalance });
+    }
+    
+    return defaults;
+  });
+
   const [advancePaid, setAdvancePaid] = useState<number | string>(initialData?.advancePaid !== undefined ? initialData.advancePaid : (initialData?.advance || 0));
   
   const [assignedArtisan, setAssignedArtisan] = useState(initialData?.assignedArtisan || initialData?.artisanName || "");
@@ -53,7 +77,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
     setTimeout(() => setToast(null), 4000);
   };
 
-  // --- MEDIA HANDLERS ---
   const handleMultipleUpload = (e: React.ChangeEvent<HTMLInputElement>, setter: React.Dispatch<React.SetStateAction<UploadedMedia[]>>) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -71,7 +94,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
     if (file) setVideoFile({ file });
   };
 
-  // --- BILL HANDLERS ---
   const addBillItem = () => setBillItems([...billItems, { name: "", amount: 0 }]);
   const removeBillItem = (idx: number) => setBillItems(billItems.filter((_, i) => i !== idx));
   const updateBillItem = (idx: number, field: keyof BillItem, value: string) => {
@@ -81,12 +103,10 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
     setBillItems(newItems);
   };
 
-  // --- PREMIUM SUBMIT LOGIC ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName || !whatsapp) { showToast("Customer Name and WhatsApp are required.", "error"); return; }
     
-    // Trigger the Premium Glassmorphism Timer UI
     setUploadPhase('processing');
     let timeLeft = 10;
     setCountdown(timeLeft);
@@ -98,7 +118,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
     }, 1000);
 
     try {
-      // Dynamically import db and storage to bypass strict static type checking
       const firebaseModule = await import("@/lib/firebase") as any;
       const db = firebaseModule.db;
       const storage = firebaseModule.storage;
@@ -127,16 +146,18 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
       }
       
       const advPaidNum = Number(advancePaid) || 0;
-      const payload: OrderPayload = {
+      
+      const payload: OrderPayload | any = {
         customerName, whatsapp, intakeDate, targetDelivery, isPriority, status: orderStatus,
         itemSpecs, refLink, billItems, totalAmount: calculatedTotal, advancePaid: advPaidNum, pendingBalance: calculatedTotal - advPaidNum,
         assignedArtisan, artisanMobile, remarks, measurements: finalMeasurements.filter(Boolean), workImages: finalWorkImages.filter(Boolean),
-        video: finalVideoUrl
+        video: finalVideoUrl,
+        isFirstOrder,
+        orderCount // <-- Saves the order number to DB!
       };
 
       let finalWaUrl = "";
 
-      // Push to Firebase and Generate the specific WhatsApp Link
       if (editingId) {
         await updateDoc(doc(db, "custom_orders", editingId), { ...payload, updatedAt: new Date().toISOString() });
         const msg = WhatsAppEngine.generateUpdateMessage(editingId, initialData, payload);
@@ -147,7 +168,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         finalWaUrl = WhatsAppEngine.getWhatsAppLink(payload.whatsapp, msg);
       }
 
-      // Sync the background upload with the 10-second premium UI timer
       if (timeLeft > 0) {
         await new Promise(resolve => setTimeout(resolve, timeLeft * 1000));
       }
@@ -171,7 +191,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
   return (
     <div className="relative">
-      {/* GLOBAL TOAST */}
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ opacity: 0, y: 50, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 50, scale: 0.9 }} className={`absolute top-4 right-4 z-[200] flex items-center gap-3 px-6 py-4 rounded-sm shadow-2xl text-[10px] font-bold uppercase tracking-widest text-white ${toast.type === 'success' ? 'bg-[#0A3622]' : 'bg-red-600'}`}>
@@ -180,7 +199,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         )}
       </AnimatePresence>
 
-      {/* --- PREMIUM PROCESSING OVERLAY (TIMER & WHATSAPP PING) --- */}
       <AnimatePresence>
         {uploadPhase !== 'idle' && (
           <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
@@ -238,30 +256,63 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         onSubmit={handleSubmit}
         className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden mb-12"
       >
-        <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex justify-between items-center">
+        <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex justify-between items-start md:items-center">
           <div>
             <h2 className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">
               {editingId ? "Edit Bespoke Request" : "Bespoke Intake Form"}
             </h2>
-            <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
-              {editingId ? "Modify the client's custom design order" : "Log a new custom design order"}
-            </p>
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 mt-1 md:mt-0">
+              <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 m-0">
+                {editingId ? "Modify the client's custom design order" : "Log a new custom design order"}
+              </p>
+              
+              <div className="flex items-center gap-2">
+                {!editingId && (
+                  <span className={`w-max px-2 py-0.5 rounded-sm text-[7px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${isFirstOrder ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-[#0A3622]/10 text-[#0A3622] border border-[#0A3622]/20'}`}>
+                    {isFirstOrder ? <><UserPlus size={10} /> New Client</> : <><UserCheck size={10} /> Returning Client</>}
+                  </span>
+                )}
+                {/* --- THE ORDER COUNT BADGE --- */}
+                <span className="w-max px-2 py-0.5 rounded-sm text-[7px] font-bold uppercase tracking-widest bg-purple-50 text-purple-600 border border-purple-200">
+                  {getOrdinal(orderCount)} Order
+                </span>
+              </div>
+            </div>
           </div>
           <button type="button" onClick={onClose} className="text-[#0A0A0A]/30 hover:text-[#0A0A0A] transition-colors"><X size={16} /></button>
         </div>
 
         <div className="p-5 md:p-8 lg:p-10 flex flex-col gap-8 md:gap-10">
           
-          {/* --- SECTION 1: CLIENT DETAILS --- */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 relative">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Customer Name</label>
-              <input required value={customerName} onChange={e => setCustomerName(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input 
+                required 
+                value={customerName} 
+                onChange={e => setCustomerName(e.target.value)} 
+                disabled={isLockedIdentity}
+                className={`w-full border py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide outline-none rounded-sm transition-colors ${
+                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
+                }`} 
+              />
+              {isLockedIdentity && <Lock size={12} className="absolute right-4 top-9 text-[#0A0A0A]/30" />}
             </div>
-            <div className="flex flex-col gap-2">
+
+            <div className="flex flex-col gap-2 relative">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">WhatsApp Number</label>
-              <input required value={whatsapp} onChange={e => setWhatsapp(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input 
+                required 
+                value={whatsapp} 
+                onChange={e => setWhatsapp(e.target.value)} 
+                disabled={isLockedIdentity}
+                className={`w-full border py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide outline-none rounded-sm transition-colors ${
+                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
+                }`} 
+              />
+              {isLockedIdentity && <Lock size={12} className="absolute right-4 top-9 text-[#0A0A0A]/30" />}
             </div>
+
             <div className="flex flex-col gap-2">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Intake Date</label>
               <input type="date" required value={intakeDate} onChange={e => setIntakeDate(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
@@ -277,7 +328,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
             </div>
           </div>
 
-          {/* Status Update (Visible when editing) */}
           {editingId && (
             <div className="flex flex-col gap-2 p-4 bg-blue-50/50 border border-blue-100 rounded-sm">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-blue-800">Update Order Status</label>
@@ -297,10 +347,8 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
           <div className="w-full h-[1px] bg-[#0A0A0A]/5"></div>
 
-          {/* --- SECTION 2: SPECIFICATIONS & MEDIA UPLOADS (50/50 Layout) --- */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
             
-            {/* LEFT COLUMN: Text Inputs */}
             <div className="flex flex-col gap-6 md:gap-8">
               <div className="flex flex-col gap-2">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Item Details & Specs</label>
@@ -316,7 +364,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Media Uploads */}
             <div className="flex flex-col gap-6 md:gap-8 bg-[#FAFAFA]/50 p-5 md:p-6 border border-[#0A0A0A]/5 rounded-sm">
               <div>
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex justify-between items-center mb-3">
@@ -391,10 +438,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
           <div className="w-full h-[1px] bg-[#0A0A0A]/5"></div>
 
-          {/* --- SECTION 3: DYNAMIC ITEMIZED BILLING & ASSIGNMENT (50/50 Layout) --- */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
-            
-            {/* LEFT COLUMN: Billing List */}
             <div className="flex flex-col gap-4">
               <div className="flex justify-between items-end mb-2">
                 <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Itemized Billing</label>
@@ -430,7 +474,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Financials & Artisan */}
             <div className="flex flex-col gap-5 md:gap-6 pt-6 lg:pt-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-6">
                 <div className="flex flex-col gap-2">

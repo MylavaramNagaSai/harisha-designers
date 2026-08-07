@@ -3,13 +3,15 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { collection, getDocs, updateDoc, deleteDoc, doc } from "firebase/firestore";
-import { Search, Plus, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { Search, Plus, X, CheckCircle2, AlertCircle, Trash2, FileText } from "lucide-react"; // Added FileText
 
-// --- IMPORT OUR NEW MODULAR COMPONENTS ---
+// --- IMPORT OUR MODULAR COMPONENTS ---
 import BespokeForm from "./components/BespokeForm";
 import BespokeMetrics from "./components/BespokeMetrics";
 import BespokeGrid from "./components/BespokeGrid";
+import MobileLookupModal from "./components/MobileLookupModal";
 import { FinancialSummaryCards, FinancialListModal, QuickPaymentModal } from "./components/FinancialModals";
+import EarningsLedger from "./components/EarningsLedger";
 
 const safeRender = (val: any, fallback: string = "") => {
   if (val === null || val === undefined) return fallback;
@@ -18,26 +20,28 @@ const safeRender = (val: any, fallback: string = "") => {
 };
 
 export default function BespokeAtelierAdminPage() {
-  // --- CORE STATE ---
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const [toast, setToast] = useState<{message: string, type: 'success'|'error'} | null>(null);
 
-  // --- UI & FILTER STATE ---
+  // --- NEW: VIEW ROUTING STATE ---
+  const [viewMode, setViewMode] = useState<'dashboard' | 'ledger'>('dashboard');
+
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("totalTaken"); 
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  
+  const [isLookupOpen, setIsLookupOpen] = useState(false); 
+  const [isFormOpen, setIsFormOpen] = useState(false);     
   const [editingOrder, setEditingOrder] = useState<any | null>(null);
 
-  // --- MODAL STATE ---
   const [financialModalType, setFinancialModalType] = useState<'revenue' | 'advances' | 'pending' | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<any | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string, name: string } | null>(null);
 
-  // --- STATS STATE ---
   const [finStats, setFinStats] = useState({ revenue: 0, advances: 0, pending: 0 });
   const [opStats, setOpStats] = useState({
-    totalTaken: 0, todayTaken: 0, toBeDeliveredToday: 0, todayDelivered: 0, tomorrowDeliveries: 0, upcoming5Days: 0, pendingOrders: 0
+    totalTaken: 0, todayTaken: 0, dueToday: 0, tomorrowDeliveries: 0, upcoming5Days: 0, pendingOrders: 0, completedOrders: 0
   });
 
   const showToast = (message: string, type: 'success'|'error' = 'success') => {
@@ -47,7 +51,6 @@ export default function BespokeAtelierAdminPage() {
 
   const fetchOrders = async () => {
     try {
-      // Dynamically import db to bypass strict static type checking
       const firebaseModule = await import("@/lib/firebase") as any;
       const db = firebaseModule.db;
 
@@ -55,7 +58,6 @@ export default function BespokeAtelierAdminPage() {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
       setOrders(data);
       
-      // Calculate Financials
       let rev = 0, adv = 0;
       data.forEach(doc => {
         rev += Number(doc.totalAmount ?? doc.total ?? 0);
@@ -63,9 +65,7 @@ export default function BespokeAtelierAdminPage() {
       });
       setFinStats({ revenue: rev, advances: adv, pending: rev - adv });
       
-      // Calculate Operational Metrics
-      let totalTaken = data.length;
-      let todayTaken = 0, toBeDeliveredToday = 0, todayDelivered = 0, tomorrowDeliveries = 0, upcoming5Days = 0, pendingCount = 0;
+      let totalTaken = 0, todayTaken = 0, dueToday = 0, tomorrowDeliveries = 0, upcoming5Days = 0, pendingCount = 0, completedCount = 0;
 
       const dToday = new Date().toISOString().split('T')[0];
       const dTomorrowObj = new Date(); dTomorrowObj.setDate(dTomorrowObj.getDate() + 1);
@@ -78,18 +78,21 @@ export default function BespokeAtelierAdminPage() {
         const stat = doc.status || "Pending";
         const tDate = doc.targetDelivery || doc.deliveryDate;
 
-        if (iDate === dToday) todayTaken++;
-        if (stat === "Pending") pendingCount++;
-
-        if (tDate) {
-          if (tDate === dToday && stat !== "Delivered") toBeDeliveredToday++;
-          if (stat === "Delivered" && (tDate === dToday || doc.updatedAt?.split('T')[0] === dToday)) todayDelivered++;
-          if (tDate === dTomorrow && stat !== "Delivered") tomorrowDeliveries++;
-          if (tDate > dTomorrow && tDate <= d5Days && stat !== "Delivered") upcoming5Days++;
+        if (stat === "Delivered") {
+          completedCount++;
+        } else {
+          totalTaken++;
+          if (iDate === dToday) todayTaken++;
+          if (stat === "Pending") pendingCount++; 
+          if (tDate) {
+            if (tDate === dToday) dueToday++;
+            if (tDate === dTomorrow) tomorrowDeliveries++;
+            if (tDate > dTomorrow && tDate <= d5Days) upcoming5Days++;
+          }
         }
       });
 
-      setOpStats({ totalTaken, todayTaken, toBeDeliveredToday, todayDelivered, tomorrowDeliveries, upcoming5Days, pendingOrders: pendingCount });
+      setOpStats({ totalTaken, todayTaken, dueToday, tomorrowDeliveries, upcoming5Days, pendingOrders: pendingCount, completedOrders: completedCount });
     } catch (error) {
       console.error("Error fetching custom orders:", error);
     } finally {
@@ -102,7 +105,6 @@ export default function BespokeAtelierAdminPage() {
     fetchOrders();
   }, []);
 
-  // --- FILTER & ALPHABETICAL SORT ENGINE ---
   const dToday = new Date().toISOString().split('T')[0];
   const dTomorrowObj = new Date(); dTomorrowObj.setDate(dTomorrowObj.getDate() + 1);
   const dTomorrow = dTomorrowObj.toISOString().split('T')[0];
@@ -118,15 +120,17 @@ export default function BespokeAtelierAdminPage() {
     const stat = o.status || "Pending";
     const tDate = o.targetDelivery || o.deliveryDate;
 
+    if (activeFilter === 'completedOrders') return stat === "Delivered"; 
+    if (stat === "Delivered") return false; 
+
     switch (activeFilter) {
       case 'todayTaken': return iDate === dToday;
-      case 'toBeDeliveredToday': return tDate === dToday && stat !== "Delivered";
-      case 'todayDelivered': return stat === "Delivered" && (tDate === dToday || o.updatedAt?.split('T')[0] === dToday);
-      case 'tomorrowDeliveries': return tDate === dTomorrow && stat !== "Delivered";
-      case 'upcoming5Days': return tDate > dTomorrow && tDate <= d5Days && stat !== "Delivered";
+      case 'dueToday': return tDate === dToday;
+      case 'tomorrowDeliveries': return tDate === dTomorrow;
+      case 'upcoming5Days': return tDate > dTomorrow && tDate <= d5Days;
       case 'pendingOrders': return stat === "Pending";
       case 'totalTaken':
-      default: return true;
+      default: return true; 
     }
   }).sort((a, b) => {
     const nameA = safeRender(a.customerName || a.customer).toLowerCase();
@@ -134,12 +138,10 @@ export default function BespokeAtelierAdminPage() {
     return nameA.localeCompare(nameB);
   });
 
-  // --- HANDLERS ---
   const handleQuickStatusChange = async (orderId: string, newStatus: string) => {
     try {
       const firebaseModule = await import("@/lib/firebase") as any;
       const db = firebaseModule.db;
-
       await updateDoc(doc(db, "custom_orders", orderId), { status: newStatus, updatedAt: new Date().toISOString() });
       showToast(`Order status updated to ${newStatus}`);
       await fetchOrders(); 
@@ -148,15 +150,28 @@ export default function BespokeAtelierAdminPage() {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (window.confirm(`Permanently delete the bespoke order for ${safeRender(name)}?`)) {
+  const handleDeleteRequest = (id: string, name: string) => setDeleteConfirm({ id, name });
+
+  const confirmDelete = async () => {
+    if (!deleteConfirm) return;
+    try {
       const firebaseModule = await import("@/lib/firebase") as any;
       const db = firebaseModule.db;
-
-      await deleteDoc(doc(db, "custom_orders", id));
+      await deleteDoc(doc(db, "custom_orders", deleteConfirm.id));
       await fetchOrders();
-      showToast("Order deleted successfully.");
+      showToast("Order permanently deleted.");
+    } catch (error) {
+      showToast("Failed to delete order", "error");
+    } finally {
+      setDeleteConfirm(null);
     }
+  };
+
+  const handleLookupProceed = (data: { customerName?: string; whatsapp: string; isFirstOrder: boolean }) => {
+    setIsLookupOpen(false);
+    setEditingOrder(data);
+    setIsFormOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openEditForm = (order: any) => {
@@ -171,96 +186,107 @@ export default function BespokeAtelierAdminPage() {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto pb-20 mt-4 md:mt-8">
+    <div className="w-full max-w-[1600px] mx-auto pb-20 mt-4 md:mt-8 relative">
       
       {/* GLOBAL TOAST */}
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: 50, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 50, scale: 0.9 }} className={`fixed bottom-8 right-8 z-[200] flex items-center gap-3 px-6 py-4 rounded-sm shadow-2xl text-[10px] font-bold uppercase tracking-widest text-white ${toast.type === 'success' ? 'bg-[#0A3622]' : 'bg-red-600'}`}>
+          <motion.div initial={{ opacity: 0, y: 50, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 50, scale: 0.9 }} className={`fixed bottom-8 right-8 z-[600] flex items-center gap-3 px-6 py-4 rounded-sm shadow-2xl text-[10px] font-bold uppercase tracking-widest text-white ${toast.type === 'success' ? 'bg-[#0A3622]' : 'bg-red-600'}`}>
             {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />} {toast.message}
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* CUSTOM DELETE CONFIRMATION MODAL */}
+      <AnimatePresence>
+        {deleteConfirm && (
+          <div className="fixed inset-0 z-[500] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDeleteConfirm(null)} className="absolute inset-0 bg-[#0A0A0A]/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white border border-[#0A0A0A]/10 shadow-2xl rounded-sm w-full max-w-sm overflow-hidden p-8 text-center flex flex-col items-center">
+              <div className="w-14 h-14 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-5 border border-red-100"><Trash2 size={24} /></div>
+              <h3 className="text-sm font-bold uppercase tracking-widest text-[#0A0A0A] mb-2">Delete Order?</h3>
+              <p className="text-[10px] uppercase tracking-widest text-[#0A0A0A]/50 mb-8 leading-relaxed">
+                Are you sure you want to permanently delete the bespoke order for <strong className="text-red-600">{deleteConfirm.name}</strong>? This action cannot be undone.
+              </p>
+              <div className="flex w-full gap-4">
+                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3.5 bg-[#FAFAFA] border border-[#0A0A0A]/10 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#F0F0F0] transition-colors rounded-sm">Cancel</button>
+                <button onClick={confirmDelete} className="flex-1 py-3.5 bg-red-600 text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-red-700 transition-colors rounded-sm shadow-md shadow-red-600/20">Delete Order</button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* HEADER & CONTROLS */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-10">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-10 print:hidden">
         <div>
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-light tracking-[0.2em] text-[#0A0A0A] uppercase mb-3">Bespoke Atelier</h1>
           <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Manage custom designs, priority deliveries, and client financials.</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
-          <div className="relative w-full sm:w-[300px]">
-            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A0A0A]/30" />
-            <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search Client or Phone..." className="w-full bg-white border border-[#0A0A0A]/10 py-3.5 pl-10 pr-4 text-[9px] font-bold uppercase tracking-widest outline-none focus:border-[#0A3622] transition-colors rounded-sm" />
+        
+        {/* Only show these controls if we are in dashboard mode */}
+        {viewMode === 'dashboard' && (
+          <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
+            <div className="relative w-full sm:w-[300px]">
+              <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A0A0A]/30" />
+              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search Client or Phone..." className="w-full bg-white border border-[#0A0A0A]/10 py-3.5 pl-10 pr-4 text-[9px] font-bold uppercase tracking-widest outline-none focus:border-[#0A3622] transition-colors rounded-sm" />
+            </div>
+            
+            {/* NEW BUTTON: View Statement Ledger */}
+            <button 
+              onClick={() => setViewMode('ledger')} 
+              className="w-full sm:w-auto px-6 py-3.5 bg-white border border-[#0A0A0A]/10 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:border-[#0A0A0A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0 shadow-sm"
+            >
+              <FileText size={14} /> View Statement
+            </button>
+
+            <button 
+              onClick={() => isFormOpen ? closeForm() : setIsLookupOpen(true)} 
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0 shadow-md"
+            >
+              {isFormOpen ? <><X size={14} /> Close Form</> : <><Plus size={14} /> New Request</>}
+            </button>
           </div>
-          <button onClick={() => isFormOpen ? closeForm() : setIsFormOpen(true)} className="w-full sm:w-auto px-8 py-3.5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0">
-            {isFormOpen ? <><X size={14} /> Close Form</> : <><Plus size={14} /> New Request</>}
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* FORM MODAL */}
       <AnimatePresence>
-        {isFormOpen && (
-          <BespokeForm 
-            editingId={editingOrder?.id || null} 
-            initialData={editingOrder} 
-            onClose={closeForm} 
-            onSuccess={() => {
-              showToast(editingOrder ? "Order successfully updated!" : "Order successfully logged!");
-              fetchOrders();
-              closeForm();
-              setTimeout(() => document.getElementById("orders-grid")?.scrollIntoView({ behavior: 'smooth' }), 300);
-            }} 
-          />
-        )}
-      </AnimatePresence>
-
-      {/* METRICS & FINANCIALS */}
-      <BespokeMetrics 
-        isLoadingStats={isLoadingStats} 
-        opStats={opStats} 
-        activeFilter={activeFilter} 
-        onFilterChange={setActiveFilter} 
-      />
-      
-      <FinancialSummaryCards 
-        finStats={finStats} 
-        isLoadingStats={isLoadingStats} 
-        onViewDetails={setFinancialModalType} 
-      />
-
-      {/* ORDERS GRID */}
-      <BespokeGrid 
-        loading={loading} 
-        orders={filteredOrders} 
-        onStatusChange={handleQuickStatusChange} 
-        onEdit={openEditForm} 
-        onDelete={handleDelete} 
-        onOpenPayment={setPaymentOrder} 
-      />
-
-      {/* POPUP MODALS */}
-      <AnimatePresence>
-        {financialModalType && (
-          <FinancialListModal 
-            type={financialModalType} 
-            orders={orders} 
-            finStats={finStats} 
-            onClose={() => setFinancialModalType(null)} 
-          />
-        )}
+        {isLookupOpen && <MobileLookupModal onClose={() => setIsLookupOpen(false)} onProceed={handleLookupProceed} />}
       </AnimatePresence>
 
       <AnimatePresence>
-        {paymentOrder && (
-          <QuickPaymentModal 
-            order={paymentOrder} 
-            onClose={() => setPaymentOrder(null)} 
-            onSuccess={fetchOrders} 
-            showToast={showToast} 
+        {isFormOpen && <BespokeForm editingId={editingOrder?.id || null} initialData={editingOrder} onClose={closeForm} onSuccess={() => { showToast(editingOrder?.id ? "Order updated!" : "Order logged!"); fetchOrders(); closeForm(); setTimeout(() => document.getElementById("orders-grid")?.scrollIntoView({ behavior: 'smooth' }), 300); }} />}
+      </AnimatePresence>
+
+      {/* --- CONDITIONAL VIEW RENDERING --- */}
+      {viewMode === 'dashboard' ? (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="print:hidden">
+          
+          <BespokeMetrics isLoadingStats={isLoadingStats} opStats={opStats} activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+          <FinancialSummaryCards finStats={finStats} isLoadingStats={isLoadingStats} onViewDetails={setFinancialModalType} />
+
+          <BespokeGrid 
+            loading={loading} 
+            orders={filteredOrders} 
+            onStatusChange={handleQuickStatusChange} 
+            onEdit={openEditForm} 
+            onDelete={handleDeleteRequest} 
+            onOpenPayment={setPaymentOrder} 
           />
-        )}
+        </motion.div>
+      ) : (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>
+          {/* Passing the onBack function to return to the dashboard */}
+          <EarningsLedger orders={orders} onBack={() => setViewMode('dashboard')} />
+        </motion.div>
+      )}
+
+      {/* MODALS */}
+      <AnimatePresence>
+        {financialModalType && <FinancialListModal type={financialModalType} orders={orders} finStats={finStats} onClose={() => setFinancialModalType(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {paymentOrder && <QuickPaymentModal order={paymentOrder} onClose={() => setPaymentOrder(null)} onSuccess={fetchOrders} showToast={showToast} />}
       </AnimatePresence>
 
     </div>

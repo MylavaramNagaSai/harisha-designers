@@ -9,6 +9,14 @@ const safeRender = (val: any, fallback: string = "") => {
   return fallback;
 };
 
+// HELPER: Turns 1 into "1st", 2 into "2nd", etc.
+const getOrdinal = (n: number) => {
+  if (!n) return "1st";
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
 interface BespokeGridProps {
   loading: boolean;
   orders: any[];
@@ -93,6 +101,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
               const displayPending = Number(order.pendingBalance ?? order.pending ?? 0);
               const displayStatus = safeRender(order.status, "Pending");
               const displayRefLink = safeRender(order.refLink || order.extraWorkLink);
+              const orderCountValue = order.orderCount || 1;
 
               return (
                 <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 hover:border-[#0A0A0A]/30 transition-all group relative shadow-sm rounded-sm flex flex-col gap-5 md:gap-6">
@@ -101,7 +110,14 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                   <div className="flex justify-between items-start border-b border-[#0A0A0A]/5 pb-4 md:pb-5 pr-16 md:pr-24 relative">
                     <div>
                       <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1.5 md:mb-2">
-                        <h3 className="text-lg md:text-xl font-bold text-[#0A0A0A] tracking-wide">{displayCustomer}</h3>
+                        <h3 className="text-lg md:text-xl font-bold text-[#0A0A0A] tracking-wide flex items-center flex-wrap gap-2">
+                          {displayCustomer}
+                          
+                          {/* --- NEW: ORDER COUNT BADGE --- */}
+                          <span className="px-1.5 py-0.5 rounded-sm bg-purple-50 text-purple-600 border border-purple-200 text-[8px] font-bold uppercase tracking-widest whitespace-nowrap align-middle">
+                            {getOrdinal(orderCountValue)} Order
+                          </span>
+                        </h3>
                         
                         {/* Interactive Quick Status Selector */}
                         <div className="relative inline-block">
