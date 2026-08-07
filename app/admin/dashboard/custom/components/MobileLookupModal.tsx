@@ -31,7 +31,8 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
       const snapshot = await getDocs(q);
 
       if (!snapshot.empty) {
-        const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        // FIXED: Added "as any[]" to bypass strict TypeScript build errors
+        const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
         
         // Sort newest first
         orders.sort((a, b) => {
@@ -122,7 +123,6 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
               </div>
             </div>
 
-            {/* --- NEW: CARRY FORWARD ALERT --- */}
             {totalPending > 0 && (
               <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-sm shrink-0">
                 <AlertTriangle size={16} className="text-red-600 mt-0.5 shrink-0" />
@@ -175,8 +175,8 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
                 customerName: clientHistory[0]?.customerName || clientHistory[0]?.customer || "", 
                 whatsapp: mobile, 
                 isFirstOrder: false,
-                orderCount: clientHistory.length + 1, // Calculate their next order number!
-                carriedForwardBalance: totalPending   // Pass the debt to the form!
+                orderCount: clientHistory.length + 1,
+                carriedForwardBalance: totalPending
               })}
               className="w-full py-4 mt-2 shrink-0 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm"
             >
