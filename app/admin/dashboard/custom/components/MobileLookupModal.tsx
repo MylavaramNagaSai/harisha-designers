@@ -2,12 +2,19 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Search, X, Loader2, ArrowRight, Clock, CheckCircle2, ShoppingBag, Plus, AlertTriangle } from "lucide-react";
+import { Search, X, Loader2, ArrowRight, Clock, CheckCircle2, Plus, AlertTriangle } from "lucide-react";
 import { collection, query, where, getDocs } from "firebase/firestore";
 
 interface MobileLookupProps {
   onClose: () => void;
-  onProceed: (data: { customerName?: string; whatsapp: string; isFirstOrder: boolean; orderCount: number; carriedForwardBalance: number }) => void;
+  onProceed: (data: { 
+    customerName?: string; 
+    whatsapp: string; 
+    isFirstOrder: boolean; 
+    orderCount: number; 
+    carriedForwardBalance: number; 
+    carriedForwardFrom: string[] 
+  }) => void;
 }
 
 export default function MobileLookupModal({ onClose, onProceed }: MobileLookupProps) {
@@ -17,6 +24,9 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
   const [view, setView] = useState<'search' | 'history'>('search');
   const [clientHistory, setClientHistory] = useState<any[]>([]);
   const [totalPending, setTotalPending] = useState(0);
+
+  // --- NEW: Track which specific orders owe money ---
+  const [pendingOrderIds, setPendingOrderIds] = useState<string[]>([]);
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +41,6 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
       const snapshot = await getDocs(q);
 
       if (!snapshot.empty) {
-        // FIXED: Added "as any[]" to bypass strict TypeScript build errors
         const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
         
         // Sort newest first
@@ -41,22 +50,29 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
           return dateB - dateA;
         });
 
-        // Calculate total unpaid balances across all past orders
+        // Calculate total unpaid balances & capture the IDs of orders in debt
         let pendingSum = 0;
+        let idsOwningMoney: string[] = [];
+        
         orders.forEach(o => {
-          pendingSum += Number(o.pendingBalance || 0);
+          const due = Number(o.pendingBalance || 0);
+          if (due > 0) {
+            pendingSum += due;
+            idsOwningMoney.push(o.id); // Save the ID of the debt!
+          }
         });
 
         setTotalPending(pendingSum);
+        setPendingOrderIds(idsOwningMoney);
         setClientHistory(orders);
         setView('history');
       } else {
         // Brand New Client (1st Order, 0 Balance)
-        onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0 });
+        onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [] });
       }
     } catch (error) {
       console.error("Lookup failed:", error);
-      onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0 });
+      onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [] });
     } finally {
       setIsSearching(false);
     }
@@ -137,37 +153,48 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
             <div className="flex flex-col gap-3">
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Order History ({clientHistory.length})</span>
               
-              {clientHistory.map((order) => (
-                <div key={order.id} className="p-4 border border-[#0A0A0A]/10 rounded-sm flex flex-col gap-3 hover:border-[#0A3622]/30 transition-colors">
-                  <div className="flex justify-between items-start">
-                    <div className="flex flex-col">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]">Order #{order.id.slice(0,6)}</span>
-                      <span className="text-[11px] font-medium text-[#0A0A0A]/70 line-clamp-1 mt-1">
-                        {order.itemSpecs || "Custom Outfit"}
+              {clientHistory.map((order) => {
+                const rolledOverAmount = Number(order.rolledOverAmount || 0);
+                
+                return (
+                  <div key={order.id} className="p-4 border border-[#0A0A0A]/10 rounded-sm flex flex-col gap-3 hover:border-[#0A3622]/30 transition-colors">
+                    <div className="flex justify-between items-start">
+                      <div className="flex flex-col">
+                        <span className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]">Order #{order.id.slice(0,6)}</span>
+                        <span className="text-[11px] font-medium text-[#0A0A0A]/70 line-clamp-1 mt-1">
+                          {order.itemSpecs || "Custom Outfit"}
+                        </span>
+                      </div>
+                      
+                      <span className={`px-2 py-1 text-[7px] font-bold uppercase tracking-widest rounded-sm ${
+                        order.status?.includes('Settled') || order.status === 'Delivered' ? 'bg-[#0A3622]/10 text-[#0A3622]' : 'bg-orange-50 text-orange-600'
+                      }`}>
+                        {order.status || 'Pending'}
                       </span>
                     </div>
-                    
-                    <span className={`px-2 py-1 text-[7px] font-bold uppercase tracking-widest rounded-sm ${
-                      order.status === 'Delivered' ? 'bg-[#0A3622]/10 text-[#0A3622]' : 'bg-orange-50 text-orange-600'
-                    }`}>
-                      {order.status || 'Pending'}
-                    </span>
-                  </div>
 
-                  <div className="pt-2 border-t border-[#0A0A0A]/5 flex items-center justify-between text-[9px] font-bold uppercase tracking-widest">
-                    <div className="flex items-center gap-2">
-                      {order.status === 'Delivered' ? (
-                        <><CheckCircle2 size={12} className="text-[#0A3622]" /><span className="text-[#0A3622]">Delivered</span></>
-                      ) : (
-                        <><Clock size={12} className="text-orange-600" /><span className="text-orange-600">Due {order.targetDelivery || "Unscheduled"}</span></>
-                      )}
+                    <div className="pt-2 border-t border-[#0A0A0A]/5 flex items-center justify-between text-[9px] font-bold uppercase tracking-widest">
+                      <div className="flex items-center gap-2">
+                        {order.status === 'Delivered' ? (
+                          <><CheckCircle2 size={12} className="text-[#0A3622]" /><span className="text-[#0A3622]">Delivered</span></>
+                        ) : (
+                          <><Clock size={12} className="text-orange-600" /><span className="text-orange-600">Due {order.targetDelivery || "Unscheduled"}</span></>
+                        )}
+                      </div>
+                      
+                      {/* --- NEW: Show greyed out debt if it was already rolled over --- */}
+                      {rolledOverAmount > 0 ? (
+                        <div className="flex flex-col items-end">
+                          <span className="text-gray-400 line-through">DUE: ₹{rolledOverAmount.toLocaleString('en-IN')}</span>
+                          <span className="text-[6px] text-gray-500">Rolled to #{order.rolledToOrderId?.slice(0,6).toUpperCase()}</span>
+                        </div>
+                      ) : Number(order.pendingBalance) > 0 ? (
+                        <span className="text-red-600">DUE: ₹{Number(order.pendingBalance).toLocaleString('en-IN')}</span>
+                      ) : null}
                     </div>
-                    {Number(order.pendingBalance) > 0 && (
-                      <span className="text-red-600">DUE: ₹{Number(order.pendingBalance).toLocaleString('en-IN')}</span>
-                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <button 
@@ -176,7 +203,8 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
                 whatsapp: mobile, 
                 isFirstOrder: false,
                 orderCount: clientHistory.length + 1,
-                carriedForwardBalance: totalPending
+                carriedForwardBalance: totalPending,
+                carriedForwardFrom: pendingOrderIds // PASSING THE EXACT IDs TO THE FORM!
               })}
               className="w-full py-4 mt-2 shrink-0 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm"
             >

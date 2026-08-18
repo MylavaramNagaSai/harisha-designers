@@ -102,6 +102,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
               const displayStatus = safeRender(order.status, "Pending");
               const displayRefLink = safeRender(order.refLink || order.extraWorkLink);
               const orderCountValue = order.orderCount || 1;
+              const rolledOverAmount = Number(order.rolledOverAmount || 0);
 
               return (
                 <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 hover:border-[#0A0A0A]/30 transition-all group relative shadow-sm rounded-sm flex flex-col gap-5 md:gap-6">
@@ -113,7 +114,6 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                         <h3 className="text-lg md:text-xl font-bold text-[#0A0A0A] tracking-wide flex items-center flex-wrap gap-2">
                           {displayCustomer}
                           
-                          {/* --- NEW: ORDER COUNT BADGE --- */}
                           <span className="px-1.5 py-0.5 rounded-sm bg-purple-50 text-purple-600 border border-purple-200 text-[8px] font-bold uppercase tracking-widest whitespace-nowrap align-middle">
                             {getOrdinal(orderCountValue)} Order
                           </span>
@@ -125,6 +125,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                             value={displayStatus}
                             onChange={(e) => onStatusChange(order.id, e.target.value)}
                             className={`appearance-none border text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] pl-2 pr-6 py-0.5 md:py-1 rounded-sm shadow-sm cursor-pointer outline-none transition-colors ${
+                              displayStatus.includes('Settled') ? 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200' :
                               displayStatus === 'Delivered' ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' :
                               displayStatus === 'Pending' ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100' :
                               'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
@@ -135,6 +136,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                             <option value="In Production">In Production</option>
                             <option value="Ready">Ready for Delivery</option>
                             <option value="Delivered">Delivered</option>
+                            {displayStatus.includes('Settled') && <option value={displayStatus} disabled>{displayStatus}</option>}
                           </select>
                         </div>
 
@@ -197,18 +199,34 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                         <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Advance</span>
                         <span className="text-[10px] md:text-sm font-bold text-[#0A3622] truncate">₹{displayAdvance.toLocaleString('en-IN')}</span>
                       </div>
+                      
+                      {/* --- NEW: ROLLED OVER DEBT UI (GREY OUT) --- */}
                       <div className="flex flex-col gap-1 pl-3 sm:pl-6 lg:pl-8 group/pending relative">
                         <div className="flex items-center gap-1.5 md:gap-2">
                           <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Pending</span>
-                          <button 
-                            onClick={() => onOpenPayment(order)}
-                            className="opacity-100 lg:opacity-0 lg:group-hover/pending:opacity-100 text-red-600/60 hover:text-red-600 transition-all absolute right-0 top-0 lg:relative lg:right-auto lg:top-auto p-1 lg:p-0"
-                            title="Log Payment"
-                          >
-                            <Edit2 size={10} className="md:w-3 md:h-3" />
-                          </button>
+                          {/* Disable editing if it's rolled over */}
+                          {rolledOverAmount === 0 && (
+                            <button 
+                              onClick={() => onOpenPayment(order)}
+                              className="opacity-100 lg:opacity-0 lg:group-hover/pending:opacity-100 text-red-600/60 hover:text-red-600 transition-all absolute right-0 top-0 lg:relative lg:right-auto lg:top-auto p-1 lg:p-0"
+                              title="Log Payment"
+                            >
+                              <Edit2 size={10} className="md:w-3 md:h-3" />
+                            </button>
+                          )}
                         </div>
-                        <span className="text-[10px] md:text-sm font-bold text-red-600 truncate">₹{displayPending.toLocaleString('en-IN')}</span>
+                        {rolledOverAmount > 0 ? (
+                           <div className="flex flex-col gap-0.5">
+                             <span className="text-[10px] md:text-xs font-bold text-gray-400 line-through truncate" title="Debt absorbed by next order">
+                               ₹{rolledOverAmount.toLocaleString('en-IN')}
+                             </span>
+                             <span className="text-[6px] md:text-[7px] font-bold uppercase tracking-widest text-gray-500">
+                               Rolled ➔ #{safeRender(order.rolledToOrderId).slice(0,6).toUpperCase()}
+                             </span>
+                           </div>
+                        ) : (
+                           <span className="text-[10px] md:text-sm font-bold text-red-600 truncate">₹{displayPending.toLocaleString('en-IN')}</span>
+                        )}
                       </div>
                     </div>
                     

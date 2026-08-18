@@ -12,6 +12,12 @@ export interface BillItem {
   amount: number;
 }
 
+export interface ManualMeasurement {
+  area: string;
+  size: string;
+  remarks: string;
+}
+
 export interface OrderPayload {
   customerName: string;
   whatsapp: string;
@@ -31,4 +37,14 @@ export interface OrderPayload {
   measurements?: any[];
   workImages?: any[];
   video?: string | null;
+  
+  manualMeasurements?: ManualMeasurement[];
+  isFirstOrder?: boolean;
+  orderCount?: number;
+  
+  // --- NEW: ROLLOVER TRACEABILITY FIELDS ---
+  carriedForwardBalance?: number;
+  carriedForwardFrom?: string[]; 
+  rolledOverAmount?: number;
+  rolledToOrderId?: string;
 }

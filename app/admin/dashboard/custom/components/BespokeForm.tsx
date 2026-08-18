@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { collection, addDoc, updateDoc, doc } from "firebase/firestore";
+import { collection, addDoc, updateDoc, doc, getDocs, query, where } from "firebase/firestore"; 
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Loader2, X, Plus, Trash2, UploadCloud, Video, Image as ImageIcon, CheckCircle2, AlertCircle, FileText, MessageCircle, UserCheck, UserPlus, Lock } from "lucide-react";
-import { OrderPayload, UploadedMedia, BillItem } from "../types";
+import { Loader2, X, Plus, Trash2, UploadCloud, Video, Image as ImageIcon, CheckCircle2, AlertCircle, FileText, MessageCircle, UserCheck, UserPlus, Lock, Ruler } from "lucide-react";
+import { OrderPayload, UploadedMedia, BillItem, ManualMeasurement } from "../types";
 import { WhatsAppEngine } from "../utils/whatsapp-engine";
 
 interface BespokeFormProps {
@@ -15,7 +15,6 @@ interface BespokeFormProps {
   onSuccess: () => void;
 }
 
-// HELPER: Turns 1 into "1st", 2 into "2nd", etc.
 const getOrdinal = (n: number) => {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
@@ -29,13 +28,12 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const [countdown, setCountdown] = useState(10);
   const [generatedWaLink, setGeneratedWaLink] = useState("");
 
-  // --- IDENTITY & HISTORY TRACKING ---
   const isFirstOrder = initialData?.isFirstOrder ?? false;
   const isLockedIdentity = !editingId && !isFirstOrder && !!(initialData?.customerName || initialData?.customer);
   const orderCount = initialData?.orderCount || 1; 
   const carriedForwardBalance = initialData?.carriedForwardBalance || 0;
+  const carriedForwardFrom = initialData?.carriedForwardFrom || [];
 
-  // --- FORM STATES ---
   const [customerName, setCustomerName] = useState(initialData?.customerName || initialData?.customer || "");
   const [whatsapp, setWhatsapp] = useState(initialData?.whatsapp || initialData?.phone || "+91");
   const [intakeDate, setIntakeDate] = useState(initialData?.intakeDate || new Date().toISOString().split('T')[0]);
@@ -45,23 +43,22 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const [itemSpecs, setItemSpecs] = useState(initialData?.itemSpecs || initialData?.item || "");
   const [refLink, setRefLink] = useState(initialData?.refLink || initialData?.extraWorkLink || "");
   
-  // --- NEW: DYNAMIC BILLING INJECTION ---
+  const [manualMeasurements, setManualMeasurements] = useState<ManualMeasurement[]>(
+    initialData?.manualMeasurements?.length ? initialData.manualMeasurements : []
+  );
+
   const [billItems, setBillItems] = useState<BillItem[]>(() => {
     if (initialData?.billItems?.length) return initialData.billItems;
-    
-    // Default base setup
     const defaults = [{ name: "Base Outfit Setup", amount: Number(initialData?.totalAmount ?? initialData?.total ?? 0) }];
     
-    // Inject the previous debt into the new bill!
     if (carriedForwardBalance > 0 && !editingId) {
-      defaults.push({ name: "Previous Order Pending Balance", amount: carriedForwardBalance });
+      const refText = carriedForwardFrom.length > 0 ? ` (Ref #${carriedForwardFrom[0].slice(0,6).toUpperCase()})` : "";
+      defaults.push({ name: `Previous Balance${refText}`, amount: carriedForwardBalance });
     }
-    
     return defaults;
   });
 
   const [advancePaid, setAdvancePaid] = useState<number | string>(initialData?.advancePaid !== undefined ? initialData.advancePaid : (initialData?.advance || 0));
-  
   const [assignedArtisan, setAssignedArtisan] = useState(initialData?.assignedArtisan || initialData?.artisanName || "");
   const [artisanMobile, setArtisanMobile] = useState(initialData?.artisanMobile || initialData?.artisanPhone || "+91");
   const [remarks, setRemarks] = useState(initialData?.remarks || "");
@@ -101,6 +98,14 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
     if (field === 'amount') newItems[idx].amount = Number(value) || 0;
     else newItems[idx].name = value;
     setBillItems(newItems);
+  };
+
+  const addManualMeasurement = () => setManualMeasurements([...manualMeasurements, { area: "", size: "", remarks: "" }]);
+  const removeManualMeasurement = (idx: number) => setManualMeasurements(manualMeasurements.filter((_, i) => i !== idx));
+  const updateManualMeasurement = (idx: number, field: keyof ManualMeasurement, value: string) => {
+    const newMeasurements = [...manualMeasurements];
+    newMeasurements[idx][field] = value;
+    setManualMeasurements(newMeasurements);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -153,7 +158,10 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         assignedArtisan, artisanMobile, remarks, measurements: finalMeasurements.filter(Boolean), workImages: finalWorkImages.filter(Boolean),
         video: finalVideoUrl,
         isFirstOrder,
-        orderCount // <-- Saves the order number to DB!
+        orderCount,
+        carriedForwardBalance, 
+        carriedForwardFrom,
+        manualMeasurements: manualMeasurements.filter(m => m.area.trim() !== "" || m.size.trim() !== "") 
       };
 
       let finalWaUrl = "";
@@ -164,6 +172,28 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         finalWaUrl = WhatsAppEngine.getWhatsAppLink(payload.whatsapp, msg);
       } else {
         const docRef = await addDoc(collection(db, "custom_orders"), { ...payload, createdAt: new Date().toISOString(), whatsappStatus: "Ping Scheduled" });
+        
+        // --- NEW: AUTO-CLEAR & MEMORIZE DEBT TRACKING ---
+        if (carriedForwardBalance > 0) {
+          const q = query(collection(db, "custom_orders"), where("whatsapp", "==", whatsapp));
+          const snap = await getDocs(q);
+          const updatePromises = snap.docs.map(d => {
+            if (d.id === docRef.id) return Promise.resolve(); 
+            const data = d.data();
+            if (Number(data.pendingBalance || 0) > 0) {
+              return updateDoc(doc(db, "custom_orders", d.id), {
+                rolledOverAmount: Number(data.pendingBalance), // Remember what was owed!
+                rolledToOrderId: docRef.id,                    // Point to the new order
+                pendingBalance: 0,                             // Reset actual database balance
+                status: "Settled (Rolled Over)",
+                updatedAt: new Date().toISOString()
+              });
+            }
+            return Promise.resolve();
+          });
+          await Promise.all(updatePromises);
+        }
+
         const msg = WhatsAppEngine.generateNewOrderMessage(docRef.id, payload);
         finalWaUrl = WhatsAppEngine.getWhatsAppLink(payload.whatsapp, msg);
       }
@@ -272,7 +302,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                     {isFirstOrder ? <><UserPlus size={10} /> New Client</> : <><UserCheck size={10} /> Returning Client</>}
                   </span>
                 )}
-                {/* --- THE ORDER COUNT BADGE --- */}
                 <span className="w-max px-2 py-0.5 rounded-sm text-[7px] font-bold uppercase tracking-widest bg-purple-50 text-purple-600 border border-purple-200">
                   {getOrdinal(orderCount)} Order
                 </span>
@@ -367,7 +396,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
             <div className="flex flex-col gap-6 md:gap-8 bg-[#FAFAFA]/50 p-5 md:p-6 border border-[#0A0A0A]/5 rounded-sm">
               <div>
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex justify-between items-center mb-3">
-                  <span><FileText size={10} className="inline mr-1"/> Client Measurements</span>
+                  <span><FileText size={10} className="inline mr-1"/> Client Measurements (Images)</span>
                   <span className="text-[#0A0A0A]/40">{measurements.length} files</span>
                 </label>
                 <label className="w-full border-2 border-dashed border-[#0A0A0A]/20 hover:border-[#0A3622] bg-white p-4 flex justify-center items-center cursor-pointer transition-colors rounded-sm mb-3">
@@ -375,7 +404,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                   <input type="file" multiple accept="image/*" onChange={(e) => handleMultipleUpload(e, setMeasurements)} className="hidden" />
                 </label>
                 {measurements.length > 0 && (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 mb-4">
                     {measurements.map((m, idx) => (
                       <div key={idx} className="flex gap-3 bg-white p-2 border border-[#0A0A0A]/10 rounded-sm items-center">
                         <img src={m.preview} alt="" className="w-10 h-10 object-cover border border-[#0A0A0A]/5 rounded-sm" />
@@ -389,6 +418,45 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                     ))}
                   </div>
                 )}
+
+                <div className="mt-4 pt-4 border-t border-[#0A0A0A]/10">
+                  <div className="flex justify-between items-end mb-2">
+                    <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex items-center gap-1.5">
+                      <Ruler size={10} /> Manual Measurements
+                    </label>
+                    <button type="button" onClick={addManualMeasurement} className="text-[7px] font-bold uppercase tracking-widest text-[#0A3622] hover:bg-[#0A3622]/10 px-2 py-1 border border-[#0A3622]/20 rounded-sm transition-colors flex items-center gap-1">
+                      <Plus size={8}/> Add Row
+                    </button>
+                  </div>
+
+                  {manualMeasurements.length > 0 && (
+                    <div className="bg-white border border-[#0A0A0A]/10 rounded-sm overflow-hidden flex flex-col">
+                      <div className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-2 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
+                        <span>Area / Part</span>
+                        <span>Size</span>
+                        <span>Remarks</span>
+                        <span className="text-center">Act</span>
+                      </div>
+                      {manualMeasurements.map((item, idx) => (
+                        <div key={idx} className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] border-b border-[#0A0A0A]/5 last:border-0 p-1 items-center bg-white">
+                          <input 
+                            type="text" value={item.area} onChange={(e) => updateManualMeasurement(idx, 'area', e.target.value)}
+                            placeholder="e.g. Chest" className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50"
+                          />
+                          <input 
+                            type="text" value={item.size} onChange={(e) => updateManualMeasurement(idx, 'size', e.target.value)}
+                            placeholder="e.g. 36 in" className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5"
+                          />
+                          <input 
+                            type="text" value={item.remarks} onChange={(e) => updateManualMeasurement(idx, 'remarks', e.target.value)}
+                            placeholder="Keep loose..." className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5"
+                          />
+                          <button type="button" onClick={() => removeManualMeasurement(idx)} className="flex justify-center text-[#0A0A0A]/30 hover:text-red-500 p-1.5"><Trash2 size={10}/></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>

@@ -1,5 +1,5 @@
 // app/admin/dashboard/custom/utils/whatsapp-engine.ts
-import { OrderPayload } from "../types";
+import { OrderPayload, ManualMeasurement } from "../types";
 
 const safeRender = (val: any, fallback: string = "") => val ?? fallback;
 
@@ -9,12 +9,24 @@ const formatMediaLinks = (mediaArray: any[] | undefined) => {
   return mediaArray.map((m, i) => `• ${m.description || `Attachment ${i + 1}`}:\n  ${m.url}`).join('\n');
 };
 
+// --- NEW: Helper to format manual measurements into a clean list ---
+const formatManualMeasurements = (measurements?: ManualMeasurement[]) => {
+  if (!measurements || measurements.length === 0) return "";
+  
+  let text = `*MANUAL MEASUREMENTS*\n`;
+  measurements.forEach(m => {
+    // Looks like: "• Chest: 36 in (Keep loose)"
+    text += `• ${m.area}: ${m.size} ${m.remarks ? `(${m.remarks})` : ""}\n`;
+  });
+  return text + `\n`;
+};
+
 export const WhatsAppEngine = {
   // ==========================================
   // 1. NEW ORDER MESSAGE GENERATOR
   // ==========================================
   generateNewOrderMessage: (orderId: string, payload: OrderPayload) => {
-    let msg = `*HARISHA DESIGNERS ATELIER*\n\nDear *${safeRender(payload.customerName)}*,\nYour bespoke order has been successfully logged! Here are your complete design details:\n\n`;
+    let msg = `*HARISHA DESIGNERS*\n\nDear *${safeRender(payload.customerName)}*,\nYour bespoke order has been successfully logged! Here are your complete design details:\n\n`;
     
     // Summary
     msg += `*ORDER SUMMARY*\n• Order ID: #${safeRender(orderId).slice(0, 8).toUpperCase()}\n• Target Delivery: ${safeRender(payload.targetDelivery)} ${payload.isPriority ? '*(PRIORITY)*' : ''}\n• Status: *${safeRender(payload.status)}*\n\n`;
@@ -26,10 +38,13 @@ export const WhatsAppEngine = {
 
     // Live Media Links
     msg += `*LIVE ATTACHMENTS*\n`;
-    msg += `_Measurements:_\n${formatMediaLinks(payload.measurements)}\n\n`;
+    msg += `_Measurements (Images):_\n${formatMediaLinks(payload.measurements)}\n\n`;
     msg += `_Design References:_\n${formatMediaLinks(payload.workImages)}\n`;
     if (payload.video) msg += `\n_Video Reference:_\n• ${payload.video}\n`;
     msg += `\n`;
+
+    // --- NEW: Inject Manual Measurements ---
+    msg += formatManualMeasurements(payload.manualMeasurements);
 
     // Financials
     msg += `*ITEMIZED BILLING*\n`;
@@ -77,10 +92,13 @@ export const WhatsAppEngine = {
 
     // Live Media Links
     msg += `*LIVE ATTACHMENTS*\n`;
-    msg += `_Measurements:_\n${formatMediaLinks(newData.measurements)}\n\n`;
+    msg += `_Measurements (Images):_\n${formatMediaLinks(newData.measurements)}\n\n`;
     msg += `_Design References:_\n${formatMediaLinks(newData.workImages)}\n`;
     if (newData.video) msg += `\n_Video Reference:_\n• ${newData.video}\n`;
     msg += `\n`;
+
+    // --- NEW: Inject Manual Measurements ---
+    msg += formatManualMeasurements(newData.manualMeasurements);
 
     // Financials
     msg += `*ITEMIZED BILLING*\n`;
@@ -100,13 +118,10 @@ export const WhatsAppEngine = {
   },
 
   // ==========================================
-  // 3. SECURE TAB OPENER (POPUP BYPASS)
-  // ==========================================
-  // ==========================================
   // 3. SECURE LINK GENERATOR
   // ==========================================
   getWhatsAppLink: (phone: string, encodedMessage: string) => {
     const cleanPhone = String(phone).replace(/\D/g, '');
     return `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
   }
-}; // <-- End of WhatsAppEngine object
+};
