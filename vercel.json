@@ -5,10 +5,6 @@
       "schedule": "0 10 * * *"
     },
     {
-      "path": "/api/cron/daily-report",
-      "schedule": "0 3 * * *"
-    },
-    {
       "path": "/api/cron/reset-today-views",
       "schedule": "30 18 * * *"
     }
