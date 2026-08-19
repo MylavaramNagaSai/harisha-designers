@@ -43,12 +43,16 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const [itemSpecs, setItemSpecs] = useState(initialData?.itemSpecs || initialData?.item || "");
   const [refLink, setRefLink] = useState(initialData?.refLink || initialData?.extraWorkLink || "");
   
-  const [manualMeasurements, setManualMeasurements] = useState<ManualMeasurement[]>(
-    initialData?.manualMeasurements?.length ? initialData.manualMeasurements : []
-  );
+  // --- NEW: Deep clone the past measurements so edits don't mutate memory ---
+  const [manualMeasurements, setManualMeasurements] = useState<ManualMeasurement[]>(() => {
+    if (initialData?.manualMeasurements?.length) {
+      return JSON.parse(JSON.stringify(initialData.manualMeasurements));
+    }
+    return [];
+  });
 
   const [billItems, setBillItems] = useState<BillItem[]>(() => {
-    if (initialData?.billItems?.length) return initialData.billItems;
+    if (initialData?.billItems?.length) return JSON.parse(JSON.stringify(initialData.billItems));
     const defaults = [{ name: "Base Outfit Setup", amount: Number(initialData?.totalAmount ?? initialData?.total ?? 0) }];
     
     if (carriedForwardBalance > 0 && !editingId) {
@@ -95,6 +99,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const removeBillItem = (idx: number) => setBillItems(billItems.filter((_, i) => i !== idx));
   const updateBillItem = (idx: number, field: keyof BillItem, value: string) => {
     const newItems = [...billItems];
+    newItems[idx] = { ...newItems[idx] };
     if (field === 'amount') newItems[idx].amount = Number(value) || 0;
     else newItems[idx].name = value;
     setBillItems(newItems);
@@ -102,9 +107,11 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
   const addManualMeasurement = () => setManualMeasurements([...manualMeasurements, { area: "", size: "", remarks: "" }]);
   const removeManualMeasurement = (idx: number) => setManualMeasurements(manualMeasurements.filter((_, i) => i !== idx));
+  
+  // --- NEW: Safe edit cloning ---
   const updateManualMeasurement = (idx: number, field: keyof ManualMeasurement, value: string) => {
     const newMeasurements = [...manualMeasurements];
-    newMeasurements[idx][field] = value;
+    newMeasurements[idx] = { ...newMeasurements[idx], [field]: value };
     setManualMeasurements(newMeasurements);
   };
 
@@ -173,7 +180,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
       } else {
         const docRef = await addDoc(collection(db, "custom_orders"), { ...payload, createdAt: new Date().toISOString(), whatsappStatus: "Ping Scheduled" });
         
-        // --- NEW: AUTO-CLEAR & MEMORIZE DEBT TRACKING ---
         if (carriedForwardBalance > 0) {
           const q = query(collection(db, "custom_orders"), where("whatsapp", "==", whatsapp));
           const snap = await getDocs(q);
@@ -182,9 +188,9 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
             const data = d.data();
             if (Number(data.pendingBalance || 0) > 0) {
               return updateDoc(doc(db, "custom_orders", d.id), {
-                rolledOverAmount: Number(data.pendingBalance), // Remember what was owed!
-                rolledToOrderId: docRef.id,                    // Point to the new order
-                pendingBalance: 0,                             // Reset actual database balance
+                rolledOverAmount: Number(data.pendingBalance), 
+                rolledToOrderId: docRef.id,                    
+                pendingBalance: 0,                             
                 status: "Settled (Rolled Over)",
                 updatedAt: new Date().toISOString()
               });

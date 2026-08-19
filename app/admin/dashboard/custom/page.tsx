@@ -3,9 +3,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { collection, getDocs, updateDoc, deleteDoc, doc } from "firebase/firestore";
-import { Search, Plus, X, CheckCircle2, AlertCircle, Trash2, FileText } from "lucide-react"; // Added FileText
+import { Search, Plus, X, CheckCircle2, AlertCircle, Trash2, FileText, Bell } from "lucide-react"; 
 
-// --- IMPORT OUR MODULAR COMPONENTS ---
 import BespokeForm from "./components/BespokeForm";
 import BespokeMetrics from "./components/BespokeMetrics";
 import BespokeGrid from "./components/BespokeGrid";
@@ -25,7 +24,6 @@ export default function BespokeAtelierAdminPage() {
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const [toast, setToast] = useState<{message: string, type: 'success'|'error'} | null>(null);
 
-  // --- NEW: VIEW ROUTING STATE ---
   const [viewMode, setViewMode] = useState<'dashboard' | 'ledger'>('dashboard');
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,6 +41,8 @@ export default function BespokeAtelierAdminPage() {
   const [opStats, setOpStats] = useState({
     totalTaken: 0, todayTaken: 0, dueToday: 0, tomorrowDeliveries: 0, upcoming5Days: 0, pendingOrders: 0, completedOrders: 0
   });
+
+  const [pushEnabled, setPushEnabled] = useState(false);
 
   const showToast = (message: string, type: 'success'|'error' = 'success') => {
     setToast({ message, type });
@@ -101,9 +101,73 @@ export default function BespokeAtelierAdminPage() {
     }
   };
 
+  // ==========================================
+  // EXPLICIT SERVICE WORKER & TOKEN REGISTRATION
+  // ==========================================
+  const setupFCMToken = async () => {
+    try {
+      if (!('serviceWorker' in navigator)) return;
+
+      console.log("1. Explicitly registering Service Worker...");
+      const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      console.log("Service Worker registered successfully.");
+
+      console.log("2. Importing Firebase Messaging...");
+      const { getMessaging, getToken } = await import("firebase/messaging");
+      const { setDoc, doc } = await import("firebase/firestore");
+      const firebaseModule = await import("@/lib/firebase") as any;
+      
+      const messaging = getMessaging(firebaseModule.app);
+      
+      console.log("3. Fetching FCM Token with explicit registration...");
+      const currentToken = await getToken(messaging, { 
+        vapidKey: process.env.NEXT_PUBLIC_VAPID_KEY,
+        serviceWorkerRegistration: registration // Bypasses auto-registration scope errors!
+      });
+
+      if (currentToken) {
+        console.log("4. Token Received! Saving to admin_devices in Firestore...");
+        await setDoc(doc(firebaseModule.db, "admin_devices", currentToken), { 
+          token: currentToken, 
+          updatedAt: new Date().toISOString(),
+          device: navigator.userAgent
+        });
+        
+        console.log("5. SUCCESS! Device permanently registered.");
+        setPushEnabled(true);
+      } else {
+        console.log("Failed to generate token from Google.");
+      }
+    } catch (error) {
+      console.error("FCM Setup Error:", error);
+    }
+  };
+
   useEffect(() => {
     fetchOrders();
+    if (typeof window !== "undefined" && "Notification" in window) {
+      if (Notification.permission === "granted") {
+        setPushEnabled(true);
+        setupFCMToken(); 
+      }
+    }
   }, []);
+
+  const handleEnablePush = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        await setupFCMToken();
+        showToast("Push Notifications Enabled Successfully!");
+        new Notification("Atelier Push Connected", { body: "You will now receive daily automated reports here.", icon: "/favicon.ico" });
+      } else {
+        showToast("Notification permission denied.", "error");
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   const dToday = new Date().toISOString().split('T')[0];
   const dTomorrowObj = new Date(); dTomorrowObj.setDate(dTomorrowObj.getDate() + 1);
@@ -187,8 +251,6 @@ export default function BespokeAtelierAdminPage() {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto pb-20 mt-4 md:mt-8 relative">
-      
-      {/* GLOBAL TOAST */}
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ opacity: 0, y: 50, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 50, scale: 0.9 }} className={`fixed bottom-8 right-8 z-[600] flex items-center gap-3 px-6 py-4 rounded-sm shadow-2xl text-[10px] font-bold uppercase tracking-widest text-white ${toast.type === 'success' ? 'bg-[#0A3622]' : 'bg-red-600'}`}>
@@ -197,7 +259,6 @@ export default function BespokeAtelierAdminPage() {
         )}
       </AnimatePresence>
 
-      {/* CUSTOM DELETE CONFIRMATION MODAL */}
       <AnimatePresence>
         {deleteConfirm && (
           <div className="fixed inset-0 z-[500] flex items-center justify-center p-4">
@@ -217,14 +278,12 @@ export default function BespokeAtelierAdminPage() {
         )}
       </AnimatePresence>
 
-      {/* HEADER & CONTROLS */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-10 print:hidden">
         <div>
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-light tracking-[0.2em] text-[#0A0A0A] uppercase mb-3">Bespoke Atelier</h1>
           <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Manage custom designs, priority deliveries, and client financials.</p>
         </div>
         
-        {/* Only show these controls if we are in dashboard mode */}
         {viewMode === 'dashboard' && (
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
             <div className="relative w-full sm:w-[300px]">
@@ -232,7 +291,15 @@ export default function BespokeAtelierAdminPage() {
               <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search Client or Phone..." className="w-full bg-white border border-[#0A0A0A]/10 py-3.5 pl-10 pr-4 text-[9px] font-bold uppercase tracking-widest outline-none focus:border-[#0A3622] transition-colors rounded-sm" />
             </div>
             
-            {/* NEW BUTTON: View Statement Ledger */}
+            {!pushEnabled && (
+              <button 
+                onClick={handleEnablePush} 
+                className="w-full sm:w-auto px-6 py-3.5 bg-blue-50 border border-blue-200 text-blue-700 text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0"
+              >
+                <Bell size={14} /> Enable Notifications
+              </button>
+            )}
+
             <button 
               onClick={() => setViewMode('ledger')} 
               className="w-full sm:w-auto px-6 py-3.5 bg-white border border-[#0A0A0A]/10 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:border-[#0A0A0A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0 shadow-sm"
@@ -258,37 +325,24 @@ export default function BespokeAtelierAdminPage() {
         {isFormOpen && <BespokeForm editingId={editingOrder?.id || null} initialData={editingOrder} onClose={closeForm} onSuccess={() => { showToast(editingOrder?.id ? "Order updated!" : "Order logged!"); fetchOrders(); closeForm(); setTimeout(() => document.getElementById("orders-grid")?.scrollIntoView({ behavior: 'smooth' }), 300); }} />}
       </AnimatePresence>
 
-      {/* --- CONDITIONAL VIEW RENDERING --- */}
       {viewMode === 'dashboard' ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="print:hidden">
-          
           <BespokeMetrics isLoadingStats={isLoadingStats} opStats={opStats} activeFilter={activeFilter} onFilterChange={setActiveFilter} />
           <FinancialSummaryCards finStats={finStats} isLoadingStats={isLoadingStats} onViewDetails={setFinancialModalType} />
-
-          <BespokeGrid 
-            loading={loading} 
-            orders={filteredOrders} 
-            onStatusChange={handleQuickStatusChange} 
-            onEdit={openEditForm} 
-            onDelete={handleDeleteRequest} 
-            onOpenPayment={setPaymentOrder} 
-          />
+          <BespokeGrid loading={loading} orders={filteredOrders} onStatusChange={handleQuickStatusChange} onEdit={openEditForm} onDelete={handleDeleteRequest} onOpenPayment={setPaymentOrder} />
         </motion.div>
       ) : (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>
-          {/* Passing the onBack function to return to the dashboard */}
           <EarningsLedger orders={orders} onBack={() => setViewMode('dashboard')} />
         </motion.div>
       )}
 
-      {/* MODALS */}
       <AnimatePresence>
         {financialModalType && <FinancialListModal type={financialModalType} orders={orders} finStats={finStats} onClose={() => setFinancialModalType(null)} />}
       </AnimatePresence>
       <AnimatePresence>
         {paymentOrder && <QuickPaymentModal order={paymentOrder} onClose={() => setPaymentOrder(null)} onSuccess={fetchOrders} showToast={showToast} />}
       </AnimatePresence>
-
     </div>
   );
 }

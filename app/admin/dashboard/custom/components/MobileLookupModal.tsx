@@ -13,7 +13,8 @@ interface MobileLookupProps {
     isFirstOrder: boolean; 
     orderCount: number; 
     carriedForwardBalance: number; 
-    carriedForwardFrom: string[] 
+    carriedForwardFrom: string[];
+    manualMeasurements?: any[]; 
   }) => void;
 }
 
@@ -25,7 +26,6 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
   const [clientHistory, setClientHistory] = useState<any[]>([]);
   const [totalPending, setTotalPending] = useState(0);
 
-  // --- NEW: Track which specific orders owe money ---
   const [pendingOrderIds, setPendingOrderIds] = useState<string[]>([]);
 
   const handleLookup = async (e: React.FormEvent) => {
@@ -43,11 +43,12 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
       if (!snapshot.empty) {
         const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
         
-        // Sort newest first
+        // FIXED: Sort using the precise exact millisecond timestamp (createdAt) 
+        // This ensures same-day orders are ordered perfectly by the second they were submitted.
         orders.sort((a, b) => {
-          const dateA = new Date(a.intakeDate || a.createdAt || 0).getTime();
-          const dateB = new Date(b.intakeDate || b.createdAt || 0).getTime();
-          return dateB - dateA;
+          const timeA = new Date(a.createdAt || a.intakeDate || 0).getTime();
+          const timeB = new Date(b.createdAt || b.intakeDate || 0).getTime();
+          return timeB - timeA;
         });
 
         // Calculate total unpaid balances & capture the IDs of orders in debt
@@ -58,7 +59,7 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
           const due = Number(o.pendingBalance || 0);
           if (due > 0) {
             pendingSum += due;
-            idsOwningMoney.push(o.id); // Save the ID of the debt!
+            idsOwningMoney.push(o.id);
           }
         });
 
@@ -67,12 +68,12 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
         setClientHistory(orders);
         setView('history');
       } else {
-        // Brand New Client (1st Order, 0 Balance)
-        onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [] });
+        // Brand New Client 
+        onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [], manualMeasurements: [] });
       }
     } catch (error) {
       console.error("Lookup failed:", error);
-      onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [] });
+      onProceed({ whatsapp: mobile, isFirstOrder: true, orderCount: 1, carriedForwardBalance: 0, carriedForwardFrom: [], manualMeasurements: [] });
     } finally {
       setIsSearching(false);
     }
@@ -182,7 +183,6 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
                         )}
                       </div>
                       
-                      {/* --- NEW: Show greyed out debt if it was already rolled over --- */}
                       {rolledOverAmount > 0 ? (
                         <div className="flex flex-col items-end">
                           <span className="text-gray-400 line-through">DUE: ₹{rolledOverAmount.toLocaleString('en-IN')}</span>
@@ -198,14 +198,20 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
             </div>
 
             <button 
-              onClick={() => onProceed({ 
-                customerName: clientHistory[0]?.customerName || clientHistory[0]?.customer || "", 
-                whatsapp: mobile, 
-                isFirstOrder: false,
-                orderCount: clientHistory.length + 1,
-                carriedForwardBalance: totalPending,
-                carriedForwardFrom: pendingOrderIds // PASSING THE EXACT IDs TO THE FORM!
-              })}
+              onClick={() => {
+                // FIXED: Actively scan for the absolute most recent order that has measurements attached
+                const latestMeasurements = clientHistory.find(o => o.manualMeasurements && o.manualMeasurements.length > 0)?.manualMeasurements || [];
+
+                onProceed({ 
+                  customerName: clientHistory[0]?.customerName || clientHistory[0]?.customer || "", 
+                  whatsapp: mobile, 
+                  isFirstOrder: false,
+                  orderCount: clientHistory.length + 1,
+                  carriedForwardBalance: totalPending,
+                  carriedForwardFrom: pendingOrderIds,
+                  manualMeasurements: latestMeasurements 
+                });
+              }}
               className="w-full py-4 mt-2 shrink-0 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm"
             >
               <Plus size={14} /> Log Order #{clientHistory.length + 1}
