@@ -1,12 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { collection, addDoc, updateDoc, doc, getDocs, query, where } from "firebase/firestore"; 
+import { collection, addDoc, updateDoc, doc, getDocs, query, where, orderBy, limit } from "firebase/firestore"; 
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Loader2, X, Plus, Trash2, UploadCloud, Video, Image as ImageIcon, CheckCircle2, AlertCircle, FileText, MessageCircle, UserCheck, UserPlus, Lock, Ruler } from "lucide-react";
 import { OrderPayload, UploadedMedia, BillItem, ManualMeasurement } from "../types";
 import { WhatsAppEngine } from "../utils/whatsapp-engine";
+
+// --- NEW: Default Measurements Template ---
+const defaultMeasurements = [
+  { area: "Shoulder", size: "", remarks: "" },
+  { area: "Blouse Length", size: "", remarks: "" },
+  { area: "Back Neck", size: "", remarks: "" },
+  { area: "Front Neck", size: "", remarks: "" },
+  { area: "Upper Chest", size: "", remarks: "" },
+  { area: "Chest", size: "", remarks: "" },
+  { area: "Waist", size: "", remarks: "" },
+  { area: "Armhole", size: "", remarks: "" },
+  { area: "Hand Length", size: "", remarks: "" },
+  { area: "Hand Loose", size: "", remarks: "" },
+  { area: "Point", size: "", remarks: "" },
+  { area: "Dress Length", size: "", remarks: "" },
+  { area: "Cut", size: "", remarks: "" },
+  { area: "Hip", size: "", remarks: "" },
+  { area: "Pant Length", size: "", remarks: "" },
+  { area: "Foot", size: "", remarks: "" },
+  { area: "Leg", size: "", remarks: "" },
+  { area: "Frock Length", size: "", remarks: "" },
+  { area: "Off Body", size: "", remarks: "" },
+  { area: "Princess Cut", size: "", remarks: "" }
+];
 
 interface BespokeFormProps {
   editingId: string | null;
@@ -43,13 +67,55 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const [itemSpecs, setItemSpecs] = useState(initialData?.itemSpecs || initialData?.item || "");
   const [refLink, setRefLink] = useState(initialData?.refLink || initialData?.extraWorkLink || "");
   
-  // --- NEW: Deep clone the past measurements so edits don't mutate memory ---
   const [manualMeasurements, setManualMeasurements] = useState<ManualMeasurement[]>(() => {
     if (initialData?.manualMeasurements?.length) {
       return JSON.parse(JSON.stringify(initialData.manualMeasurements));
     }
-    return [];
+    return JSON.parse(JSON.stringify(defaultMeasurements));
   });
+
+  useEffect(() => {
+    if (editingId) return;
+
+    const fetchClientHistory = async () => {
+      const cleanPhone = whatsapp.replace(/\s+/g, '');
+      
+      if (cleanPhone.length >= 12) {
+        try {
+          const firebaseModule = await import("@/lib/firebase") as any;
+          const db = firebaseModule.db;
+          
+          const q = query(
+            collection(db, "custom_orders"),
+            where("whatsapp", "==", whatsapp), 
+            orderBy("createdAt", "desc"),
+            limit(1)
+          );
+          
+          const querySnapshot = await getDocs(q);
+          
+          if (!querySnapshot.empty) {
+            const latestOrder = querySnapshot.docs[0].data();
+            if (latestOrder.manualMeasurements && latestOrder.manualMeasurements.length > 0) {
+              setManualMeasurements(latestOrder.manualMeasurements);
+            }
+          } else {
+            setManualMeasurements(JSON.parse(JSON.stringify(defaultMeasurements)));
+          }
+        } catch (error) {
+          console.error("Error fetching client history:", error);
+        }
+      } else if (cleanPhone.length < 12) {
+        setManualMeasurements(JSON.parse(JSON.stringify(defaultMeasurements)));
+      }
+    };
+
+    const timeoutId = setTimeout(() => {
+      fetchClientHistory();
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [whatsapp, editingId]);
 
   const [billItems, setBillItems] = useState<BillItem[]>(() => {
     if (initialData?.billItems?.length) return JSON.parse(JSON.stringify(initialData.billItems));
@@ -108,7 +174,6 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
   const addManualMeasurement = () => setManualMeasurements([...manualMeasurements, { area: "", size: "", remarks: "" }]);
   const removeManualMeasurement = (idx: number) => setManualMeasurements(manualMeasurements.filter((_, i) => i !== idx));
   
-  // --- NEW: Safe edit cloning ---
   const updateManualMeasurement = (idx: number, field: keyof ManualMeasurement, value: string) => {
     const newMeasurements = [...manualMeasurements];
     newMeasurements[idx] = { ...newMeasurements[idx], [field]: value };
@@ -437,29 +502,64 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
                   {manualMeasurements.length > 0 && (
                     <div className="bg-white border border-[#0A0A0A]/10 rounded-sm overflow-hidden flex flex-col">
-                      <div className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-2 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
+                      <div className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-2 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 shadow-sm relative z-20">
                         <span>Area / Part</span>
                         <span>Size</span>
                         <span>Remarks</span>
                         <span className="text-center">Act</span>
                       </div>
-                      {manualMeasurements.map((item, idx) => (
-                        <div key={idx} className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] border-b border-[#0A0A0A]/5 last:border-0 p-1 items-center bg-white">
-                          <input 
-                            type="text" value={item.area} onChange={(e) => updateManualMeasurement(idx, 'area', e.target.value)}
-                            placeholder="e.g. Chest" className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50"
-                          />
-                          <input 
-                            type="text" value={item.size} onChange={(e) => updateManualMeasurement(idx, 'size', e.target.value)}
-                            placeholder="e.g. 36 in" className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5"
-                          />
-                          <input 
-                            type="text" value={item.remarks} onChange={(e) => updateManualMeasurement(idx, 'remarks', e.target.value)}
-                            placeholder="Keep loose..." className="w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5"
-                          />
-                          <button type="button" onClick={() => removeManualMeasurement(idx)} className="flex justify-center text-[#0A0A0A]/30 hover:text-red-500 p-1.5"><Trash2 size={10}/></button>
-                        </div>
-                      ))}
+                      
+                      {manualMeasurements.map((item, idx) => {
+                        const hasData = item.size.trim() !== '' || item.remarks.trim() !== '';
+
+                        return (
+                          <div 
+                            key={idx} 
+                            className={`grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] border-b border-[#0A0A0A]/5 last:border-0 p-1 items-center transition-all duration-300 ${
+                              hasData 
+                                ? 'bg-white opacity-100 shadow-[0_0_10px_rgba(0,0,0,0.03)] relative z-10 scale-[1.002]' 
+                                : 'bg-[#FAFAFA]/50 opacity-40 hover:opacity-100 grayscale hover:grayscale-0'
+                            }`}
+                          >
+                            <input 
+                              type="text" 
+                              value={item.area} 
+                              onChange={(e) => updateManualMeasurement(idx, 'area', e.target.value)}
+                              placeholder="e.g. Chest" 
+                              className={`w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 transition-colors ${
+                                hasData ? 'text-[#0A0A0A] font-bold' : 'text-[#0A0A0A]/60 font-medium'
+                              }`}
+                            />
+                            <input 
+                              type="text" 
+                              value={item.size} 
+                              onChange={(e) => updateManualMeasurement(idx, 'size', e.target.value)}
+                              placeholder="e.g. 36 in" 
+                              className={`w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5 transition-colors ${
+                                hasData ? 'text-blue-700 font-extrabold' : 'text-[#0A0A0A]/60'
+                              }`}
+                            />
+                            <input 
+                              type="text" 
+                              value={item.remarks} 
+                              onChange={(e) => updateManualMeasurement(idx, 'remarks', e.target.value)}
+                              placeholder="Keep loose..." 
+                              className={`w-full bg-transparent px-2 py-1.5 text-[9px] sm:text-[10px] outline-none focus:bg-blue-50/50 border-l border-[#0A0A0A]/5 transition-colors ${
+                                hasData ? 'text-[#0A0A0A]/80 font-medium' : 'text-[#0A0A0A]/40'
+                              }`}
+                            />
+                            <button 
+                              type="button" 
+                              onClick={() => removeManualMeasurement(idx)} 
+                              className={`flex justify-center p-1.5 transition-colors ${
+                                hasData ? 'text-[#0A0A0A]/40 hover:text-red-500' : 'text-[#0A0A0A]/20 hover:text-red-500'
+                              }`}
+                            >
+                              <Trash2 size={10}/>
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
