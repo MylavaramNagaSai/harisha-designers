@@ -471,6 +471,18 @@ function CheckoutContent() {
           ondismiss: function () {
             setIsProcessingPayment(false); 
           }
+        },
+        config: {
+          display: {
+            hide: [
+              { method: "emi" },
+              { method: "wallet" },
+              { method: "paylater" }
+            ],
+            preferences: {
+              show_default_blocks: true
+            }
+          }
         }
       };
 

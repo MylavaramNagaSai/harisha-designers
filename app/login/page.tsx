@@ -40,8 +40,9 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // --- BANKING-LEVEL SECURITY SWEEP ---
-  // Annihilate all lingering offline data, cache, and cookies when mounting the login page
+  // Annihilate all lingering offline data, cache, cookies, AND Firebase IndexedDB sessions
   useEffect(() => {
+    // 1. Clear standard browser storage
     localStorage.clear();
     sessionStorage.clear();
     document.cookie.split(";").forEach((c) => {
@@ -49,6 +50,22 @@ export default function LoginPage() {
         .replace(/^ +/, "")
         .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
     });
+
+    // 2. Force-kill the Firebase IndexedDB session
+    const forceFirebaseLogout = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase");
+        const auth = firebaseModule.auth;
+        const { signOut } = await import("firebase/auth");
+        
+        // If Firebase thinks someone is logged in, forcefully sign them out
+        await signOut(auth);
+      } catch (err) {
+        console.error("Firebase logout sweep failed:", err);
+      }
+    };
+    
+    forceFirebaseLogout();
   }, []);
 
   const clearNotifications = () => {

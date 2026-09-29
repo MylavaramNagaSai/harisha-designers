@@ -44,7 +44,7 @@ export default function UsersDirectoryPage() {
             const addressSnap = await getDocs(addressRef);
             
             let fullAddress = "No address on file";
-            let mobileNumber = "Not provided";
+            let addressMobile = "";
             let addressName = ""; 
             
             if (!addressSnap.empty) {
@@ -53,7 +53,7 @@ export default function UsersDirectoryPage() {
               
               const addressParts = [addr.houseNumber, addr.street, addr.district, addr.state].filter(Boolean);
               fullAddress = addressParts.join(", ") + (addr.pincode ? ` - ${addr.pincode}` : "");
-              mobileNumber = addr.mobileNumber || "Not provided";
+              addressMobile = addr.mobileNumber || "";
             }
 
             const ordersRef = collection(db, "users", userDoc.id, "orders");
@@ -62,12 +62,14 @@ export default function UsersDirectoryPage() {
 
             return {
               id: userDoc.id,
-              name: data.displayName || data.name || addressName || "Unknown Client",
+              // FIX: Now prioritizing data.fullName as saved in the SignUp page
+              name: data.fullName || data.displayName || data.name || addressName || "Unknown Client",
               email: data.email || "No Email",
               // Force Admin Role for the master email
               role: data.email === "support@harishadesigners.com" ? "ADMIN" : (data.role || "CLIENT"),
               createdAt: data.createdAt || null,
-              mobile: mobileNumber,
+              // FIX: Now prioritizing data.phoneNumber as saved in the SignUp page
+              mobile: data.phoneNumber || data.mobileNumber || addressMobile || "Not provided",
               address: fullAddress,
               orderCount: totalOrders,
             };
@@ -147,7 +149,7 @@ export default function UsersDirectoryPage() {
   };
 
   const filteredClients = clients.filter(c => 
-    // THIS NEW LINE HIDES GUEST SHOPPERS:
+    // HIDES GUEST SHOPPERS:
     c.email !== "No Email" && 
     (
       c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -195,7 +197,6 @@ export default function UsersDirectoryPage() {
           <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Total Registered Clients</span>
         </div>
         
-        {/* THE FIX: Only count users that actually have an email */}
         <span className="text-4xl md:text-5xl font-light text-[#0A0A0A]">
           {clients.filter(c => c.email !== "No Email").length}
         </span>

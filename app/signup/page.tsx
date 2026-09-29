@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, AlertCircle } from "lucide-react";
@@ -34,6 +34,29 @@ export default function SignUpPage() {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // --- BANKING-LEVEL SECURITY SWEEP ---
+  // Ensure the user is completely logged out before creating a new account
+  useEffect(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    document.cookie.split(";").forEach((c) => {
+      document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+    });
+
+    const forceFirebaseLogout = async () => {
+      try {
+        const firebaseModule = await import("@/lib/firebase");
+        const auth = firebaseModule.auth;
+        const { signOut } = await import("firebase/auth");
+        await signOut(auth);
+      } catch (err) {
+        console.error("Firebase logout sweep failed:", err);
+      }
+    };
+    
+    forceFirebaseLogout();
+  }, []);
 
   // --- PROGRESSIVE DISCLOSURE LOCKS ---
   const canSubmit = emailVerified && fullName.trim().length >= 2 && phoneNumber.trim().length >= 10;

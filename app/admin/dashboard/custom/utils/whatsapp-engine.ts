@@ -9,7 +9,7 @@ const formatMediaLinks = (mediaArray: any[] | undefined) => {
   return mediaArray.map((m, i) => `• ${m.description || `Attachment ${i + 1}`}:\n  ${m.url}`).join('\n');
 };
 
-// --- NEW: Helper to format manual measurements into a clean list ---
+// --- Helper to format manual measurements into a clean list ---
 const formatManualMeasurements = (measurements?: ManualMeasurement[]) => {
   if (!measurements || measurements.length === 0) return "";
   
@@ -26,7 +26,8 @@ export const WhatsAppEngine = {
   // 1. NEW ORDER MESSAGE GENERATOR
   // ==========================================
   generateNewOrderMessage: (orderId: string, payload: OrderPayload) => {
-    let msg = `*HARISHA DESIGNERS*\n\nDear *${safeRender(payload.customerName)}*,\nYour bespoke order has been successfully logged! Here are your complete design details:\n\n`;
+    // 👇 THIS IS THE MAGIC LINE: The website link goes first so WhatsApp uses it for the preview!
+    let msg = `*HARISHA DESIGNERS*\n🌐 https://harishadesigners.com\n\nDear *${safeRender(payload.customerName)}*,\nYour bespoke order has been successfully logged! Here are your complete design details:\n\n`;
     
     // Summary
     msg += `*ORDER SUMMARY*\n• Order ID: #${safeRender(orderId).slice(0, 8).toUpperCase()}\n• Target Delivery: ${safeRender(payload.targetDelivery)} ${payload.isPriority ? '*(PRIORITY)*' : ''}\n• Status: *${safeRender(payload.status)}*\n\n`;
@@ -43,7 +44,7 @@ export const WhatsAppEngine = {
     if (payload.video) msg += `\n_Video Reference:_\n• ${payload.video}\n`;
     msg += `\n`;
 
-    // --- NEW: Inject Manual Measurements ---
+    // Inject Manual Measurements
     msg += formatManualMeasurements(payload.manualMeasurements);
 
     // Financials
@@ -67,7 +68,8 @@ export const WhatsAppEngine = {
   // 2. UPDATE ORDER MESSAGE GENERATOR
   // ==========================================
   generateUpdateMessage: (orderId: string, oldData: any, newData: OrderPayload) => {
-    let msg = `*HARISHA DESIGNERS UPDATE*\n\nDear *${safeRender(newData.customerName)}*,\nYour bespoke order (#${safeRender(orderId).slice(0, 8).toUpperCase()}) has been updated in our system.\n\n`;
+    // 👇 AND HERE TOO for order updates!
+    let msg = `*HARISHA DESIGNERS UPDATE*\n🌐 https://harishadesigners.com\n\nDear *${safeRender(newData.customerName)}*,\nYour bespoke order (#${safeRender(orderId).slice(0, 8).toUpperCase()}) has been updated in our system.\n\n`;
 
     // Highlight Quick Changes
     let changes = [];
@@ -97,7 +99,7 @@ export const WhatsAppEngine = {
     if (newData.video) msg += `\n_Video Reference:_\n• ${newData.video}\n`;
     msg += `\n`;
 
-    // --- NEW: Inject Manual Measurements ---
+    // Inject Manual Measurements
     msg += formatManualMeasurements(newData.manualMeasurements);
 
     // Financials
