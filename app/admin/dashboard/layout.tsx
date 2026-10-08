@@ -93,11 +93,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
   }, [isLoading]);
 
+  // --- THE FIX: BULLETPROOF SECURE LOGOUT LOGIC ---
   const handleLogout = async () => {
     try {
       const firebaseModule = await import("@/lib/firebase") as any;
       const auth = firebaseModule.auth;
+      
+      // 1. Destroy Firebase session
       await signOut(auth);
+      
+      // 2. Annihilate local browser storage to kill ghost sessions
+      localStorage.clear();
+      sessionStorage.clear();
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+      
+      // 3. Wipe the Next.js router cache
+      router.refresh(); 
+      
+      // 4. Safely redirect
       router.push("/admin/login");
     } catch (error) {
       console.error("Logout error:", error);

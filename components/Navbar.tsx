@@ -66,17 +66,25 @@ const GenericMegaMenu = ({ columns, deptKey, closeMenu }: { columns: any, deptKe
             {colName}
           </h3>
           <ul className="flex flex-col gap-3.5">
-            {Array.isArray(items) && items.map((item, idx) => (
-              <li key={idx}>
-                <Link
-                  href={`/shop/${deptKey}/${formatUrl(item)}`}
-                  onClick={closeMenu}
-                  className="text-[13px] font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:translate-x-1 transition-all block py-0.5"
-                >
-                  {item}
-                </Link>
-              </li>
-            ))}
+            {Array.isArray(items) && items.map((item, idx) => {
+              // FIX: Route Studio items properly based on the folder structure
+              const isStudio = deptKey === 'studio';
+              const href = isStudio 
+                ? `/studio/${formatUrl(colName)}/${formatUrl(item)}` 
+                : `/shop/${deptKey}/${formatUrl(item)}`;
+
+              return (
+                <li key={idx}>
+                  <Link
+                    href={href}
+                    onClick={closeMenu}
+                    className="text-[13px] font-medium text-[#0A0A0A]/70 hover:text-[#0A3622] hover:translate-x-1 transition-all block py-0.5"
+                  >
+                    {item}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
@@ -159,9 +167,21 @@ export default function Navbar() {
     { key: 'accessories', title: 'ACCESSORIES', columns: {} }
   ];
 
+  // FIX: Inject default columns for Studio so the dropdown always appears
+  const defaultStudioColumns = {
+    "Client Care": ["Alterations Policy", "Bespoke FAQ", "Contact Atelier", "Garment Care Guide"],
+    "Lookbooks": ["Bridal Archive", "Editorial Campaigns", "Runway Highlights", "Spring Summer 26"],
+    "The Process": ["Fabric Sourcing", "Hand Embroidery", "Sketch to Reality", "The Fitting Room"],
+    "Virtual Atelier": ["Book Consultation", "Digital Measurements", "Style Profile", "Stylist Chat"]
+  };
+
   const finalMenus = [...dynamicMenus];
-  if (!finalMenus.find(m => m.key === 'studio')) {
-    finalMenus.push({ key: 'studio', title: 'STUDIO', columns: {} });
+  const studioIndex = finalMenus.findIndex(m => m.key === 'studio');
+
+  if (studioIndex === -1) {
+    finalMenus.push({ key: 'studio', title: 'STUDIO', columns: defaultStudioColumns });
+  } else if (!finalMenus[studioIndex].columns || Object.keys(finalMenus[studioIndex].columns).length === 0) {
+    finalMenus[studioIndex].columns = defaultStudioColumns;
   }
 
   const categoryOrder: Record<string, number> = { women: 1, men: 2, kids: 3, designer: 4, studio: 5, accessories: 6 };
@@ -173,16 +193,28 @@ export default function Navbar() {
     return a.title.localeCompare(b.title);
   });
 
-  // --- LOGOUT ---
+  // --- THE FIX: BULLETPROOF SECURE LOGOUT LOGIC ---
   const handleSecureLogout = async () => {
     try {
       setIsProfileOpen(false);
       const firebaseModule = await import("@/lib/firebase") as any;
       const auth = firebaseModule.auth;
 
-      // Safe Firebase-only logout (No manual memory corruption)
+      // 1. Destroy the Firebase session securely
       await signOut(auth);
-      window.location.href = "/login";
+      
+      // 2. Annihilate local browser storage to kill ghost sessions
+      localStorage.clear();
+      sessionStorage.clear();
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+      
+      // 3. Wipe the Next.js router cache
+      router.refresh(); 
+      
+      // 4. Safely redirect
+      router.push("/login");
     } catch (error) {
       console.error("Secure logout failed:", error);
     }

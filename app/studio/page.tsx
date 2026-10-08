@@ -69,12 +69,19 @@ export default function StudioDirectoryPage() {
         const docRef = doc(db, "settings", "product_structure");
         const docSnap = await getDoc(docRef);
         
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          // specifically extract the 'studio' department columns
-          if (data.studio && data.studio.columns) {
-            setMenuData(data.studio.columns);
-          }
+        // PERFECTLY MAPPED TO YOUR FOLDER STRUCTURE
+        const defaultStudioColumns = {
+          "Client Care": ["Alterations Policy", "Bespoke FAQ", "Contact Atelier", "Garment Care Guide"],
+          "Lookbooks": ["Bridal Archive", "Editorial Campaigns", "Runway Highlights", "Spring Summer 26"],
+          "The Process": ["Fabric Sourcing", "Hand Embroidery", "Sketch to Reality", "The Fitting Room"],
+          "Virtual Atelier": ["Book Consultation", "Digital Measurements", "Style Profile", "Stylist Chat"]
+        };
+
+        if (docSnap.exists() && docSnap.data().studio && docSnap.data().studio.columns && Object.keys(docSnap.data().studio.columns).length > 0) {
+          setMenuData(docSnap.data().studio.columns);
+        } else {
+          // Fallback if Firebase is empty
+          setMenuData(defaultStudioColumns);
         }
       } catch (error) {
         console.error("Error fetching Studio structure:", error);
@@ -93,7 +100,6 @@ export default function StudioDirectoryPage() {
       <main className="min-h-screen bg-[#FAFAFA] relative overflow-hidden flex flex-col perspective-1000">
         
         {/* --- LUXURY ATMOSPHERE (Orbs) --- */}
-        {/* Using a sophisticated silver/slate tint for the Studio section */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#0A3622]/[0.02] blur-[120px] rounded-full pointer-events-none -z-10"></div>
         <div className="absolute top-[40%] right-[-10%] w-[500px] h-[500px] bg-[#4A5568]/[0.03] blur-[100px] rounded-full pointer-events-none -z-10"></div>
 
@@ -105,7 +111,6 @@ export default function StudioDirectoryPage() {
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
             className="text-center max-w-4xl mx-auto flex flex-col items-center w-full"
           >
-            {/* Breadcrumb */}
             <div className="flex items-center justify-center gap-2 sm:gap-3 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-6 sm:mb-10">
               <Link href="/" className="hover:text-[#0A3622] transition-colors">Home</Link>
               <span className="w-1 h-1 rounded-full bg-[#0A0A0A]/20"></span>
@@ -135,10 +140,6 @@ export default function StudioDirectoryPage() {
             <div className="flex justify-center items-center py-20">
               <Loader2 size={32} className="animate-spin text-[#0A0A0A]/20" />
             </div>
-          ) : Object.keys(menuData).length === 0 ? (
-            <div className="text-center py-20 text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 font-bold border border-dashed border-[#0A0A0A]/10 bg-white/50 rounded-sm">
-              Studio directory is currently being updated.
-            </div>
           ) : (
             <motion.div 
               variants={pageStagger}
@@ -152,20 +153,18 @@ export default function StudioDirectoryPage() {
                   variants={columnStagger}
                   className="flex flex-col h-full"
                 >
-                  {/* Header centers on mobile, left-aligns on desktop */}
                   <motion.div variants={springItem} className="mb-4 sm:mb-8 flex flex-col items-center md:items-start">
                     <div className="min-h-[2.5rem] sm:min-h-[3rem] flex items-end justify-center md:justify-start pb-1 w-full">
                       <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.25em] text-[#0A0A0A] leading-snug text-center md:text-left w-full">
                         {category}
                       </h3>
                     </div>
-                    {/* Animates from center on mobile, from left on desktop */}
                     <motion.div variants={lineDraw} className="w-full h-[1px] bg-[#0A0A0A]/10 mt-2 sm:mt-4 origin-center md:origin-left" />
                   </motion.div>
                   
-                  {/* List takes w-full, forcing all items flush to the left edge perfectly */}
                   <ul className="flex flex-col gap-2.5 sm:gap-3 flex-1 pt-1 w-full">
                     {Array.isArray(items) && items.map((item) => {
+                      // Correctly maps to /studio/category/item based on your folders
                       const href = `/studio/${formatUrl(category)}/${formatUrl(item)}`;
                       return (
                         <motion.li 
@@ -174,16 +173,12 @@ export default function StudioDirectoryPage() {
                           className="relative flex items-center overflow-hidden py-1 sm:py-1.5 group w-full"
                         >
                           <Link href={href} className="w-full block text-left">
-                            
-                            {/* Desktop Arrow: Slides in from left */}
                             <div className="absolute left-0 top-1/2 -translate-y-1/2 text-[#0A3622] hidden sm:flex items-center opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 ease-out">
                               <ArrowRight size={14} strokeWidth={2} />
                             </div>
-
                             <span className="text-xs sm:text-[13px] tracking-[0.05em] font-medium block leading-snug text-[#0A0A0A]/80 sm:group-hover:translate-x-6 group-hover:text-[#0A3622] transition-all duration-300 ease-out">
                               {item}
                             </span>
-
                           </Link>
                         </motion.li>
                       );
@@ -195,7 +190,6 @@ export default function StudioDirectoryPage() {
           )}
         </div>
       </main>
-  
     </>
   );
 }

@@ -7,6 +7,9 @@ import LiveTrafficTracker from "@/components/LiveTrafficTracker";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/app/context/WishlistContext";
 
+// --- CRITICAL VERCEL CACHE OVERRIDE TO PREVENT GHOST SESSIONS ---
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.harishadesigners.com"),
   applicationName: "Harisha Designers", // <-- NEW: Tells Google your exact app/brand name

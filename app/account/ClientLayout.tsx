@@ -1,4 +1,3 @@
-// app/account/ClientLayout.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -33,16 +32,24 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  // --- BANK-LEVEL SECURE LOGOUT ---
+  // --- THE FIX: BULLETPROOF SECURE LOGOUT LOGIC ---
   const handleSecureLogout = async () => {
     try {
+      // 1. Destroy Firebase session
       await signOut(auth);
+      
+      // 2. Annihilate local browser storage to kill ghost sessions
       localStorage.clear();
       sessionStorage.clear();
       document.cookie.split(";").forEach((c) => {
         document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
       });
-      window.location.replace("/login");
+      
+      // 3. Wipe the Next.js router cache
+      router.refresh(); 
+      
+      // 4. Safely redirect
+      router.push("/login");
     } catch (error) {
       console.error("Secure logout failed:", error);
     }
