@@ -50,8 +50,21 @@ interface UserDirectoryEntry {
   phone: string;
 }
 
-type StatusFilter = "all" | "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
+type CouponStatus = "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
+type StatusFilter = "all" | CouponStatus;
 type SortOption = "newest" | "oldest" | "highest" | "lowest";
+
+interface EnrichedCoupon extends Record<string, any> {
+  id: string;
+  _value: number;
+  _status: CouponStatus;
+  _dispatchedEmail: string;
+  _recipientName: string;
+  _recipientPhone: string;
+  _redeemedEmail: string;
+  _redeemerName: string;
+  _redeemerPhone: string;
+}
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: "All",
@@ -102,7 +115,7 @@ const formatDate = (iso?: string) => {
   });
 };
 
-const getEffectiveStatus = (coupon: any): "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED" => {
+const getEffectiveStatus = (coupon: any): CouponStatus => {
   const raw = String(coupon.status || "ACTIVE").toUpperCase();
   if (raw === "REDEEMED") return "REDEEMED";
   if (raw === "REVOKED") return "REVOKED";
@@ -149,13 +162,13 @@ export default function IssueCouponsPage() {
   const [sortBy, setSortBy] = useState<SortOption>("newest");
 
   // Revoke Modal State
-  const [revokeTarget, setRevokeTarget] = useState<any | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<EnrichedCoupon | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const [isRevoking, setIsRevoking] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
 
   // Permanent Delete Modal State (Deletes from DB + User Account)
-  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EnrichedCoupon | null>(null);
   const [deductFromAccount, setDeductFromAccount] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -210,7 +223,7 @@ export default function IssueCouponsPage() {
   }, []);
 
   // Enrich coupons with resolved recipient & redeemer Name + Phone + Status
-  const enrichedCoupons = useMemo(() => {
+  const enrichedCoupons = useMemo<EnrichedCoupon[]>(() => {
     return issuedCoupons.map((c) => {
       const dispatchedEmail = String(c.dispatchedTo || c.assignedEmail || "").trim().toLowerCase();
       const redeemedEmail = String(c.redeemedBy || "").trim().toLowerCase();
@@ -241,6 +254,7 @@ export default function IssueCouponsPage() {
 
       return {
         ...c,
+        id: String(c.id || ""),
         _value: val,
         _status: effectiveStatus,
         _dispatchedEmail: dispatchedEmail,
@@ -305,7 +319,7 @@ export default function IssueCouponsPage() {
   }, [enrichedCoupons]);
 
   // Filtered & Sorted Coupons
-  const filteredCoupons = useMemo(() => {
+  const filteredCoupons = useMemo<EnrichedCoupon[]>(() => {
     const q = searchQuery.trim().toLowerCase();
     const minVal = minPoints !== "" ? Number(minPoints) : null;
     const maxVal = maxPoints !== "" ? Number(maxPoints) : null;
@@ -473,7 +487,7 @@ export default function IssueCouponsPage() {
   };
 
   // Restore Revoked Coupon
-  const handleRestoreCoupon = async (coupon: any) => {
+  const handleRestoreCoupon = async (coupon: EnrichedCoupon) => {
     setRestoringId(coupon.id);
     try {
       const firebaseModule = (await import("@/lib/firebase")) as any;
@@ -498,7 +512,7 @@ export default function IssueCouponsPage() {
   };
 
   // Open Permanent Delete Modal
-  const openDeleteModal = (coupon: any) => {
+  const openDeleteModal = (coupon: EnrichedCoupon) => {
     setDeleteTarget(coupon);
     setDeductFromAccount(true);
   };
@@ -569,7 +583,7 @@ export default function IssueCouponsPage() {
       let pointsDeducted = false;
 
       // 2. Scrub coupon references & deduct points from matched user accounts
-      for (const [uid, userData] of matchedUserDocs.entries()) {
+      for (const [uid, userData] of Array.from(matchedUserDocs.entries())) {
         const updates: Record<string, any> = {};
         const userEmail = String(userData.email || "").trim().toLowerCase();
         const isRedeemerAccount =
@@ -1247,7 +1261,7 @@ export default function IssueCouponsPage() {
                 </tr>
               ) : (
                 filteredCoupons.map((coupon) => {
-                  const status = coupon._status;
+                  const status: CouponStatus = coupon._status;
                   const isExpired = coupon.expiresAt && new Date(coupon.expiresAt) < new Date();
                   const badgeStyle =
                     status === "REDEEMED"
