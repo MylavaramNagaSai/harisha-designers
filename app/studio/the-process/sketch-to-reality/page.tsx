@@ -155,7 +155,7 @@ export default function SketchToRealityPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       {/* HEADER */}
@@ -256,7 +256,7 @@ export default function SketchToRealityPage() {
                     )}
 
                     {slot.mode === 'link_input' && (
-                      <div className="flex flex-col items-center justify-center h-full p-4 gap-4 bg-[#FAFAFA]">
+                      <div className="flex flex-col items-center justify-center h-full p-4 gap-4 bg-[#FAF8F5]">
                         <input 
                           autoFocus type="url" placeholder="Paste URL..." 
                           value={slot.link} onChange={(e) => updateImage(index, { link: e.target.value })}
@@ -274,7 +274,7 @@ export default function SketchToRealityPage() {
                         {slot.mode === 'filled_file' ? (
                           <img src={slot.preview} alt={`Upload ${index + 1}`} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAFAFA] p-4 text-center">
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAF8F5] p-4 text-center">
                             <LinkIcon size={24} className="mb-3 text-[#0A3622]/50" />
                             <a href={slot.link} target="_blank" rel="noreferrer" className="text-[9px] font-medium text-blue-600 underline line-clamp-3 break-all hover:text-blue-800">
                               {slot.link}
@@ -332,7 +332,7 @@ export default function SketchToRealityPage() {
                     {video.mode === 'filled_file' ? (
                       <video src={video.preview} controls className="h-full w-full object-contain bg-black/5" />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAFAFA] p-4 text-center">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAF8F5] p-4 text-center">
                         <Video size={32} className="mb-3 text-[#0A3622]/50" />
                         <a href={video.link} target="_blank" rel="noreferrer" className="text-xs font-medium text-blue-600 underline hover:text-blue-800">
                           {video.link}

@@ -57,7 +57,7 @@ export default function FabricCarePage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -87,7 +87,7 @@ export default function FabricCarePage() {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               className="flex items-center gap-4 pt-6 md:pt-0 md:px-8 first:md:pl-0"
             >
-              <div className="w-10 h-10 rounded-full bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center flex-shrink-0 text-[#0A0A0A]">
+              <div className="w-10 h-10 rounded-full bg-[#FAF8F5] border border-[#0A0A0A]/10 flex items-center justify-center flex-shrink-0 text-[#0A0A0A]">
                 {rule.icon}
               </div>
               <div>
@@ -118,7 +118,7 @@ export default function FabricCarePage() {
               className="bg-white border border-[#0A0A0A]/5 p-8 lg:p-12 hover:border-[#0A0A0A]/20 transition-colors group"
             >
               <div className="flex items-center gap-4 mb-8 pb-6 border-b border-[#0A0A0A]/5">
-                <div className="w-12 h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 group-hover:bg-[#0A0A0A] group-hover:text-white transition-all duration-500">
+                <div className="w-12 h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 group-hover:bg-[#0A0A0A] group-hover:text-white transition-all duration-500">
                   <div className="group-hover:invert transition-all duration-500">
                     {guide.icon}
                   </div>
@@ -153,7 +153,7 @@ export default function FabricCarePage() {
         </p>
         <Link 
           href="/support" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Contact Client Care <ArrowRight size={14} />
         </Link>

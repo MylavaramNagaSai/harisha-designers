@@ -177,7 +177,7 @@ export default function ConsultationsDashboard() {
             <motion.div 
               key="empty"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="w-full py-20 md:py-32 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center bg-[#FAFAFA] rounded-sm mt-4"
+              className="w-full py-20 md:py-32 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center bg-[#FAF8F5] rounded-sm mt-4"
             >
               <Users size={32} strokeWidth={1} className="text-[#0A0A0A]/20 mb-4 md:w-10 md:h-10" />
               <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 text-center px-4">
@@ -194,7 +194,7 @@ export default function ConsultationsDashboard() {
                 <div key={consult.id} className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col transition-all hover:shadow-md rounded-sm overflow-hidden">
                   
                   {/* Card Header: Client Info */}
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 md:p-5 lg:p-6 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50 gap-4">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 md:p-5 lg:p-6 border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50 gap-4">
                     <div className="flex flex-col gap-1.5 md:gap-2 w-full min-w-0">
                       <h4 className="text-xs md:text-sm lg:text-base font-bold tracking-[0.2em] text-[#0A0A0A] uppercase truncate">
                         {consult.fullName}

@@ -65,10 +65,10 @@ export default function DeveloperTelemetry() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] font-mono selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#0A0A0A] font-mono selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       
       {/* Dev Header */}
-      <header className="px-8 py-6 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA] sticky top-0 z-50 shadow-sm">
+      <header className="px-8 py-6 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5] sticky top-0 z-50 shadow-sm">
         <div className="flex items-center gap-4">
           <div className="w-8 h-8 bg-[#0A0A0A] text-white flex items-center justify-center shadow-md">
             <Terminal size={16} />
@@ -170,19 +170,19 @@ export default function DeveloperTelemetry() {
             </h2>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="border-l-[3px] border-blue-500 pl-6 bg-[#FAFAFA] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
+              <div className="border-l-[3px] border-blue-500 pl-6 bg-[#FAF8F5] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
                 <Box size={16} className="text-blue-500 mb-4" />
                 <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mb-1">Products DB</span>
                 <span className="text-3xl font-light text-[#0A0A0A]">{isLoading ? "-" : stats.products} <span className="text-xs text-[#0A0A0A]/30 font-bold uppercase tracking-widest">Docs</span></span>
               </div>
               
-              <div className="border-l-[3px] border-purple-500 pl-6 bg-[#FAFAFA] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
+              <div className="border-l-[3px] border-purple-500 pl-6 bg-[#FAF8F5] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
                 <Users size={16} className="text-purple-500 mb-4" />
                 <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mb-1">Collab DB</span>
                 <span className="text-3xl font-light text-[#0A0A0A]">{isLoading ? "-" : stats.collabs} <span className="text-xs text-[#0A0A0A]/30 font-bold uppercase tracking-widest">Docs</span></span>
               </div>
 
-              <div className="border-l-[3px] border-orange-500 pl-6 bg-[#FAFAFA] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
+              <div className="border-l-[3px] border-orange-500 pl-6 bg-[#FAF8F5] py-4 pr-4 border-y border-r border-[#0A0A0A]/5">
                 <Activity size={16} className="text-orange-500 mb-4" />
                 <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mb-1">Orders DB</span>
                 <span className="text-3xl font-light text-[#0A0A0A]">{stats.orders} <span className="text-xs text-[#0A0A0A]/30 font-bold uppercase tracking-widest">Docs</span></span>

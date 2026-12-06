@@ -57,7 +57,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-[#0A0A0A]" />
       </div>
     );
@@ -78,7 +78,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const activeMenuName = menuItems.find(item => item.path === pathname)?.name || "Client Portal";
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       <div className="pt-6 md:pt-10 pb-28 px-4 sm:px-6 lg:px-12 max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-6 lg:gap-12 xl:gap-16">
         
@@ -116,7 +116,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                       <Link 
                         key={item.name} 
                         href={item.path}
-                        className={`px-5 py-3.5 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 ${isActive ? "bg-[#0A0A0A]/5 text-[#0A0A0A]" : "text-[#0A0A0A]/50 hover:text-[#0A0A0A] hover:bg-[#FAFAFA]"}`}
+                        className={`px-5 py-3.5 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 ${isActive ? "bg-[#0A0A0A]/5 text-[#0A0A0A]" : "text-[#0A0A0A]/50 hover:text-[#0A0A0A] hover:bg-[#FAF8F5]"}`}
                       >
                         {item.name}
                       </Link>
@@ -140,7 +140,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 <Link 
                   key={item.name} 
                   href={item.path}
-                  className={`px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 rounded-sm ${isActive ? "bg-[#0A0A0A] text-[#FAFAFA]" : "text-[#0A0A0A]/50 hover:text-[#0A0A0A] hover:bg-black/5"}`}
+                  className={`px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 rounded-sm ${isActive ? "bg-[#0A0A0A] text-[#FAF8F5]" : "text-[#0A0A0A]/50 hover:text-[#0A0A0A] hover:bg-black/5"}`}
                 >
                   {item.name}
                 </Link>

@@ -53,7 +53,7 @@ export default function CollabRegistration() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#FAFAFA] text-[#0A0A0A] flex flex-col items-center justify-center p-6 relative overflow-hidden selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen w-full bg-[#FAF8F5] text-[#0A0A0A] flex flex-col items-center justify-center p-6 relative overflow-hidden selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       
       {/* Ambient Background Glow */}
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gray-200/30 blur-[100px] rounded-full pointer-events-none -z-10 translate-x-1/3 -translate-y-1/4" />
@@ -145,7 +145,7 @@ export default function CollabRegistration() {
           <motion.button 
             whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
             type="submit" disabled={isSubmitting}
-            className="w-full mt-6 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.3em] py-5 hover:bg-[#0A0A0A]/90 transition-colors shadow-lg flex items-center justify-center gap-3 disabled:opacity-70 disabled:pointer-events-none"
+            className="w-full mt-6 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.3em] py-5 hover:bg-[#0A0A0A]/90 transition-colors shadow-lg flex items-center justify-center gap-3 disabled:opacity-70 disabled:pointer-events-none"
           >
             {isSubmitting ? "Submitting Protocol..." : "Submit Application"} 
             {!isSubmitting && <ArrowRight size={14} />}
@@ -177,7 +177,7 @@ export default function CollabRegistration() {
               <p className="text-xs font-medium text-[#0A0A0A]/60 leading-relaxed mb-8">
                 Our team will respond to you within 24 hours. Please be available on your provided mobile number.
               </p>
-              <Link href="/" className="w-full bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.3em] py-4 hover:bg-[#0A0A0A]/90 transition-colors inline-block text-center">
+              <Link href="/" className="w-full bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.3em] py-4 hover:bg-[#0A0A0A]/90 transition-colors inline-block text-center">
                 Return to Storefront
               </Link>
             </motion.div>

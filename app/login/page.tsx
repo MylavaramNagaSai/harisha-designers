@@ -223,7 +223,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       <div className="pt-12 md:pt-16 lg:pt-20 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-32 items-start">
@@ -330,7 +330,7 @@ export default function LoginPage() {
               whileHover={emailOtpSent && emailOtp.length === 4 ? { scale: 1.01 } : {}} 
               whileTap={emailOtpSent && emailOtp.length === 4 ? { scale: 0.98 } : {}} 
               disabled={!emailOtpSent || emailOtp.length < 4 || isSubmitting} 
-              className={`w-full mt-2 py-4 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 flex items-center justify-center gap-3 ${emailOtpSent && emailOtp.length === 4 ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
+              className={`w-full mt-2 py-4 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 flex items-center justify-center gap-3 ${emailOtpSent && emailOtp.length === 4 ? "bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
             >
               {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : null}
               {isSubmitting ? "Authenticating..." : "Secure Login"}

@@ -153,7 +153,7 @@ export default function AdminMarqueeEditor() {
               onChange={(e) => setNewUpdate(e.target.value)}
               placeholder="e.g. FLASH SALE: 20% off all Bridal Wear this weekend! Type your message here..."
               rows={3}
-              className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 p-4 md:p-5 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A3622] outline-none transition-colors rounded-sm resize-none"
+              className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 p-4 md:p-5 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A3622] outline-none transition-colors rounded-sm resize-none"
             />
             <div className="mt-4 md:mt-5 flex justify-end">
               <motion.button 
@@ -161,7 +161,7 @@ export default function AdminMarqueeEditor() {
                 disabled={isSaving}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full md:w-auto px-6 md:px-8 py-4 md:py-3.5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 rounded-sm shadow-md"
+                className="w-full md:w-auto px-6 md:px-8 py-4 md:py-3.5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 rounded-sm shadow-md"
               >
                 {isSaving ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : <Plus size={14} className="md:w-4 md:h-4" />} 
                 Push Live
@@ -179,7 +179,7 @@ export default function AdminMarqueeEditor() {
             </h2>
             
             {updates.length === 0 ? (
-              <div className="py-12 md:py-16 text-center border border-[#0A0A0A]/10 border-dashed rounded-sm bg-[#FAFAFA]">
+              <div className="py-12 md:py-16 text-center border border-[#0A0A0A]/10 border-dashed rounded-sm bg-[#FAF8F5]">
                 <p className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A]/40 uppercase">No active updates running.</p>
               </div>
             ) : (
@@ -191,7 +191,7 @@ export default function AdminMarqueeEditor() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0, scale: 0.95 }}
-                      className="bg-[#FAFAFA] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm flex items-center justify-between gap-4 md:gap-6 group transition-colors hover:border-[#0A0A0A]/10"
+                      className="bg-[#FAF8F5] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm flex items-center justify-between gap-4 md:gap-6 group transition-colors hover:border-[#0A0A0A]/10"
                     >
                       <div className="flex flex-col flex-1 overflow-hidden">
                         <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1 md:mb-1.5">

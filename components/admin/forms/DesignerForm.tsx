@@ -284,7 +284,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
               disabled={!!collabName}
               className={`border-b py-2 md:pb-3 text-sm md:text-base font-medium outline-none transition-colors w-full placeholder:font-normal placeholder:text-[#0A0A0A]/30 ${
                 collabName 
-                  ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
+                  ? 'bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
                   : 'bg-transparent border-[#0A0A0A]/20 text-[#0A0A0A] focus:border-[#0A0A0A]'
               }`} 
             />
@@ -297,7 +297,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
             </div>
             
             {variants.length === 0 ? (
-              <div className="w-full py-12 md:py-16 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center gap-3 text-[#0A0A0A]/40 bg-[#FAFAFA] rounded-sm">
+              <div className="w-full py-12 md:py-16 border border-dashed border-[#0A0A0A]/20 flex flex-col items-center justify-center gap-3 text-[#0A0A0A]/40 bg-[#FAF8F5] rounded-sm">
                 <Palette size={24} strokeWidth={1.5} className="mb-1 md:mb-2" />
                 <div className="text-center px-4">
                   <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60">No Colors Configured</p>
@@ -324,7 +324,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
 
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
                       {[0, 1, 2, 3, 4].map((iIdx) => (
-                        <div key={iIdx} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
+                        <div key={iIdx} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAF8F5] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
                           {variant.imagePreviews[iIdx] ? (
                             <>
                               <img src={variant.imagePreviews[iIdx]} alt={`${variant.colorName} ${iIdx}`} className="w-full h-full object-cover" />
@@ -371,7 +371,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
             
             <div className="flex flex-col gap-4 md:gap-5">
               {specs.map((spec, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAFAFA] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
+                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAF8F5] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
                   <div className="flex-1 flex flex-col gap-2">
                     <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Embroidery)</label>
                     <input 
@@ -441,7 +441,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-[#0A0A0A]/5 pt-4 gap-3 sm:gap-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">HEX:</span>
-                    <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{tempColorHex.toUpperCase()}</span>
+                    <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAF8F5] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{tempColorHex.toUpperCase()}</span>
                   </div>
                   <button 
                     type="button"
@@ -556,7 +556,7 @@ export default function DesignerForm({ category, item, collabName }: DesignerFor
 
             <AnimatePresence>
               {Object.keys(sizeInventory).length > 0 && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mt-2 p-4 md:p-6 bg-[#FAFAFA] border border-[#0A0A0A]/10 flex flex-col gap-3 md:gap-4 shadow-sm rounded-sm">
+                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mt-2 p-4 md:p-6 bg-[#FAF8F5] border border-[#0A0A0A]/10 flex flex-col gap-3 md:gap-4 shadow-sm rounded-sm">
                   <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-1">Set Inventory Levels</label>
                   <div className="grid grid-cols-2 gap-x-4 md:gap-x-8 gap-y-4 md:gap-y-5">
                     {Object.keys(sizeInventory).map(size => (

@@ -220,7 +220,7 @@ export default function ReturnsPage() {
       </header>
 
       {/* POLICY BOX - Fluid scaling to prevent vertical stretching */}
-      <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 mb-8 md:mb-12 rounded-sm">
+      <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 lg:p-8 mb-8 md:mb-12 rounded-sm">
         <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-4 md:mb-5 flex items-center gap-2">
           <Info size={14} className="md:w-4 md:h-4 text-[#0A0A0A]/60" /> Strict Atelier Policy
         </h3>
@@ -241,7 +241,7 @@ export default function ReturnsPage() {
             {activeReturns.map(order => (
               <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 md:gap-6 rounded-sm shadow-sm hover:border-[#0A0A0A]/20 transition-colors">
                 <div className="flex gap-4 items-center">
-                  <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
+                  <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
                     <img src={order.image || "https://placehold.co/400x600/eeeeee/cccccc?text=No+Image"} alt={order.productTitle || "Product Image"} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex flex-col min-w-0">
@@ -273,7 +273,7 @@ export default function ReturnsPage() {
           Eligible For Replacement
         </h2>
         {eligibleOrders.length === 0 ? (
-          <div className="py-12 md:py-16 text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/10 rounded-sm">
+          <div className="py-12 md:py-16 text-center bg-[#FAF8F5] border border-dashed border-[#0A0A0A]/10 rounded-sm">
              <Package size={24} className="text-[#0A0A0A]/20 mx-auto mb-3 md:w-8 md:h-8" />
              <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 px-4">No eligible orders within the 24-hour window.</p>
           </div>
@@ -282,7 +282,7 @@ export default function ReturnsPage() {
             {eligibleOrders.map(order => (
               <div key={order.id} className="bg-white border border-[#0A0A0A]/10 p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 md:gap-6 rounded-sm shadow-sm hover:border-[#0A0A0A]/20 transition-colors">
                 <div className="flex gap-4 items-center">
-                  <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
+                  <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
                     <img src={order.image || "https://placehold.co/400x600/eeeeee/cccccc?text=No+Image"} alt={order.productTitle || "Product Image"} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex flex-col min-w-0">
@@ -342,7 +342,7 @@ export default function ReturnsPage() {
                     <select 
                       value={returnReason} 
                       onChange={(e) => setReturnReason(e.target.value)}
-                      className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 md:py-3.5 px-4 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors rounded-sm uppercase appearance-none"
+                      className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 md:py-3.5 px-4 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors rounded-sm uppercase appearance-none"
                     >
                       <option value="" disabled>Select a Reason</option>
                       <option value="Unfit / Sizing Issue">Unfit / Sizing Issue</option>
@@ -368,7 +368,7 @@ export default function ReturnsPage() {
                           onChange={(e) => setCustomReason(e.target.value)}
                           placeholder="Please briefly explain the issue..."
                           rows={3}
-                          className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 p-4 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors resize-none rounded-sm"
+                          className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 p-4 text-xs md:text-sm font-medium tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors resize-none rounded-sm"
                         />
                       </motion.div>
                     )}
@@ -376,7 +376,7 @@ export default function ReturnsPage() {
 
                   <div>
                     <label className="block text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-3 mt-2 md:mt-4">Evidence Upload (Images)</label>
-                    <div className="border border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] p-6 md:p-8 flex flex-col items-center justify-center text-center group hover:border-[#0A3622]/50 transition-colors relative cursor-pointer rounded-sm">
+                    <div className="border border-dashed border-[#0A0A0A]/20 bg-[#FAF8F5] p-6 md:p-8 flex flex-col items-center justify-center text-center group hover:border-[#0A3622]/50 transition-colors relative cursor-pointer rounded-sm">
                       <input 
                         type="file" 
                         multiple 

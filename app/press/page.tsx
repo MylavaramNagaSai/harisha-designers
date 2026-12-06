@@ -45,7 +45,7 @@ export default function PressMediaPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -140,11 +140,11 @@ export default function PressMediaPage() {
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-8 border-b border-[#0A0A0A]/10 pb-4">
                 Digital Press Kit
               </h2>
-              <div className="bg-[#FAFAFA] p-8 border border-[#0A0A0A]/5 flex flex-col gap-6">
+              <div className="bg-[#FAF8F5] p-8 border border-[#0A0A0A]/5 flex flex-col gap-6">
                 <p className="text-xs text-[#0A0A0A]/60 leading-relaxed tracking-wide">
                   Access official Harisha Designers logotypes, brand guidelines, executive portraits, and high-resolution runway photography.
                 </p>
-                <button className="w-max px-6 py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3">
+                <button className="w-max px-6 py-3 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3">
                   <Download size={14} /> Download Press Assets (ZIP)
                 </button>
               </div>

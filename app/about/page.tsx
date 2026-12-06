@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -59,8 +59,8 @@ export default function AboutPage() {
              {/* A placeholder for a beautiful brand aesthetic image */}
              <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay"></div>
              <div className="relative z-10 flex flex-col items-center">
-               <CircleDot size={32} strokeWidth={1} className="text-[#FAFAFA]/40 mb-8 group-hover:rotate-90 transition-transform duration-1000" />
-               <h3 className="text-2xl font-light tracking-widest text-[#FAFAFA] uppercase leading-snug">
+               <CircleDot size={32} strokeWidth={1} className="text-[#FAF8F5]/40 mb-8 group-hover:rotate-90 transition-transform duration-1000" />
+               <h3 className="text-2xl font-light tracking-widest text-[#FAF8F5] uppercase leading-snug">
                  "Fashion is transient. <br /> Style is eternal. <br /> Craft is divine."
                </h3>
              </div>
@@ -73,7 +73,7 @@ export default function AboutPage() {
       <section className="py-24 px-6 lg:px-12 max-w-[1400px] mx-auto bg-white border-y border-[#0A0A0A]/5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-0 items-center">
           
-          <div className="lg:col-span-5 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center">
+          <div className="lg:col-span-5 aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center">
              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/30 absolute">
                Portrait of the Founder
              </span>
@@ -115,7 +115,7 @@ export default function AboutPage() {
         </p>
         <Link 
           href="/accessories" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Explore Collections <ArrowRight size={14} />
         </Link>

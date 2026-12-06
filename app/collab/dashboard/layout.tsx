@@ -67,7 +67,7 @@ export default function CollabDashboardLayout({ children }: { children: React.Re
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA]">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5]">
         <div className="flex flex-col items-center gap-4 text-[#0A0A0A]/40">
           <Loader2 className="animate-spin" size={32} strokeWidth={1.5} />
           <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Verifying Access...</span>
@@ -96,10 +96,10 @@ export default function CollabDashboardLayout({ children }: { children: React.Re
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAFAFA] w-full">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAF8F5] w-full">
       
       {/* --- MOBILE TOP NAVIGATION BAR --- */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-[#0A0A0A]/10 z-30 flex items-center justify-between px-6">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#0A0A0A]/10 z-30 flex items-center justify-between px-6">
         <div className="flex flex-col">
           <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-0.5">Collab Portal</span>
           <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] truncate">{brandName}</span>
@@ -118,7 +118,7 @@ export default function CollabDashboardLayout({ children }: { children: React.Re
       )}
 
       {/* --- PERFECTED RESPONSIVE SIDEBAR --- */}
-      <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAFAFA] z-50 flex flex-col pt-12 pb-8 px-6 lg:px-10 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
+      <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAF8F5] z-50 flex flex-col pt-12 pb-8 px-6 lg:px-10 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
         
         {/* Mobile Close Button */}
         <button onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden absolute top-5 right-5 p-2 text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-full transition-colors">

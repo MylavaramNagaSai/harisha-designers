@@ -69,7 +69,7 @@ export default function CollabLoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
       <Navbar />
 
       <section className="flex-grow flex items-center justify-center px-6 py-32 mt-10">
@@ -83,7 +83,7 @@ export default function CollabLoginPage() {
           <div className="absolute top-0 left-0 w-full h-1 bg-[#0A0A0A]"></div>
 
           <div className="flex flex-col items-center text-center mb-12">
-            <div className="w-12 h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
+            <div className="w-12 h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
               <ShieldCheck size={20} strokeWidth={1.5} />
             </div>
             <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40 mb-3 block">
@@ -148,7 +148,7 @@ export default function CollabLoginPage() {
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="mt-4 px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-3 disabled:opacity-50 shadow-xl w-full"
+              className="mt-4 px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-3 disabled:opacity-50 shadow-xl w-full"
             >
               {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <>Authenticate <ArrowRight size={14} /></>}
             </button>

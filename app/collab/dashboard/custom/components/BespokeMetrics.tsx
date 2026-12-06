@@ -24,7 +24,7 @@ export default function BespokeMetrics({ isLoadingStats, opStats, activeFilter, 
       {/* Total Taken */}
       <div 
         onClick={() => onFilterChange('totalTaken')}
-        className={`p-4 rounded-sm flex flex-col justify-between cursor-pointer transition-all ${activeFilter === 'totalTaken' ? 'bg-[#0A0A0A] border-[#0A0A0A] ring-2 ring-offset-2 ring-[#0A0A0A] shadow-md' : 'bg-[#FAFAFA] border border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30'}`}
+        className={`p-4 rounded-sm flex flex-col justify-between cursor-pointer transition-all ${activeFilter === 'totalTaken' ? 'bg-[#0A0A0A] border-[#0A0A0A] ring-2 ring-offset-2 ring-[#0A0A0A] shadow-md' : 'bg-[#FAF8F5] border border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30'}`}
       >
         <span className={`text-[8px] font-bold uppercase tracking-[0.2em] mb-2 flex items-center gap-1.5 ${activeFilter === 'totalTaken' ? 'text-white/70' : 'text-[#0A0A0A]/50'}`}><Activity size={10}/> Total Taken</span>
         <span className={`text-xl md:text-2xl font-light ${activeFilter === 'totalTaken' ? 'text-white' : 'text-[#0A0A0A]'}`}>{isLoadingStats ? <Loader2 size={16} className="animate-spin" /> : opStats.totalTaken}</span>

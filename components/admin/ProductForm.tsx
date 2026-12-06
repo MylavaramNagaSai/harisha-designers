@@ -221,7 +221,7 @@ export default function ProductForm({ department, category }: ProductFormProps) 
         {/* RIGHT COLUMN: Pricing, Sizes, Specifications */}
         <div className="flex flex-col gap-10">
           
-          <div className="bg-[#FAFAFA] p-6 border border-[#0A0A0A]/5 flex flex-col gap-6">
+          <div className="bg-[#FAF8F5] p-6 border border-[#0A0A0A]/5 flex flex-col gap-6">
             <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] border-b border-[#0A0A0A]/10 pb-3">Pricing Engine</h3>
             
             <div className="flex flex-col gap-3">
@@ -262,7 +262,7 @@ export default function ProductForm({ department, category }: ProductFormProps) 
               {Object.keys(sizeQuantities).length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-4 border-t border-[#0A0A0A]/5">
                   {Object.entries(sizeQuantities).map(([size, qty]) => (
-                    <div key={`qty-${size}`} className="flex flex-col gap-2 bg-[#FAFAFA] border border-[#0A0A0A]/10 p-3">
+                    <div key={`qty-${size}`} className="flex flex-col gap-2 bg-[#FAF8F5] border border-[#0A0A0A]/10 p-3">
                       <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Size: {size}</label>
                       <input 
                         type="number" min="0" value={qty} 
@@ -305,7 +305,7 @@ export default function ProductForm({ department, category }: ProductFormProps) 
 
       <motion.button 
         whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} type="submit" disabled={isSubmitting}
-        className="w-full mt-12 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.3em] py-6 hover:bg-[#0A0A0A]/90 transition-colors shadow-lg flex items-center justify-center gap-4 disabled:opacity-70 disabled:pointer-events-none"
+        className="w-full mt-12 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.3em] py-6 hover:bg-[#0A0A0A]/90 transition-colors shadow-lg flex items-center justify-center gap-4 disabled:opacity-70 disabled:pointer-events-none"
       >
         {isSubmitting ? <><Loader2 size={16} className="animate-spin" /> Pushing to Database...</> : <>Push to Storefront Database <Check size={16} /></>}
       </motion.button>

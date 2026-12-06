@@ -690,7 +690,7 @@ function CheckoutContent() {
                     </button>
                   </div>
                 ) : (
-                  <div className="bg-[#FAFAFA] border border-[#0A3622]/10 p-4 rounded-sm flex flex-col gap-1.5">
+                  <div className="bg-[#FAF8F5] border border-[#0A3622]/10 p-4 rounded-sm flex flex-col gap-1.5">
                     <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0F1C16]/50">Balance: {availablePoints} / 50</span>
                     <span className="text-[9px] text-[#0F1C16]/40 uppercase tracking-wider">Accumulate 50 points to unlock redemption.</span>
                   </div>

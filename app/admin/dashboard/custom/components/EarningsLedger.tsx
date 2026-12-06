@@ -113,7 +113,7 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
 
       <div id="printable-ledger" className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden flex flex-col min-h-[80vh]">
         
-        <div className="hide-on-print bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="hide-on-print bg-[#FAF8F5] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-4">
             <button 
               onClick={onBack}
@@ -143,7 +143,7 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
           <div className="flex flex-col md:flex-row gap-6 w-full lg:w-auto items-start md:items-end">
             <div className="flex flex-col gap-2">
               <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Statement Period</span>
-              <div className="flex bg-[#FAFAFA] border border-[#0A0A0A]/10 p-1 rounded-sm w-fit">
+              <div className="flex bg-[#FAF8F5] border border-[#0A0A0A]/10 p-1 rounded-sm w-fit">
                 <button onClick={() => setFilterMode('all')} className={`px-5 py-2.5 text-[9px] font-bold uppercase tracking-widest rounded-sm transition-all ${filterMode === 'all' ? 'bg-white shadow-sm border border-[#0A0A0A]/10 text-[#0A0A0A]' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A]'}`}>All Time</button>
                 <button onClick={() => setFilterMode('month')} className={`px-5 py-2.5 text-[9px] font-bold uppercase tracking-widest rounded-sm transition-all ${filterMode === 'month' ? 'bg-white shadow-sm border border-[#0A0A0A]/10 text-[#0A0A0A]' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A]'}`}>Month Wise</button>
                 <button onClick={() => setFilterMode('custom')} className={`px-5 py-2.5 text-[9px] font-bold uppercase tracking-widest rounded-sm transition-all ${filterMode === 'custom' ? 'bg-white shadow-sm border border-[#0A0A0A]/10 text-[#0A0A0A]' : 'text-[#0A0A0A]/40 hover:text-[#0A0A0A]'}`}>Custom Range</button>
@@ -153,7 +153,7 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
             {filterMode === 'month' && (
               <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-left-4 duration-300">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Select Month</label>
-                <input type="month" value={monthValue} onChange={(e) => setMonthValue(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
+                <input type="month" value={monthValue} onChange={(e) => setMonthValue(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
               </div>
             )}
 
@@ -161,18 +161,18 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
               <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left-4 duration-300">
                 <div className="flex flex-col gap-2">
                   <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Start Date</label>
-                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
+                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
                 </div>
                 <span className="text-[#0A0A0A]/40 mt-6">-</span>
                 <div className="flex flex-col gap-2">
                   <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">End Date</label>
-                  <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
+                  <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/10 py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm" />
                 </div>
               </div>
             )}
           </div>
 
-          <button onClick={handlePrint} className="w-full lg:w-auto px-8 py-3.5 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-md">
+          <button onClick={handlePrint} className="w-full lg:w-auto px-8 py-3.5 bg-[#0A3622] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 rounded-sm shadow-md">
             <Printer size={14} /> Print to PDF
           </button>
         </div>
@@ -196,7 +196,7 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
 
         <div className="flex-1 overflow-x-auto custom-scrollbar max-h-[600px] print-table-wrapper p-0 print:p-0">
           <table className="w-full text-left border-collapse min-w-[800px] print:min-w-full print:w-full print:table">
-            <thead className="bg-[#FAFAFA] print:bg-transparent sticky top-0 z-10 shadow-sm print:shadow-none print:static">
+            <thead className="bg-[#FAF8F5] print:bg-transparent sticky top-0 z-10 shadow-sm print:shadow-none print:static">
               <tr className="text-[8px] md:text-[9px] print:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 print:text-black border-b border-[#0A0A0A]/10 print:border-black">
                 <th className="py-4 md:py-5 px-6 print:px-2 font-bold print:whitespace-nowrap">Date & ID</th>
                 <th className="py-4 md:py-5 px-6 print:px-2 font-bold print:whitespace-nowrap">Client Details</th>
@@ -224,7 +224,7 @@ export default function EarningsLedger({ orders, onBack }: EarningsLedgerProps) 
                   const rolledOverAmount = Number(order.rolledOverAmount || 0);
                   
                   return (
-                    <tr key={order.id} className="hover:bg-[#FAFAFA] print:hover:bg-transparent transition-colors group print:break-inside-avoid">
+                    <tr key={order.id} className="hover:bg-[#FAF8F5] print:hover:bg-transparent transition-colors group print:break-inside-avoid">
                       <td className="py-4 md:py-5 px-6 print:px-2 align-top print:whitespace-nowrap">
                         <div className="flex flex-col gap-1">
                           <span className="text-[10px] md:text-[11px] print:text-[10px] font-bold tracking-widest text-[#0A0A0A] print:text-black">

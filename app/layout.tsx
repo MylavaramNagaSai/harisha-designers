@@ -99,7 +99,7 @@ export default function RootLayout({
         />
       </head>
       {/* CRITICAL FIX: Removed overflow-y-scroll from here */}
-      <body className="antialiased bg-[#FAFAFA] text-[#0A0A0A] flex flex-col min-h-screen">
+      <body className="antialiased bg-[#FAF8F5] text-[#0A0A0A] flex flex-col min-h-screen">
         
         <LiveTrafficTracker />
 

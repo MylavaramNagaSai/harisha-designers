@@ -353,7 +353,7 @@ export default function DepartmentPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* HEADER SECTION - FIXED SPACING */}
@@ -381,7 +381,7 @@ export default function DepartmentPage() {
         {/* --- LEFT SIDEBAR (HIDDEN ON MOBILE) --- */}
         <aside className="hidden lg:flex w-[280px] flex-shrink-0 flex-col gap-10 sticky top-[150px] lg:top-[160px] max-h-[calc(100vh-170px)] overflow-y-auto no-scrollbar pb-10 pr-2">
           
-          <div className="flex items-center justify-between pb-4 border-b border-[#0A0A0A]/10 sticky top-0 bg-[#FAFAFA] z-10">
+          <div className="flex items-center justify-between pb-4 border-b border-[#0A0A0A]/10 sticky top-0 bg-[#FAF8F5] z-10">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Filter & Sort</h2>
             {activeFilterCount > 0 && (
               <button 
@@ -567,7 +567,7 @@ export default function DepartmentPage() {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="lg:hidden fixed inset-x-0 bottom-0 h-[85vh] bg-[#FAFAFA] rounded-t-3xl z-[120] flex flex-col shadow-2xl"
+              className="lg:hidden fixed inset-x-0 bottom-0 h-[85vh] bg-[#FAF8F5] rounded-t-3xl z-[120] flex flex-col shadow-2xl"
             >
               <div className="flex items-center justify-between px-6 py-5 border-b border-[#0A0A0A]/10 bg-white rounded-t-3xl shrink-0">
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">

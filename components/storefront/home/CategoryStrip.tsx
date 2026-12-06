@@ -102,7 +102,7 @@ export default function CategoryCircles() {
                   <div className="w-full h-full relative transition-transform duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)] [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
                     
                     {/* --- FRONT SIDE (IMAGE) --- */}
-                    <div className="absolute inset-0 w-full h-full rounded-full overflow-hidden shadow-[0_15px_30px_-15px_rgba(0,0,0,0.15)] [backface-visibility:hidden] border-[3px] border-white bg-[#FAFAFA]">
+                    <div className="absolute inset-0 w-full h-full rounded-full overflow-hidden shadow-[0_15px_30px_-15px_rgba(0,0,0,0.15)] [backface-visibility:hidden] border-[3px] border-white bg-[#FAF8F5]">
                       <img 
                         src={category.image} 
                         alt={category.name}

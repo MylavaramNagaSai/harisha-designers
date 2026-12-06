@@ -32,7 +32,7 @@ export default function ShoppingBagPage() {
       {/* GLOBAL NAVBAR COMPONENT */}
       <Navbar />
       
-      <main className="flex-grow bg-[#FAFAFA] relative overflow-hidden flex flex-col perspective-1000">
+      <main className="flex-grow bg-[#FAF8F5] relative overflow-hidden flex flex-col perspective-1000">
         
         {/* --- LUXURY ATMOSPHERE (Orbs) --- */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#0A3622]/[0.02] blur-[120px] rounded-full pointer-events-none -z-10"></div>
@@ -88,7 +88,7 @@ export default function ShoppingBagPage() {
                 initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}
                 className="flex-1 flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-white border border-[#0A0A0A]/5 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.03)] rounded-sm"
               >
-                <div className="w-16 h-16 rounded-full bg-[#FAFAFA] flex items-center justify-center mb-6 border border-[#0A0A0A]/5">
+                <div className="w-16 h-16 rounded-full bg-[#FAF8F5] flex items-center justify-center mb-6 border border-[#0A0A0A]/5">
                   <ShoppingBag size={24} strokeWidth={1.5} className="text-[#0A0A0A]/40" />
                 </div>
                 <h2 className="text-base sm:text-lg font-medium tracking-widest text-[#0A0A0A] uppercase mb-3">Your Bag is Empty</h2>
@@ -147,10 +147,10 @@ export default function ShoppingBagPage() {
 
                           {/* Variant Badges */}
                           <div className="flex flex-wrap gap-2 sm:gap-4 mt-2 sm:mt-3">
-                            <div className="px-2 py-1 bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 flex items-center gap-1.5">
+                            <div className="px-2 py-1 bg-[#FAF8F5] border border-[#0A0A0A]/5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 flex items-center gap-1.5">
                               <span className="text-[#0A0A0A]/40">Size:</span> <span className="text-[#0A0A0A]">{item.size || "STD"}</span>
                             </div>
-                            <div className="px-2 py-1 bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 flex items-center gap-1.5">
+                            <div className="px-2 py-1 bg-[#FAF8F5] border border-[#0A0A0A]/5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 flex items-center gap-1.5">
                               <span className="text-[#0A0A0A]/40">Shade:</span> <span className="text-[#0A0A0A]">{item.shade || "STD"}</span>
                             </div>
                           </div>

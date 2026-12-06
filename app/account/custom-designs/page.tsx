@@ -89,7 +89,7 @@ export default function ClientCustomDesignsPage() {
         {requests.length === 0 ? (
           
           // --- LUXURY EMPTY STATE ---
-          <div className="py-16 md:py-24 flex flex-col items-center justify-center text-center bg-[#FAFAFA] border border-[#0A0A0A]/10 border-dashed rounded-sm px-4">
+          <div className="py-16 md:py-24 flex flex-col items-center justify-center text-center bg-[#FAF8F5] border border-[#0A0A0A]/10 border-dashed rounded-sm px-4">
             <div className="w-14 h-14 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center shadow-sm border border-[#0A0A0A]/5 mb-5 md:mb-6 shrink-0">
               <Palette size={24} className="text-[#0A0A0A]/30 md:w-7 md:h-7" strokeWidth={1.5} />
             </div>
@@ -101,7 +101,7 @@ export default function ClientCustomDesignsPage() {
             </p>
             <Link 
               href="/account/support" 
-              className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-md rounded-sm flex justify-center items-center gap-2"
+              className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-md rounded-sm flex justify-center items-center gap-2"
             >
               Contact Atelier <ArrowRight size={14} className="md:w-4 md:h-4" />
             </Link>
@@ -128,7 +128,7 @@ export default function ClientCustomDesignsPage() {
                 <span className={`px-3 py-1.5 md:px-4 md:py-2 text-[8px] md:text-[9px] font-bold uppercase tracking-widest border w-fit rounded-sm ${
                   req.status.includes("Approved") || req.status.includes("Completed") 
                     ? "border-[#0A3622]/20 text-[#0A3622] bg-[#0A3622]/5" 
-                    : "border-[#0A0A0A]/10 text-[#0A0A0A]/60 bg-[#FAFAFA]"
+                    : "border-[#0A0A0A]/10 text-[#0A0A0A]/60 bg-[#FAF8F5]"
                 }`}>
                   {req.status}
                 </span>

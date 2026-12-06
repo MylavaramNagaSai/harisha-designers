@@ -93,7 +93,7 @@ export default function CollabProductsHub() {
               >
                 <div className="flex items-center gap-8">
                   {/* Enlarged perfectly-round icon container */}
-                  <div className="w-16 h-16 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] group-hover:border-[#0A0A0A]/20 transition-all duration-500 shrink-0 bg-[#FAFAFA] group-hover:bg-white">
+                  <div className="w-16 h-16 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center text-[#0A0A0A]/40 group-hover:text-[#0A0A0A] group-hover:border-[#0A0A0A]/20 transition-all duration-500 shrink-0 bg-[#FAF8F5] group-hover:bg-white">
                     <Icon size={20} strokeWidth={1.5} />
                   </div>
                   

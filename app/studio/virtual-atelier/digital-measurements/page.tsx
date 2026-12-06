@@ -30,7 +30,7 @@ export default function DigitalMeasurementsPage() {
   const [activeTab, setActiveTab] = useState<"women" | "men">("women");
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       <Navbar />
 
       {/* 1. EDITORIAL HERO SECTION */}
@@ -173,7 +173,7 @@ export default function DigitalMeasurementsPage() {
           If you have completed your measurements, you can submit them to our design team or book a consultation to review them with a master tailor.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-          <Link href="/account" className="px-10 py-5 w-full sm:w-auto flex items-center justify-center gap-4 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
+          <Link href="/account" className="px-10 py-5 w-full sm:w-auto flex items-center justify-center gap-4 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
             Save to Profile
           </Link>
           <Link href="/book-consult" className="px-10 py-5 w-full sm:w-auto flex items-center justify-center gap-4 bg-transparent border border-[#0A0A0A] text-[#0A0A0A] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A0A0A]/5 transition-colors rounded-sm">

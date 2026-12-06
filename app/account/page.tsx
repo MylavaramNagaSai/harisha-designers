@@ -187,7 +187,7 @@ export default function AccountOverview() {
                 <button 
                   onClick={handleSaveProfile} 
                   disabled={isSavingProfile} 
-                  className="w-full sm:w-auto px-6 md:px-8 py-3.5 md:py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex justify-center items-center gap-2 disabled:opacity-70 rounded-sm shadow-md"
+                  className="w-full sm:w-auto px-6 md:px-8 py-3.5 md:py-3 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex justify-center items-center gap-2 disabled:opacity-70 rounded-sm shadow-md"
                 >
                   {isSavingProfile ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : <Check size={14} className="md:w-4 md:h-4" />} 
                   Save Profile
@@ -195,7 +195,7 @@ export default function AccountOverview() {
                 <button 
                   onClick={handleCancelProfile} 
                   disabled={isSavingProfile} 
-                  className="w-full sm:w-auto px-6 py-3.5 md:py-3 border border-[#0A0A0A]/20 flex justify-center items-center gap-1.5 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors rounded-sm"
+                  className="w-full sm:w-auto px-6 py-3.5 md:py-3 border border-[#0A0A0A]/20 flex justify-center items-center gap-1.5 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 hover:text-[#0A0A0A] hover:bg-[#FAF8F5] transition-colors rounded-sm"
                 >
                   <X size={14} className="md:w-4 md:h-4" /> Cancel
                 </button>
@@ -227,7 +227,7 @@ export default function AccountOverview() {
             </div>
           </div>
 
-          <div className="mt-2 md:mt-4 p-4 md:p-5 bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm">
+          <div className="mt-2 md:mt-4 p-4 md:p-5 bg-[#FAF8F5] border border-[#0A0A0A]/5 rounded-sm">
              <p className="text-[9px] md:text-[10px] font-medium tracking-wide text-[#0A0A0A]/60 leading-relaxed">
                Your account is secured via passwordless authentication. A unique verification code will be sent to your registered email address each time you log in, ensuring maximum security without the need to remember a password.
              </p>

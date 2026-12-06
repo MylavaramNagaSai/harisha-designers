@@ -81,7 +81,7 @@ function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (
       <div className="w-full lg:w-[260px] shrink-0 flex flex-col gap-3">
         <div 
           onClick={() => mainImage && onImageClick(mainImage)}
-          className="w-full aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm relative group cursor-zoom-in"
+          className="w-full aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm relative group cursor-zoom-in"
         >
           {isLoadingImages ? (
             <Loader2 className="animate-spin text-[#0A0A0A]/20" size={24} />
@@ -125,14 +125,14 @@ function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (
 
       <div className="flex-1 flex flex-col justify-start">
         <div className="mb-6">
-          <span className={`inline-block text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] mb-2 md:mb-3 border px-2 py-1 md:px-2.5 md:py-1 rounded-sm ${isCollabItem ? 'bg-purple-50 text-purple-700 border-purple-200' : 'text-[#0A0A0A]/60 border-[#0A0A0A]/10 bg-[#FAFAFA]'}`}>
+          <span className={`inline-block text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] mb-2 md:mb-3 border px-2 py-1 md:px-2.5 md:py-1 rounded-sm ${isCollabItem ? 'bg-purple-50 text-purple-700 border-purple-200' : 'text-[#0A0A0A]/60 border-[#0A0A0A]/10 bg-[#FAF8F5]'}`}>
             {brand}
           </span>
           <h3 className="text-lg md:text-xl font-medium tracking-[0.1em] text-[#0A0A0A] uppercase mb-4 md:mb-6 leading-snug">
             {title}
           </h3>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-y-4 gap-x-4 md:gap-x-8 bg-[#FAFAFA] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-y-4 gap-x-4 md:gap-x-8 bg-[#FAF8F5] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm">
             <div>
               <span className="block text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1 md:mb-1.5">Color Shade</span>
               <span className="text-[10px] md:text-xs font-bold tracking-widest text-[#0A0A0A] uppercase truncate block">{color}</span>
@@ -222,7 +222,7 @@ function OrderCard({
       <div className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col mb-4 transition-all hover:shadow-md hover:border-[#0A0A0A]/20 rounded-sm">
         
         {/* Card Header (Responsive Flex Wrap) */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center p-4 md:p-5 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50 gap-4 md:gap-0">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center p-4 md:p-5 border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50 gap-4 md:gap-0">
           <div className="flex justify-between items-start w-full md:w-auto">
             <div>
               <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1.5">
@@ -316,13 +316,13 @@ function OrderCard({
                     placeholder="AWB"
                     value={awbInput}
                     onChange={(e) => setAwbInput(e.target.value)}
-                    className="w-full border border-[#0A0A0A]/10 px-2 py-2 md:py-1.5 text-[9px] md:text-[10px] font-bold text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-[#FAFAFA] uppercase rounded-sm"
+                    className="w-full border border-[#0A0A0A]/10 px-2 py-2 md:py-1.5 text-[9px] md:text-[10px] font-bold text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-[#FAF8F5] uppercase rounded-sm"
                   />
                   <input 
                     type="date" 
                     value={dateInput}
                     onChange={(e) => setDateInput(e.target.value)}
-                    className="w-full border border-[#0A0A0A]/10 px-2 py-2 md:py-1.5 text-[9px] md:text-[10px] font-bold text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-[#FAFAFA] uppercase rounded-sm"
+                    className="w-full border border-[#0A0A0A]/10 px-2 py-2 md:py-1.5 text-[9px] md:text-[10px] font-bold text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors bg-[#FAF8F5] uppercase rounded-sm"
                   />
                 </div>
                 <button 
@@ -335,7 +335,7 @@ function OrderCard({
               </div>
             ) : activeTab === "DISPATCHED" && !isDelivered ? (
               <div className="w-full flex flex-col gap-2.5 md:gap-2">
-                <div className="grid grid-cols-2 gap-2 text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 bg-[#FAFAFA] border border-[#0A0A0A]/10 p-2 md:p-1.5 rounded-sm">
+                <div className="grid grid-cols-2 gap-2 text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60 bg-[#FAF8F5] border border-[#0A0A0A]/10 p-2 md:p-1.5 rounded-sm">
                    <span className="truncate">AWB: {order.awb || order.trackingAWB}</span>
                    <span className="truncate">ETA: {order.expectedDelivery ? new Date(order.expectedDelivery).toLocaleDateString() : 'N/A'}</span>
                 </div>
@@ -354,7 +354,7 @@ function OrderCard({
               </div>
             ) : activeTab === "RETURNS" && isReturnRequested ? (
               <div className="w-full flex flex-col gap-2.5 md:gap-2">
-                <div className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 p-2 flex justify-between items-center rounded-sm">
+                <div className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 p-2 flex justify-between items-center rounded-sm">
                   <span className="text-[8px] md:text-[9px] font-bold text-[#0A0A0A] uppercase truncate max-w-[120px] md:max-w-none">
                     {order.returnDetails?.reason || "Reason Not Specified"}
                   </span>
@@ -381,7 +381,7 @@ function OrderCard({
                 </div>
               </div>
             ) : activeTab === "APPROVED" ? (
-              <div className="w-full h-full min-h-[50px] border border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col items-center justify-center py-3 md:py-2 rounded-sm text-center">
+              <div className="w-full h-full min-h-[50px] border border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col items-center justify-center py-3 md:py-2 rounded-sm text-center">
                 <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] flex items-center gap-1.5">
                   <CheckCircle2 size={12} className="text-[#0A3622]" /> Approved
                 </span>
@@ -400,7 +400,7 @@ function OrderCard({
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-[#FAFAFA] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[85vh] overflow-hidden rounded-sm"
+              className="bg-[#FAF8F5] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[85vh] overflow-hidden rounded-sm"
             >
               <div className="bg-[#0A0A0A] text-white px-4 md:px-6 py-4 flex justify-between items-center shrink-0">
                 <div>
@@ -414,7 +414,7 @@ function OrderCard({
                 </button>
               </div>
 
-              <div className="overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8 flex flex-col gap-4 bg-[#FAFAFA]">
+              <div className="overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8 flex flex-col gap-4 bg-[#FAF8F5]">
                 {myItems.map((item: any, idx: number) => (
                   <OrderedItemDisplay 
                     key={idx} 
@@ -477,7 +477,7 @@ function OrderCard({
                         <div 
                           key={i} 
                           onClick={() => setExpandedImage(imgStr)}
-                          className="aspect-square bg-[#FAFAFA] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-sm transition-all relative group rounded-sm"
+                          className="aspect-square bg-[#FAF8F5] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-sm transition-all relative group rounded-sm"
                         >
                           <img src={imgStr} alt={`Evidence ${i+1}`} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-[#0A0A0A]/0 group-hover:bg-[#0A0A0A]/20 transition-colors flex items-center justify-center">
@@ -495,7 +495,7 @@ function OrderCard({
                 </div>
               </div>
 
-              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0 grid grid-cols-2 gap-3">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] shrink-0 grid grid-cols-2 gap-3">
                 <button
                   onClick={() => {
                     onProcessReturn(order.id, order.userId, "REJECT");
@@ -843,7 +843,7 @@ export default function AdminOrdersDashboard() {
             placeholder="SEARCH BY NAME, ID..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full border border-[#0A0A0A]/10 py-3.5 md:py-2.5 pl-10 pr-4 text-[9px] font-bold tracking-widest uppercase outline-none focus:border-[#0A3622] rounded-sm bg-white md:bg-[#FAFAFA] transition-colors shadow-sm md:shadow-none placeholder:text-[#0A0A0A]/30"
+            className="w-full border border-[#0A0A0A]/10 py-3.5 md:py-2.5 pl-10 pr-4 text-[9px] font-bold tracking-widest uppercase outline-none focus:border-[#0A3622] rounded-sm bg-white md:bg-[#FAF8F5] transition-colors shadow-sm md:shadow-none placeholder:text-[#0A0A0A]/30"
           />
         </div>
       </div>

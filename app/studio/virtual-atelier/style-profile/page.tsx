@@ -57,7 +57,7 @@ export default function StyleProfilePage() {
   });
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       <Navbar />
 
       {/* 1. HERO SECTION */}
@@ -128,7 +128,7 @@ export default function StyleProfilePage() {
         <p className="text-sm font-medium text-[#0A0A0A]/60 leading-relaxed mb-12">
           Your personal style profile is a culmination of this history—an eclectic blend of eras, adapted to your modern life. Which era speaks to your current aesthetic?
         </p>
-        <button className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
+        <button className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
           Discover Your Style DNA
         </button>
       </section>

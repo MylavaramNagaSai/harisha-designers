@@ -28,7 +28,7 @@ export default function DeveloperLogin() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
       <Navbar />
 
       <section className="flex-grow flex items-center justify-center px-6 py-32 mt-10">
@@ -40,7 +40,7 @@ export default function DeveloperLogin() {
           <div className="absolute top-0 left-0 w-full h-1 bg-[#0A0A0A]"></div>
 
           <div className="flex flex-col items-center text-center mb-10">
-            <div className="w-12 h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
+            <div className="w-12 h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
               <Terminal size={20} strokeWidth={1.5} />
             </div>
             <h1 className="text-xl font-light tracking-[0.3em] uppercase text-[#0A0A0A]">Dev Portal</h1>

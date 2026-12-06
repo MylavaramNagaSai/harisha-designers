@@ -45,7 +45,7 @@ const stats = [
 
 export default function HandEmbroideryPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-white">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-white">
       <Navbar />
 
       {/* 1. HERO SECTION */}
@@ -108,7 +108,7 @@ export default function HandEmbroideryPage() {
             className={`flex flex-col gap-12 lg:gap-20 items-center ${tech.reverse ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}
           >
             {/* Image Block */}
-            <div className="w-full lg:w-1/2 aspect-[4/5] bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center relative overflow-hidden">
+            <div className="w-full lg:w-1/2 aspect-[4/5] bg-[#FAF8F5] border border-[#0A0A0A]/10 flex items-center justify-center relative overflow-hidden">
               <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/30 text-center px-4">
                 [ {tech.imageText} ]
               </span>
@@ -132,7 +132,7 @@ export default function HandEmbroideryPage() {
       </section>
 
       {/* 4. BY THE NUMBERS (Stats) */}
-      <section className="bg-[#0A0A0A] py-24 text-[#FAFAFA] px-6 lg:px-12">
+      <section className="bg-[#0A0A0A] py-24 text-[#FAF8F5] px-6 lg:px-12">
         <div className="max-w-[1400px] mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-12 md:gap-6 text-center">
             {stats.map((stat, i) => (
@@ -144,13 +144,13 @@ export default function HandEmbroideryPage() {
                 transition={{ duration: 0.5, delay: i * 0.1 }}
                 className="flex flex-col items-center gap-4"
               >
-                <div className="text-[#FAFAFA]/40 mb-2">
+                <div className="text-[#FAF8F5]/40 mb-2">
                   {stat.icon}
                 </div>
                 <h4 className="text-4xl md:text-5xl font-light tracking-wider">
                   {stat.value}
                 </h4>
-                <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#FAFAFA]/60">
+                <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#FAF8F5]/60">
                   {stat.label}
                 </span>
               </motion.div>
@@ -168,7 +168,7 @@ export default function HandEmbroideryPage() {
           Every custom piece begins with a conversation. Let us bring your vision to life through the unparalleled artistry of Harisha Designers.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-          <Link href="/book-consult" className="px-10 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors w-full sm:w-auto">
+          <Link href="/book-consult" className="px-10 py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors w-full sm:w-auto">
             Book a Consultation
           </Link>
           <Link href="/studio/the-process/sketch-to-reality" className="px-10 py-4 bg-transparent border border-[#0A0A0A] text-[#0A0A0A] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A0A0A]/5 transition-colors flex items-center justify-center gap-3 w-full sm:w-auto">

@@ -25,7 +25,7 @@ export default function PublicReturnsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -55,7 +55,7 @@ export default function PublicReturnsPage() {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               className="bg-white border border-[#0A0A0A]/10 p-10 flex flex-col hover:border-[#0A0A0A]/30 transition-colors shadow-sm"
             >
-              <div className="w-12 h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-8">
+              <div className="w-12 h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-8">
                 {policy.icon}
               </div>
               <h3 className="text-sm font-bold uppercase tracking-widest text-[#0A0A0A] mb-4">
@@ -71,7 +71,7 @@ export default function PublicReturnsPage() {
 
       {/* Action Section */}
       <section className="py-24 px-6 lg:px-12 max-w-[1400px] mx-auto bg-white border-y border-[#0A0A0A]/5 text-center flex flex-col items-center">
-        <div className="w-16 h-16 bg-[#FAFAFA] border border-[#0A0A0A]/10 rounded-full flex items-center justify-center text-[#0A0A0A] mb-8">
+        <div className="w-16 h-16 bg-[#FAF8F5] border border-[#0A0A0A]/10 rounded-full flex items-center justify-center text-[#0A0A0A] mb-8">
           <Box size={24} strokeWidth={1.5} />
         </div>
         <h2 className="text-2xl md:text-3xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase mb-6">
@@ -82,7 +82,7 @@ export default function PublicReturnsPage() {
         </p>
         <Link 
           href="/login" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Login to Client Portal <ArrowRight size={14} />
         </Link>

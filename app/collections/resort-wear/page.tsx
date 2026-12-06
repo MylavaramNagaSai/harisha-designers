@@ -24,7 +24,7 @@ export default function ResortWearPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -90,14 +90,14 @@ export default function ResortWearPage() {
               className="group cursor-pointer flex flex-col"
             >
               {/* Image Placeholder */}
-              <div className="aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 relative overflow-hidden mb-6 flex items-center justify-center shadow-sm">
+              <div className="aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/10 relative overflow-hidden mb-6 flex items-center justify-center shadow-sm">
                 <div className="absolute inset-0 bg-white/40 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
                 <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/20">
                   Resort Lookbook
                 </span>
                 
                 {/* Quick Add Button (Hover Reveal) */}
-                <button className="absolute bottom-6 left-1/2 -translate-x-1/2 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 px-6 py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] w-[80%] shadow-xl">
+                <button className="absolute bottom-6 left-1/2 -translate-x-1/2 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 px-6 py-3 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] w-[80%] shadow-xl">
                   View Details
                 </button>
               </div>
@@ -124,7 +124,7 @@ export default function ResortWearPage() {
         </p>
         <Link 
           href="/virtual-styling" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Book a Styling Session <ArrowRight size={14} />
         </Link>

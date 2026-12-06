@@ -39,7 +39,7 @@ export default function TrackOrderPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -67,7 +67,7 @@ export default function TrackOrderPage() {
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
               className="max-w-2xl mx-auto bg-white border border-[#0A0A0A]/10 p-10 lg:p-16 shadow-[0_10px_40px_rgba(0,0,0,0.02)]"
             >
-              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-[#FAFAFA] border border-[#0A0A0A]/10 mb-8 mx-auto text-[#0A0A0A]">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-[#FAF8F5] border border-[#0A0A0A]/10 mb-8 mx-auto text-[#0A0A0A]">
                 <Search size={18} strokeWidth={1.5} />
               </div>
               <h2 className="text-2xl font-light tracking-[0.1em] text-[#0A0A0A] uppercase text-center mb-8">
@@ -96,13 +96,13 @@ export default function TrackOrderPage() {
                 <button 
                   type="submit" 
                   disabled={isSearching}
-                  className="mt-4 px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-3 disabled:opacity-50 shadow-xl w-full"
+                  className="mt-4 px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-3 disabled:opacity-50 shadow-xl w-full"
                 >
                   {isSearching ? <Loader2 size={14} className="animate-spin" /> : <>Track Shipment <ArrowRight size={14} /></>}
                 </button>
               </form>
 
-              <div className="mt-8 flex items-start gap-3 p-4 bg-[#FAFAFA] border border-[#0A0A0A]/5">
+              <div className="mt-8 flex items-start gap-3 p-4 bg-[#FAF8F5] border border-[#0A0A0A]/5">
                 <Bell size={14} className="text-[#0A0A0A]/50 flex-shrink-0 mt-0.5" />
                 <p className="text-[10px] text-[#0A0A0A]/60 leading-relaxed uppercase tracking-wider">
                   Automated dispatch notifications are sent via WhatsApp and Email. Please ensure your contact details are up to date in your Client Portal.

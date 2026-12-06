@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       <head>
         <meta charset="utf-8">
         <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #FAFAFA; margin: 0; padding: 40px 20px; }
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #FAF8F5; margin: 0; padding: 40px 20px; }
           .container { max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E5E5; }
           .content { padding: 40px; }
           .header { font-size: 14px; font-weight: 400; letter-spacing: 2px; color: #0A0A0A; text-transform: uppercase; padding-bottom: 20px; border-bottom: 1px solid #E5E5E5; margin-bottom: 30px; }

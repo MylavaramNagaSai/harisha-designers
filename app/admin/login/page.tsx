@@ -102,7 +102,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#FAFAFA] text-[#0A0A0A] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen w-full bg-[#FAF8F5] text-[#0A0A0A] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       
       {/* Responsive Ambient Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150vw] h-[150vw] max-w-[600px] max-h-[600px] bg-[#0A0A0A]/[0.02] blur-[80px] md:blur-[100px] rounded-full pointer-events-none" />
@@ -157,7 +157,7 @@ export default function AdminLogin() {
                     placeholder="••••••" 
                     required
                     disabled={isVerifying}
-                    className={`w-full bg-[#FAFAFA] border py-4 text-center text-2xl tracking-[0.75em] placeholder-[#0A0A0A]/10 outline-none transition-all duration-300 rounded-sm ${error ? 'border-red-500/50 focus:border-red-500 text-red-600' : 'border-[#0A0A0A]/10 focus:border-[#0A0A0A] text-[#0A3622]'}`}
+                    className={`w-full bg-[#FAF8F5] border py-4 text-center text-2xl tracking-[0.75em] placeholder-[#0A0A0A]/10 outline-none transition-all duration-300 rounded-sm ${error ? 'border-red-500/50 focus:border-red-500 text-red-600' : 'border-[#0A0A0A]/10 focus:border-[#0A0A0A] text-[#0A3622]'}`}
                   />
                 </div>
 
@@ -171,7 +171,7 @@ export default function AdminLogin() {
 
                 <button 
                   type="submit" disabled={isVerifying || otp.length !== 6}
-                  className="group flex items-center justify-center w-full bg-[#0A0A0A] text-[#FAFAFA] py-4.5 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all duration-500 rounded-sm shadow-md disabled:opacity-50"
+                  className="group flex items-center justify-center w-full bg-[#0A0A0A] text-[#FAF8F5] py-4.5 text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#1A1A1A] transition-all duration-500 rounded-sm shadow-md disabled:opacity-50"
                 >
                   <span className="transition-all duration-500 group-hover:tracking-[0.4em]">
                     {isVerifying ? "Verifying..." : "Authorize"}

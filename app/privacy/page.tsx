@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 export default function PrivacyPolicy() {
   return (
-    <main className="min-h-screen w-full bg-[#FAFAFA] text-[#0A0A0A] py-24 px-6 md:px-12 selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen w-full bg-[#FAF8F5] text-[#0A0A0A] py-24 px-6 md:px-12 selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       <motion.div 
         initial={{ opacity: 0, y: 15 }} 
         animate={{ opacity: 1, y: 0 }} 

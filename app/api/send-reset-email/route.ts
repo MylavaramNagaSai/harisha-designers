@@ -87,7 +87,7 @@ export async function POST(request: Request) {
                     </td>
                   </tr>
                   <tr>
-                    <td align="center" style="padding: 32px 40px; background-color: #FAFAFA; border-top: 1px solid #F0F0F0;">
+                    <td align="center" style="padding: 32px 40px; background-color: #FAF8F5; border-top: 1px solid #F0F0F0;">
                       <p style="font-size: 9px; color: #A1A1AA; letter-spacing: 0.15em; line-height: 1.6; margin: 0 0 20px 0; text-transform: uppercase;">
                         © 2026 Harisha Designers.<br>All Rights Reserved.
                       </p>

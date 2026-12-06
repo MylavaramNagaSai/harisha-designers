@@ -5,7 +5,7 @@ import ComingSoon from "@/components/ComingSoon";
 
 export default function SherwanisAndSuitsPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       <div className="pt-40 pb-20 px-6 lg:px-12 max-w-[1400px] mx-auto">

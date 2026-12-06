@@ -260,7 +260,7 @@ function PrivilegesContent() {
       </div>
 
       {/* --- REDEEM OFFLINE STORE CODE --- */}
-      <div className="bg-[#FAFAFA] border border-[#0A0A0A]/5 p-5 md:p-8 rounded-sm">
+      <div className="bg-[#FAF8F5] border border-[#0A0A0A]/5 p-5 md:p-8 rounded-sm">
         <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-3 md:mb-4">
           Redeem In-Store Points Code
         </h3>
@@ -275,7 +275,7 @@ function PrivilegesContent() {
           <button 
             type="submit" 
             disabled={isRedeeming || !redeemCode}
-            className="w-full sm:w-auto px-8 py-3.5 md:py-3 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 rounded-sm shadow-md"
+            className="w-full sm:w-auto px-8 py-3.5 md:py-3 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 rounded-sm shadow-md"
           >
             {isRedeeming ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : "Redeem Points"}
           </button>
@@ -302,7 +302,7 @@ function PrivilegesContent() {
           
           <div className="flex flex-col gap-3 md:gap-4">
             {redemptionHistory.map((item) => (
-              <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 md:p-5 lg:px-6 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm gap-3 md:gap-4 transition-colors hover:bg-white">
+              <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 md:p-5 lg:px-6 border border-[#0A0A0A]/10 bg-[#FAF8F5] rounded-sm gap-3 md:gap-4 transition-colors hover:bg-white">
                 
                 <div className="flex flex-col min-w-0">
                   <p className="text-[11px] md:text-xs font-bold text-[#0A0A0A] uppercase tracking-widest mb-1 truncate">{item.code}</p>

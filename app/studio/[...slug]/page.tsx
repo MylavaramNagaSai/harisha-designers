@@ -32,7 +32,7 @@ export default function DynamicStudioPage() {
     <>
       <Navbar />
       
-      <main className="min-h-screen bg-[#FAFAFA] relative overflow-hidden flex flex-col perspective-1000">
+      <main className="min-h-screen bg-[#FAF8F5] relative overflow-hidden flex flex-col perspective-1000">
         
         {/* --- LUXURY ATMOSPHERE (Orbs) --- */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#0A3622]/[0.02] blur-[120px] rounded-full pointer-events-none -z-10"></div>
@@ -89,7 +89,7 @@ export default function DynamicStudioPage() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-6 mt-16">
-              <Link href="/book-consult" className="px-8 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors rounded-sm shadow-xl hover:shadow-2xl">
+              <Link href="/book-consult" className="px-8 py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#0A3622] transition-colors rounded-sm shadow-xl hover:shadow-2xl">
                 Book Consultation
               </Link>
               <Link href="/studio" className="px-8 py-4 border border-[#0A0A0A]/10 text-[#0A0A0A] text-[10px] font-bold uppercase tracking-[0.2em] hover:border-[#0A0A0A] transition-colors rounded-sm">

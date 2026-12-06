@@ -207,7 +207,7 @@ export default function ContactPage() {
                         type="submit" 
                         disabled={isSubmitting}
                         // Replaced the harsh black button with a stunning Deep Emerald that hovers to an even darker shade
-                        className="px-10 py-5 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-all flex items-center gap-3 disabled:opacity-50 shadow-xl shadow-[#0A3622]/20 w-full md:w-auto justify-center rounded-sm"
+                        className="px-10 py-5 bg-[#0A3622] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-all flex items-center gap-3 disabled:opacity-50 shadow-xl shadow-[#0A3622]/20 w-full md:w-auto justify-center rounded-sm"
                       >
                         {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <>Send Message <ArrowRight size={14} /></>}
                       </motion.button>

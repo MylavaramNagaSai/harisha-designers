@@ -91,7 +91,7 @@ export default function AccessoriesDirectoryPage() {
     <>
       <Navbar />
       
-      <main className="min-h-screen bg-[#FAFAFA] relative overflow-hidden flex flex-col perspective-1000">
+      <main className="min-h-screen bg-[#FAF8F5] relative overflow-hidden flex flex-col perspective-1000">
         
         {/* --- LUXURY ATMOSPHERE (Orbs) --- */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[#0A3622]/[0.02] blur-[120px] rounded-full pointer-events-none -z-10"></div>

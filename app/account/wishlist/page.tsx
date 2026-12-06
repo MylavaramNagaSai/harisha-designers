@@ -157,7 +157,7 @@ export default function WishlistPage() {
           <motion.div 
             key="empty"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="flex flex-col items-center justify-center py-16 md:py-24 lg:py-32 text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/10 rounded-sm px-4"
+            className="flex flex-col items-center justify-center py-16 md:py-24 lg:py-32 text-center bg-[#FAF8F5] border border-dashed border-[#0A0A0A]/10 rounded-sm px-4"
           >
             <HeartOff size={28} className="text-[#0A0A0A]/20 mb-4 md:mb-6 md:w-8 md:h-8" strokeWidth={1.5} />
             <h3 className="text-[11px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-3">
@@ -166,7 +166,7 @@ export default function WishlistPage() {
             <p className="text-[9px] md:text-[10px] font-medium text-[#0A0A0A]/40 max-w-xs mb-6 md:mb-8 tracking-widest uppercase leading-relaxed">
               Curate your favorite pieces. Items added to your wishlist will appear here.
             </p>
-            <Link href="/collections" className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md">
+            <Link href="/collections" className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md">
               Discover Collections
             </Link>
           </motion.div>
@@ -181,7 +181,7 @@ export default function WishlistPage() {
               <div key={item.id} className="group flex flex-col relative">
                 
                 {/* Product Image & Hover Action Overlay */}
-                <div className="relative aspect-[3/4] bg-[#FAFAFA] overflow-hidden rounded-sm mb-3 md:mb-4 border border-[#0A0A0A]/5">
+                <div className="relative aspect-[3/4] bg-[#FAF8F5] overflow-hidden rounded-sm mb-3 md:mb-4 border border-[#0A0A0A]/5">
                   {item.image || item.productImage || (item.images && item.images[0]) ? (
                     <img 
                       src={item.image || item.productImage || item.images[0]} 
@@ -229,7 +229,7 @@ export default function WishlistPage() {
                 {/* Mobile Add to Bag Button (Visible only on mobile/tablet) */}
                 <button 
                   onClick={(e) => { e.preventDefault(); moveToBag(item); }}
-                  className="lg:hidden mt-3 w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 text-[#0A0A0A] py-2.5 text-[8px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-1.5 rounded-sm active:bg-[#0A0A0A] active:text-white transition-colors"
+                  className="lg:hidden mt-3 w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 text-[#0A0A0A] py-2.5 text-[8px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-1.5 rounded-sm active:bg-[#0A0A0A] active:text-white transition-colors"
                 >
                   <ShoppingBag size={10} /> Move to Bag
                 </button>

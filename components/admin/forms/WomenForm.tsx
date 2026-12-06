@@ -285,7 +285,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
               disabled={!!collabName}
               className={`border-b py-2 md:pb-3 text-sm md:text-base font-medium outline-none transition-colors w-full placeholder:font-normal placeholder:text-[#0A0A0A]/30 ${
                 collabName 
-                  ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
+                  ? 'bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
                   : 'bg-transparent border-[#0A0A0A]/20 text-[#0A0A0A] focus:border-[#0A0A0A]'
               }`} 
             />
@@ -324,7 +324,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             )}
 
             {!activeColor ? (
-              <div className="py-12 md:py-16 flex flex-col items-center justify-center text-center bg-[#FAFAFA] border border-dashed border-[#0A0A0A]/20 rounded-sm">
+              <div className="py-12 md:py-16 flex flex-col items-center justify-center text-center bg-[#FAF8F5] border border-dashed border-[#0A0A0A]/20 rounded-sm">
                 <Palette className="text-[#0A0A0A]/20 mb-3" size={24} />
                 <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">No Colors Configured</span>
                 <span className="text-[8px] md:text-[9px] mt-1 text-[#0A0A0A]/30 px-4 leading-relaxed">Add a color variant on the right to unlock image uploads.</span>
@@ -332,7 +332,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
                 {[0, 1, 2, 3, 4].map((index) => (
-                  <div key={`${activeColor}-${index}`} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
+                  <div key={`${activeColor}-${index}`} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAF8F5] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
                     {variantImages[activeColor]?.previews[index] ? (
                       <>
                         <img src={variantImages[activeColor].previews[index]} alt={`Preview ${index}`} className="w-full h-full object-cover" />
@@ -381,7 +381,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             
             <div className="flex flex-col gap-4 md:gap-5">
               {specs.map((spec, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAFAFA] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
+                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAF8F5] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
                   <div className="flex-1 flex flex-col gap-2">
                     <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Fit)</label>
                     <input 
@@ -455,7 +455,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-[#0A0A0A]/5 pt-4 gap-3 sm:gap-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">HEX:</span>
-                    <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{newColorHex.toUpperCase()}</span>
+                    <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] bg-[#FAF8F5] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">{newColorHex.toUpperCase()}</span>
                   </div>
                   <button 
                     type="button"
@@ -572,7 +572,7 @@ export default function WomenForm({ category, collabName }: WomenFormProps) {
             </div>
 
             {Object.keys(sizeInventory).length > 0 && (
-              <div className="mt-3 md:mt-4 p-4 md:p-5 bg-[#FAFAFA] border border-[#0A0A0A]/10 flex flex-col gap-3 md:gap-4 shadow-sm rounded-sm">
+              <div className="mt-3 md:mt-4 p-4 md:p-5 bg-[#FAF8F5] border border-[#0A0A0A]/10 flex flex-col gap-3 md:gap-4 shadow-sm rounded-sm">
                 <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-1">Set Inventory Levels</label>
                 <div className="grid grid-cols-2 gap-x-4 md:gap-x-6 gap-y-3 md:gap-y-4">
                   {Object.keys(sizeInventory).map(size => (

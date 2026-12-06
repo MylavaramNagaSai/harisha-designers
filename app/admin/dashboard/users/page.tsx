@@ -223,7 +223,7 @@ export default function UsersDirectoryPage() {
                 {client.role !== "ADMIN" && (
                   <button 
                     onClick={() => setUserToDelete(client.id)}
-                    className="absolute top-5 right-5 text-[#0A0A0A]/30 hover:text-red-600 transition-colors bg-[#FAFAFA] p-2 rounded-sm border border-[#0A0A0A]/5"
+                    className="absolute top-5 right-5 text-[#0A0A0A]/30 hover:text-red-600 transition-colors bg-[#FAF8F5] p-2 rounded-sm border border-[#0A0A0A]/5"
                     title="Purge Profile"
                   >
                     <Trash2 size={14} />
@@ -296,7 +296,7 @@ export default function UsersDirectoryPage() {
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse min-w-[1100px]">
                 <thead>
-                  <tr className="border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
+                  <tr className="border-b border-[#0A0A0A]/10 bg-[#FAF8F5]">
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Client Profile & ID</th>
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Contact Details</th>
                     <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Default Address</th>
@@ -311,7 +311,7 @@ export default function UsersDirectoryPage() {
                     <motion.tr 
                       initial={{ opacity: 0 }} animate={{ opacity: 1 }} 
                       key={client.id} 
-                      className="hover:bg-[#FAFAFA] transition-colors group"
+                      className="hover:bg-[#FAF8F5] transition-colors group"
                     >
                       {/* CLIENT PROFILE & MAPPED FIREBASE ID */}
                       <td className="py-6 px-6">

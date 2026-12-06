@@ -231,7 +231,7 @@ export default function CustomDesignInbox() {
                 <div>
                   <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5 md:mb-2">Vision & Occasion</span>
                   <p className="text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A] mb-3">Occasion: <span className="text-[#0A0A0A]/60">{displayOccasion}</span></p>
-                  <div className="bg-[#FAFAFA] p-4 md:p-5 text-xs md:text-sm leading-relaxed text-[#0A0A0A] border border-[#0A0A0A]/5 rounded-sm whitespace-pre-wrap">
+                  <div className="bg-[#FAF8F5] p-4 md:p-5 text-xs md:text-sm leading-relaxed text-[#0A0A0A] border border-[#0A0A0A]/5 rounded-sm whitespace-pre-wrap">
                     {displayDesc}
                   </div>
                 </div>
@@ -268,7 +268,7 @@ export default function CustomDesignInbox() {
                         if (displayVal === "N/A" || displayVal.trim() === "") return null;
 
                         return (
-                          <div key={key} className="flex flex-col gap-1 bg-[#FAFAFA] p-3 border border-[#0A0A0A]/5 rounded-sm justify-center">
+                          <div key={key} className="flex flex-col gap-1 bg-[#FAF8F5] p-3 border border-[#0A0A0A]/5 rounded-sm justify-center">
                             <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 truncate" title={displayKey}>
                               {displayKey}
                             </span>
@@ -296,7 +296,7 @@ export default function CustomDesignInbox() {
                   {Array.isArray(req.images) && req.images.map((img, i) => {
                     if (!img || !img.url) return null;
                     return (
-                      <div key={`img-${i}`} className="flex-shrink-0 w-24 h-32 md:w-32 md:h-40 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm overflow-hidden group relative shadow-sm">
+                      <div key={`img-${i}`} className="flex-shrink-0 w-24 h-32 md:w-32 md:h-40 border border-[#0A0A0A]/10 bg-[#FAF8F5] rounded-sm overflow-hidden group relative shadow-sm">
                         {img.type === 'file' || !img.type ? (
                           <a href={img.url} target="_blank" rel="noreferrer" title={safeRender(img.description)}>
                             <img src={img.url} alt={`Inspiration ${i}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -318,7 +318,7 @@ export default function CustomDesignInbox() {
                   {Array.isArray(req.workImages) && req.workImages.map((img, i) => {
                     if (!img || !img.url) return null;
                     return (
-                      <div key={`work-${i}`} className="flex-shrink-0 w-24 h-32 md:w-32 md:h-40 border border-[#0A0A0A]/10 bg-[#FAFAFA] rounded-sm overflow-hidden group relative shadow-sm">
+                      <div key={`work-${i}`} className="flex-shrink-0 w-24 h-32 md:w-32 md:h-40 border border-[#0A0A0A]/10 bg-[#FAF8F5] rounded-sm overflow-hidden group relative shadow-sm">
                         <a href={img.url} target="_blank" rel="noreferrer" title={safeRender(img.description)}>
                           <img src={img.url} alt={`Reference ${i}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                           <div className="absolute inset-0 bg-[#0A0A0A]/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
@@ -354,7 +354,7 @@ export default function CustomDesignInbox() {
               </div>
 
               {/* FOOTER: Production Tracking */}
-              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between bg-[#FAFAFA] p-4 md:p-5 border border-[#0A0A0A]/10 rounded-sm gap-4 mt-auto">
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between bg-[#FAF8F5] p-4 md:p-5 border border-[#0A0A0A]/10 rounded-sm gap-4 mt-auto">
                 
                 {/* FIX: Smart mobile stacking for status blocks */}
                 <div className="flex flex-col sm:flex-row sm:divide-x divide-[#0A0A0A]/10 w-full lg:w-auto gap-3 sm:gap-0">
@@ -386,7 +386,7 @@ export default function CustomDesignInbox() {
         })}
 
         {requests.length === 0 && (
-          <div className="py-24 md:py-32 text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#0A0A0A]/40 border border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] rounded-sm shadow-sm">
+          <div className="py-24 md:py-32 text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#0A0A0A]/40 border border-dashed border-[#0A0A0A]/20 bg-[#FAF8F5] rounded-sm shadow-sm">
             No atelier submissions received yet.
           </div>
         )}

@@ -224,14 +224,14 @@ export default function SignUpPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       <div className="pt-28 md:pt-40 pb-20 px-4 sm:px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 xl:gap-32">
         
         <div className="flex flex-col justify-center text-center lg:text-left mt-4 lg:mt-0">
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/50 mb-4 md:mb-6 block">
-            The Inner Circle
+            Harisha Designers Team
           </span>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#0A0A0A] mb-6 md:mb-8 leading-[1.1]">
             Create Your <br className="hidden md:block" /> Private Account.
@@ -319,7 +319,7 @@ export default function SignUpPage() {
                         placeholder="ENTER 4-DIGIT EMAIL CODE" 
                         className="w-full bg-transparent py-2 pr-20 text-xs font-bold tracking-[0.6em] text-[#0A0A0A] placeholder-[#0A0A0A]/30 outline-none" 
                       />
-                      <button onClick={handleVerifyEmail} className="absolute right-0 bottom-1.5 px-3 py-1.5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors">Confirm</button>
+                      <button onClick={handleVerifyEmail} className="absolute right-0 bottom-1.5 px-3 py-1.5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] rounded-sm hover:bg-[#1A1A1A] transition-colors">Confirm</button>
                     </div>
                   </motion.div>
                 )}
@@ -358,7 +358,7 @@ export default function SignUpPage() {
               whileHover={canSubmit ? { scale: 1.01 } : {}} 
               whileTap={canSubmit ? { scale: 0.98 } : {}} 
               disabled={!canSubmit || isSubmitting} 
-              className={`w-full mt-4 py-4 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${canSubmit ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
+              className={`w-full mt-4 py-4 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${canSubmit ? "bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A] cursor-pointer shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
             >
               {isSubmitting ? "Generating Profile..." : canSubmit ? "Complete Registration" : "Verification Required"}
             </motion.button>

@@ -84,7 +84,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
             <motion.div
               animate={{ x: ["0%", "-50%"] }}
               transition={{ ease: "linear", duration: 40, repeat: Infinity }}
-              className="flex whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.25em] text-[#FAFAFA]/90"
+              className="flex whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.25em] text-[#FAF8F5]/90"
             >
               {[...Array(6)].map((_, i) => (
                 <span key={i} className="mx-8 flex items-center gap-3">
@@ -97,7 +97,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
 
           {/* Reviews Grid */}
           {reviews.length === 0 ? (
-            <div className="py-24 flex flex-col items-center justify-center text-center bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm">
+            <div className="py-24 flex flex-col items-center justify-center text-center bg-[#FAF8F5] border border-[#0A0A0A]/5 rounded-sm">
               <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">No reviews yet for this piece.</span>
             </div>
           ) : (
@@ -106,7 +106,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
                 <div key={review.id} className="bg-white border border-[#0A0A0A]/10 rounded-sm shadow-[0_8px_30px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-shadow flex flex-col overflow-hidden">
                   
                   {/* 1. Reviewer Meta (Top) */}
-                  <div className="flex justify-between items-start p-6 bg-[#FAFAFA]/50 border-b border-[#0A0A0A]/5">
+                  <div className="flex justify-between items-start p-6 bg-[#FAF8F5]/50 border-b border-[#0A0A0A]/5">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-white border border-[#0A0A0A]/10 flex items-center justify-center shrink-0 shadow-sm">
                         <User size={14} className="text-[#0A0A0A]/40" />
@@ -130,7 +130,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
                         <div 
                           key={i} 
                           onClick={() => setExpandedImage(img)}
-                          className="w-full shrink-0 aspect-square sm:aspect-[4/5] bg-[#FAFAFA] relative group cursor-zoom-in snap-center overflow-hidden"
+                          className="w-full shrink-0 aspect-square sm:aspect-[4/5] bg-[#FAF8F5] relative group cursor-zoom-in snap-center overflow-hidden"
                         >
                           <img 
                             src={img} 

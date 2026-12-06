@@ -75,7 +75,7 @@ const generateDetailedOrderCard = (order: any) => {
   }
 
   return `
-    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px; margin-bottom: 24px; background-color: #fafafa; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px; margin-bottom: 24px; background-color: #FAF8F5; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
       
       <!-- HEADER -->
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e5e7eb; padding-bottom: 12px; margin-bottom: 12px;">

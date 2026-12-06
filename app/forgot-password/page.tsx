@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       <div className="pt-32 md:pt-40 pb-20 px-4 sm:px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 xl:gap-32 h-[calc(100vh-80px)] items-center">
@@ -121,7 +121,7 @@ export default function ForgotPasswordPage() {
               whileHover={{ scale: 1.01 }} 
               whileTap={{ scale: 0.98 }} 
               disabled={isSubmitting || statusSuccess !== null} 
-              className={`w-full mt-2 py-4 md:py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${isSubmitting || statusSuccess !== null ? "bg-[#0A0A0A]/80 text-[#FAFAFA] cursor-not-allowed" : "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] cursor-pointer shadow-xl"}`}
+              className={`w-full mt-2 py-4 md:py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${isSubmitting || statusSuccess !== null ? "bg-[#0A0A0A]/80 text-[#FAF8F5] cursor-not-allowed" : "bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A] cursor-pointer shadow-xl"}`}
             >
               {isSubmitting ? "Authorizing..." : statusSuccess ? "Email Sent" : "Send Reset Link"}
             </motion.button>

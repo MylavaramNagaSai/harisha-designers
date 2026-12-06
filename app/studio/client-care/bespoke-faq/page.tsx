@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 
 export default function StudioPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       <section className="pt-40 pb-20 px-6 lg:px-12 max-w-[1600px] mx-auto flex flex-col items-center justify-center text-center min-h-[70vh]">

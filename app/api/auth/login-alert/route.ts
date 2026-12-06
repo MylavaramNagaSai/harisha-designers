@@ -1,81 +1,143 @@
-import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { NextResponse } from "next/server";
+import nodemailer from "nodemailer";
+import { buildAtelierEmail, getHarishaLogoAsset } from "@/lib/emailTemplate";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const escapeHtml = (str: string) =>
+  str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email, device, userAgent } = body;
+    const { email, device } = body;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
 
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return NextResponse.json(
+        { error: "A valid email address is required" },
+        { status: 400 }
+      );
     }
 
     // --- SECURELY EXTRACT IP ADDRESS ---
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const realIp = req.headers.get('x-real-ip');
-    const ipAddress = forwardedFor ? forwardedFor.split(',')[0] : (realIp || 'Unknown IP Address');
+    const forwardedFor = req.headers.get("x-forwarded-for");
+    const realIp = req.headers.get("x-real-ip");
+    const rawIp = forwardedFor
+      ? forwardedFor.split(",")[0].trim()
+      : realIp?.trim() || "Unknown IP Address";
 
-    // Get current time formatted beautifully for India Standard Time
-    const time = new Date().toLocaleString('en-IN', { 
-      timeZone: 'Asia/Kolkata', 
-      dateStyle: 'full', 
-      timeStyle: 'long' 
+    // Current time formatted for India Standard Time
+    const time = new Date().toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "full",
+      timeStyle: "medium",
     });
 
-    // --- CONFIGURE YOUR EMAIL SMTP ---
-    // Updated to match your exact .env.local variable names!
+    const safeTime = escapeHtml(time);
+    const safeDevice = escapeHtml(String(device || "Web Browser").trim());
+    const safeIp = escapeHtml(rawIp);
+
+    // --- CONFIGURE EMAIL SMTP ---
     const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
+      host: "smtp.gmail.com",
       port: 465,
       secure: true,
       auth: {
-        user: process.env.EMAIL_USER, 
-        pass: process.env.EMAIL_APP_PASSWORD, 
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_APP_PASSWORD,
       },
     });
 
-    // --- EMAIL TEMPLATE ---
+    // --- LOAD SHARED ATELIER LOGO & MASTER TEMPLATE ---
+    const { logoSrc, attachments } = getHarishaLogoAsset();
+
+    const loginDetailsHtml = `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAF8F5; border: 1px solid #EAE4D9; border-radius: 6px; overflow: hidden;">
+        <tr>
+          <td style="padding: 14px 20px; border-bottom: 1px solid #EAE4D9; background-color: #F4F0E8;">
+            <span style="font-size: 9px; font-weight: 700; letter-spacing: 0.25em; color: #0A3622; text-transform: uppercase;">
+              Session Details
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 18px 20px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding: 0 0 12px 0; border-bottom: 1px solid #EFEAE0;">
+                  <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: #8A8175; text-transform: uppercase; margin-bottom: 4px;">
+                    Date &amp; Time (IST)
+                  </span>
+                  <span style="display: block; font-size: 13px; font-weight: 600; color: #0A0A0A; line-height: 1.5;">
+                    ${safeTime}
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 12px 0; border-bottom: 1px solid #EFEAE0;">
+                  <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: #8A8175; text-transform: uppercase; margin-bottom: 4px;">
+                    Device
+                  </span>
+                  <span style="display: block; font-size: 13px; font-weight: 600; color: #0A0A0A; line-height: 1.5;">
+                    ${safeDevice}
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 12px 0 0 0;">
+                  <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: #8A8175; text-transform: uppercase; margin-bottom: 4px;">
+                    IP Address
+                  </span>
+                  <span style="display: block; font-size: 13px; font-weight: 600; color: #0A0A0A; font-family: 'Courier New', Courier, monospace; letter-spacing: 0.05em;">
+                    ${safeIp}
+                  </span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    `;
+
+    const html = buildAtelierEmail({
+      badge: "Security Alert",
+      title: "New Account Login",
+      message:
+        "We noticed a new sign-in to your Harisha Designers Atelier account. If this was you, no further action is needed.",
+      bodyHtml: loginDetailsHtml,
+      ctaLabel: "Contact Client Care",
+      ctaUrl: "https://www.harishadesigners.com/account/support",
+      footnote:
+        "If you did not authorize this login, please secure your account immediately and reach out to our Atelier Client Care team.",
+      logoSrc,
+    });
+
     const mailOptions = {
       from: `"Harisha Designers Security" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: 'Security Alert: New Login to Your Atelier Account',
-      html: `
-        <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background-color: #FAFAFA; border: 1px solid #EAEAEA;">
-          <h2 style="font-weight: 300; letter-spacing: 2px; text-transform: uppercase; color: #0A0A0A; border-bottom: 1px solid #EAEAEA; padding-bottom: 20px;">
-            Security Alert
-          </h2>
-          <p style="color: #4A4A4A; font-size: 14px; line-height: 1.6; margin-top: 30px;">
-            Hello,
-          </p>
-          <p style="color: #4A4A4A; font-size: 14px; line-height: 1.6;">
-            We noticed a new login to your Harisha Designers Atelier account. If this was you, you can safely ignore this email.
-          </p>
-          
-          <div style="background-color: #FFFFFF; border: 1px solid #EAEAEA; padding: 20px; margin: 30px 0;">
-            <p style="margin: 0 0 10px 0; font-size: 12px; color: #888888; text-transform: uppercase; letter-spacing: 1px;">Login Details</p>
-            <p style="margin: 5px 0; color: #0A0A0A; font-size: 14px;"><strong>Date & Time:</strong> ${time}</p>
-            <p style="margin: 5px 0; color: #0A0A0A; font-size: 14px;"><strong>Device Type:</strong> ${device}</p>
-            <p style="margin: 5px 0; color: #0A0A0A; font-size: 14px;"><strong>IP Address:</strong> ${ipAddress}</p>
-          </div>
-
-          <p style="color: #4A4A4A; font-size: 14px; line-height: 1.6;">
-            If you did not authorize this login, please secure your account immediately and contact client care.
-          </p>
-          
-          <div style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #EAEAEA;">
-            <p style="font-size: 10px; color: #888888; text-transform: uppercase; letter-spacing: 1px;">
-              Harisha Designers • The Atelier
-            </p>
-          </div>
-        </div>
-      `,
+      to: normalizedEmail,
+      subject: "Security Alert: New Login to Your Atelier Account",
+      html,
+      attachments,
     };
 
     await transporter.sendMail(mailOptions);
 
-    return NextResponse.json({ success: true, message: 'Alert sent successfully' }, { status: 200 });
+    return NextResponse.json(
+      { success: true, message: "Alert sent successfully" },
+      { status: 200 }
+    );
   } catch (error) {
-    console.error('Error sending login alert:', error);
-    return NextResponse.json({ error: 'Failed to send alert' }, { status: 500 });
+    console.error("Error sending login alert:", error);
+    return NextResponse.json(
+      { error: "Failed to send alert" },
+      { status: 500 }
+    );
   }
 }

@@ -53,14 +53,14 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
       if (!legacyTotal) return null;
       return (
         <div className="bg-white border border-[#0A0A0A]/5 rounded-sm overflow-hidden mt-4">
-          <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/5 px-3 py-2 text-[7px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Bill Breakdown</div>
+          <div className="bg-[#FAF8F5] border-b border-[#0A0A0A]/5 px-3 py-2 text-[7px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Bill Breakdown</div>
           <div className="flex justify-between items-center px-3 py-2 text-[8px] sm:text-[9px] font-medium text-[#0A0A0A]/70 uppercase"><span className="truncate pr-3 sm:pr-4">Base Outfit Total</span><span className="shrink-0 text-[#0A0A0A]">₹{Number(legacyTotal || 0).toLocaleString('en-IN')}</span></div>
         </div>
       );
     }
     return (
       <div className="bg-white border border-[#0A0A0A]/5 rounded-sm overflow-hidden mt-4">
-        <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/5 px-3 py-2 text-[7px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Bill Breakdown</div>
+        <div className="bg-[#FAF8F5] border-b border-[#0A0A0A]/5 px-3 py-2 text-[7px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">Bill Breakdown</div>
         <div className="flex flex-col divide-y divide-[#0A0A0A]/5">
            {items.map((item, i) => {
              if (item && typeof item === 'object') {
@@ -177,7 +177,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
 
                     <div>
                       <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1.5 md:mb-2">Production Tracking</span>
-                      <div className="bg-[#FAFAFA] border border-[#0A0A0A]/5 p-3 md:p-4 rounded-sm mb-4">
+                      <div className="bg-[#FAF8F5] border border-[#0A0A0A]/5 p-3 md:p-4 rounded-sm mb-4">
                         <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A]/40 mb-1 md:mb-1.5">Artisan: <span className="text-[#0A0A0A]">{displayArtisan}</span></p>
                         <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A]/40">Contact: {displayArtisanPhone}</p>
                       </div>
@@ -188,7 +188,7 @@ export default function BespokeGrid({ loading, orders, onStatusChange, onEdit, o
                   </div>
 
                   {/* Financial & Status Footer */}
-                  <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between bg-[#FAFAFA] p-4 md:p-5 border border-[#0A0A0A]/10 rounded-sm gap-4 mt-auto">
+                  <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between bg-[#FAF8F5] p-4 md:p-5 border border-[#0A0A0A]/10 rounded-sm gap-4 mt-auto">
                     
                     <div className="grid grid-cols-3 divide-x divide-[#0A0A0A]/10 w-full lg:w-auto">
                       <div className="flex flex-col gap-1 pr-3 sm:pr-6 lg:pr-8">

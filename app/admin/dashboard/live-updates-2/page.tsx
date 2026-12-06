@@ -156,7 +156,7 @@ export default function LiveUpdatesTwoPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="e.g. FLASH SALE: 20% off all Bridal Wear this weekend! Type your message here..."
-              className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 p-4 md:p-5 text-xs md:text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors rounded-sm resize-none placeholder:text-[#0A0A0A]/30"
+              className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 p-4 md:p-5 text-xs md:text-sm font-medium text-[#0A0A0A] outline-none focus:border-[#0A3622] transition-colors rounded-sm resize-none placeholder:text-[#0A0A0A]/30"
             />
             
             <div className="flex justify-end mt-4 md:mt-5">
@@ -193,7 +193,7 @@ export default function LiveUpdatesTwoPage() {
                 {history.length === 0 ? (
                   <motion.div 
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    className="text-center py-12 md:py-16 bg-[#FAFAFA] border border-[#0A0A0A]/10 border-dashed rounded-sm"
+                    className="text-center py-12 md:py-16 bg-[#FAF8F5] border border-[#0A0A0A]/10 border-dashed rounded-sm"
                   >
                     <p className="text-[9px] md:text-[10px] uppercase tracking-widest text-[#0A0A0A]/40 font-bold">
                       No announcements currently scrolling.
@@ -206,7 +206,7 @@ export default function LiveUpdatesTwoPage() {
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0, scale: 0.95 }}
                       key={item.id} 
-                      className="bg-[#FAFAFA] border border-[#0A0A0A]/5 p-4 md:p-5 flex flex-row items-center justify-between rounded-sm group hover:border-[#0A0A0A]/10 transition-colors gap-4 md:gap-6"
+                      className="bg-[#FAF8F5] border border-[#0A0A0A]/5 p-4 md:p-5 flex flex-row items-center justify-between rounded-sm group hover:border-[#0A0A0A]/10 transition-colors gap-4 md:gap-6"
                     >
                       <div className="flex flex-col gap-1 md:gap-1.5 flex-1 overflow-hidden">
                         <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/40">

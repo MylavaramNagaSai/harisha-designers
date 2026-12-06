@@ -57,7 +57,7 @@ export default function CareersPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -123,7 +123,7 @@ export default function CareersPage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.05, duration: 0.4 }}
-              className="group flex flex-col md:flex-row md:items-center justify-between p-8 border-b border-[#0A0A0A]/5 hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+              className="group flex flex-col md:flex-row md:items-center justify-between p-8 border-b border-[#0A0A0A]/5 hover:bg-[#FAF8F5] transition-colors cursor-pointer"
             >
               <div className="flex flex-col gap-2 mb-6 md:mb-0">
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
@@ -162,7 +162,7 @@ export default function CareersPage() {
         </p>
         <a 
           href="mailto:careers@harishadesigners.com" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           <Mail size={16} strokeWidth={1.5} /> Submit General Application
         </a>

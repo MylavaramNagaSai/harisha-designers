@@ -84,7 +84,7 @@ export default function StylistChatPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-[#FAFAFA] flex flex-col">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-[#FAF8F5] flex flex-col">
       <Navbar />
 
       {/* HEADER SECTION */}
@@ -117,9 +117,9 @@ export default function StylistChatPage() {
         <div className="flex-1 bg-white border border-[#0A0A0A]/10 rounded-sm shadow-sm flex flex-col overflow-hidden">
           
           {/* Top Info Bar */}
-          <div className="h-14 border-b border-[#0A0A0A]/10 bg-[#FAFAFA] flex items-center justify-between px-6 shrink-0">
+          <div className="h-14 border-b border-[#0A0A0A]/10 bg-[#FAF8F5] flex items-center justify-between px-6 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#0A0A0A] text-[#FAFAFA] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#0A0A0A] text-[#FAF8F5] flex items-center justify-center">
                 <Sparkles size={14} />
               </div>
               <div>
@@ -136,7 +136,7 @@ export default function StylistChatPage() {
           <div className="flex-1 overflow-y-auto p-6 md:p-8 flex flex-col gap-6 bg-white custom-scrollbar">
             
             <div className="text-center pb-4">
-              <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/30 bg-[#FAFAFA] px-4 py-1 rounded-full">
+              <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/30 bg-[#FAF8F5] px-4 py-1 rounded-full">
                 Today
               </span>
             </div>
@@ -152,8 +152,8 @@ export default function StylistChatPage() {
                   <div 
                     className={`max-w-[85%] md:max-w-[70%] p-4 text-sm font-medium leading-relaxed tracking-wide ${
                       msg.sender === "user" 
-                        ? "bg-[#0A0A0A] text-[#FAFAFA] rounded-l-xl rounded-tr-xl" 
-                        : "bg-[#FAFAFA] text-[#0A0A0A] border border-[#0A0A0A]/10 rounded-r-xl rounded-tl-xl"
+                        ? "bg-[#0A0A0A] text-[#FAF8F5] rounded-l-xl rounded-tr-xl" 
+                        : "bg-[#FAF8F5] text-[#0A0A0A] border border-[#0A0A0A]/10 rounded-r-xl rounded-tl-xl"
                     }`}
                   >
                     {msg.text}
@@ -172,7 +172,7 @@ export default function StylistChatPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className="flex flex-col items-start"
               >
-                <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 rounded-r-xl rounded-tl-xl p-4 flex items-center gap-2">
+                <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 rounded-r-xl rounded-tl-xl p-4 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-[#0A0A0A]/40 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
                   <span className="w-1.5 h-1.5 bg-[#0A0A0A]/40 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
                   <span className="w-1.5 h-1.5 bg-[#0A0A0A]/40 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
@@ -190,7 +190,7 @@ export default function StylistChatPage() {
           <div className="p-4 border-t border-[#0A0A0A]/10 bg-white shrink-0">
             <form 
               onSubmit={handleSendMessage} 
-              className="flex items-center gap-3 bg-[#FAFAFA] border border-[#0A0A0A]/10 p-2 rounded-sm focus-within:border-[#0A0A0A]/40 transition-colors"
+              className="flex items-center gap-3 bg-[#FAF8F5] border border-[#0A0A0A]/10 p-2 rounded-sm focus-within:border-[#0A0A0A]/40 transition-colors"
             >
               <button type="button" className="p-2 text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors">
                 <Paperclip size={18} strokeWidth={1.5} />
@@ -208,7 +208,7 @@ export default function StylistChatPage() {
               <button 
                 type="submit" 
                 disabled={!inputText.trim()}
-                className="w-10 h-10 flex items-center justify-center bg-[#0A0A0A] text-[#FAFAFA] disabled:bg-[#0A0A0A]/20 disabled:text-[#FAFAFA]/50 transition-colors rounded-sm"
+                className="w-10 h-10 flex items-center justify-center bg-[#0A0A0A] text-[#FAF8F5] disabled:bg-[#0A0A0A]/20 disabled:text-[#FAF8F5]/50 transition-colors rounded-sm"
               >
                 <Send size={16} strokeWidth={1.5} className="ml-1" />
               </button>

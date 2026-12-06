@@ -281,7 +281,7 @@ export default function CollabInventoryPage() {
                   
                   {/* 1. PRODUCT INFO (Mobile Top / Desktop Col-5) */}
                   <div className="p-4 md:p-5 xl:p-6 xl:col-span-5 flex items-start sm:items-center gap-4 border-b xl:border-b-0 xl:border-r border-[#0A0A0A]/5">
-                    <div className="w-16 h-20 md:w-20 md:h-24 bg-[#FAFAFA] rounded-sm overflow-hidden shrink-0 border border-[#0A0A0A]/5 flex items-center justify-center">
+                    <div className="w-16 h-20 md:w-20 md:h-24 bg-[#FAF8F5] rounded-sm overflow-hidden shrink-0 border border-[#0A0A0A]/5 flex items-center justify-center">
                       {mainImage ? (
                         <img src={mainImage} alt={product.title} className="w-full h-full object-cover" />
                       ) : (
@@ -298,7 +298,7 @@ export default function CollabInventoryPage() {
                         {product.title}
                       </h3>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] bg-[#FAFAFA] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">
+                        <span className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] bg-[#FAF8F5] px-2 py-1 rounded-sm border border-[#0A0A0A]/10">
                           {product.department} / {product.category}
                         </span>
                         {isApproved ? (
@@ -315,7 +315,7 @@ export default function CollabInventoryPage() {
                   </div>
 
                   {/* 2. SPLIT GRID ON MOBILE (Inventory + Pricing) / Desktop Col-5 */}
-                  <div className="grid grid-cols-2 xl:grid-cols-5 xl:col-span-5 border-b xl:border-b-0 xl:border-r border-[#0A0A0A]/5 bg-[#FAFAFA]/30 xl:bg-transparent">
+                  <div className="grid grid-cols-2 xl:grid-cols-5 xl:col-span-5 border-b xl:border-b-0 xl:border-r border-[#0A0A0A]/5 bg-[#FAF8F5]/30 xl:bg-transparent">
                     
                     {/* Live Sizes & Stock */}
                     <div className="p-4 md:p-5 xl:p-6 xl:col-span-3 border-r xl:border-r-0 border-[#0A0A0A]/5 flex flex-col justify-center">
@@ -370,7 +370,7 @@ export default function CollabInventoryPage() {
                   </div>
 
                   {/* 3. ACTIONS (Mobile Bottom Row / Desktop Far Right) */}
-                  <div className="p-3 md:p-4 xl:p-6 xl:col-span-2 flex items-center justify-end gap-2 md:gap-3 bg-[#FAFAFA]/50 xl:bg-transparent">
+                  <div className="p-3 md:p-4 xl:p-6 xl:col-span-2 flex items-center justify-end gap-2 md:gap-3 bg-[#FAF8F5]/50 xl:bg-transparent">
                     <button 
                       onClick={() => openEditModal(product)}
                       className="flex-1 xl:flex-none xl:w-10 h-10 flex items-center justify-center gap-2 bg-white xl:bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] rounded-sm xl:rounded-full hover:bg-[#0A0A0A] hover:text-white transition-all shadow-sm"
@@ -410,7 +410,7 @@ export default function CollabInventoryPage() {
               className="relative w-full max-w-2xl bg-white shadow-2xl rounded-sm border border-[#0A0A0A]/10 overflow-hidden z-10 flex flex-col max-h-[95vh] sm:max-h-[90vh]"
             >
               {/* Modal Header */}
-              <div className="flex justify-between items-center p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0">
+              <div className="flex justify-between items-center p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAF8F5] shrink-0">
                 <div className="flex flex-col">
                   <h2 className="text-sm md:text-base font-light tracking-[0.2em] text-[#0A0A0A] uppercase flex items-center gap-2">
                     <Edit2 size={14} /> Edit Product Console
@@ -435,7 +435,7 @@ export default function CollabInventoryPage() {
                 </div>
 
                 {/* Standard Pricing Edit */}
-                <div className="grid grid-cols-2 gap-4 md:gap-6 bg-[#FAFAFA] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm">
+                <div className="grid grid-cols-2 gap-4 md:gap-6 bg-[#FAF8F5] p-4 md:p-5 border border-[#0A0A0A]/5 rounded-sm">
                   <div className="flex flex-col gap-2">
                     <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">Actual MRP (₹)</label>
                     <input 
@@ -453,7 +453,7 @@ export default function CollabInventoryPage() {
                 </div>
 
                 {/* Flash Sale Edit */}
-                <div className={`border p-5 md:p-6 rounded-sm transition-colors ${editForm.isFlashSale ? 'border-red-200 bg-red-50/50' : 'border-[#0A0A0A]/10 bg-[#FAFAFA]/50'}`}>
+                <div className={`border p-5 md:p-6 rounded-sm transition-colors ${editForm.isFlashSale ? 'border-red-200 bg-red-50/50' : 'border-[#0A0A0A]/10 bg-[#FAF8F5]/50'}`}>
                   <div className="flex justify-between items-center mb-4 md:mb-6">
                     <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] flex items-center gap-2 text-[#0A0A0A]">
                       <Clock size={14} className={editForm.isFlashSale ? "text-red-500" : "text-[#0A0A0A]/40"} /> Temporary Flash Sale
@@ -501,7 +501,7 @@ export default function CollabInventoryPage() {
                             type="number" 
                             value={editForm.sizes[size]} 
                             onChange={(e) => setEditForm({...editForm, sizes: {...editForm.sizes, [size]: e.target.value}})}
-                            className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-1.5 rounded-sm text-xs md:text-sm font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A] text-center" 
+                            className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-1.5 rounded-sm text-xs md:text-sm font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A] text-center" 
                           />
                         </div>
                       ))}
@@ -521,7 +521,7 @@ export default function CollabInventoryPage() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col sm:flex-row justify-end gap-3 md:gap-4 shrink-0">
+              <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col sm:flex-row justify-end gap-3 md:gap-4 shrink-0">
                 <button 
                   onClick={() => setEditingProduct(null)} disabled={editLoading}
                   className="w-full sm:w-auto px-6 py-3.5 md:py-4 bg-transparent border border-[#0A0A0A]/20 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] hover:bg-white transition-colors rounded-sm"

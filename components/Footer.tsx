@@ -157,7 +157,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-[#FAFAFA] pt-12 lg:pt-16 relative overflow-hidden flex flex-col z-0 mt-auto">
+    <footer className="bg-[#FAF8F5] pt-12 lg:pt-16 relative overflow-hidden flex flex-col z-0 mt-auto">
       
       {/* 1. TOP SECTION: Links & Newsletter */}
       <div className="max-w-[1600px] mx-auto w-full px-6 lg:px-12 z-10 relative">
@@ -235,7 +235,7 @@ export default function Footer() {
         </div>
 
         {/* ANCHORED LEGAL SECTION */}
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-12 relative z-10 bg-[#FAFAFA]">
+        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-12 relative z-10 bg-[#FAF8F5]">
           <div className="flex flex-col md:flex-row justify-between items-center gap-6 md:gap-0 pt-6 sm:pt-8 pb-8 lg:pb-10">
             <div className="md:w-1/3 text-center md:text-left text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60">
               © 2026 Harisha Designers.

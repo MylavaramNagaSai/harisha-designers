@@ -48,7 +48,7 @@ export default async function LocationPage({ params }: { params: Promise<{ city:
   const formattedCity = resolvedParams.city.charAt(0).toUpperCase() + resolvedParams.city.slice(1).replace(/-/g, " ");
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
       <Navbar />
       
       <div className="flex-grow pt-40 pb-24 px-6 md:px-12 max-w-[1200px] mx-auto w-full text-center">
@@ -71,7 +71,7 @@ export default async function LocationPage({ params }: { params: Promise<{ city:
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
           <Link 
             href="/women"
-            className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3 w-full sm:w-auto justify-center"
+            className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3 w-full sm:w-auto justify-center"
           >
             Explore Collections <ArrowRight size={14} />
           </Link>

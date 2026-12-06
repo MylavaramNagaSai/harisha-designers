@@ -35,7 +35,7 @@ export default function CraftsmanshipPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -92,7 +92,7 @@ export default function CraftsmanshipPage() {
       <section className="py-24 px-6 lg:px-12 max-w-[1400px] mx-auto bg-white border-y border-[#0A0A0A]/5">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
           
-          <div className="aspect-[4/5] lg:aspect-square bg-[#FAFAFA] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center group">
+          <div className="aspect-[4/5] lg:aspect-square bg-[#FAF8F5] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center group">
              <div className="absolute inset-0 bg-black/5 group-hover:bg-black/0 transition-colors duration-700"></div>
              {/* Placeholder for fabric macro shot */}
              <Feather size={32} className="text-[#0A0A0A]/20" strokeWidth={1} />
@@ -137,7 +137,7 @@ export default function CraftsmanshipPage() {
         </p>
         <Link 
           href="/book-consult" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Book a Consultation <MoveRight size={14} />
         </Link>

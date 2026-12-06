@@ -34,7 +34,7 @@ const fabricPillars = [
 
 export default function FabricSourcingPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       {/* HEADER */}
@@ -115,7 +115,7 @@ export default function FabricSourcingPage() {
           </div>
           {/* Box 4 (Wide Bottom) */}
           <div className="col-span-2 md:col-span-3 bg-[#1A1A1A] relative group overflow-hidden border border-[#0A0A0A]/5 flex items-center justify-center p-6 text-center hover:bg-[#0A0A0A] transition-colors">
-             <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#FAFAFA]/30 group-hover:text-[#FAFAFA]/60 transition-colors">Velvet & Dark Textures<br/>[Upload Image Later]</span>
+             <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#FAF8F5]/30 group-hover:text-[#FAF8F5]/60 transition-colors">Velvet & Dark Textures<br/>[Upload Image Later]</span>
           </div>
         </div>
       </section>

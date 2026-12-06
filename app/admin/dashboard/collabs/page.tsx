@@ -26,8 +26,12 @@ export default function CollabDashboard() {
   
   // Modal States
   const [selectedCollab, setSelectedCollab] = useState<any | null>(null); 
-  const [confirmRenewCollab, setConfirmRenewCollab] = useState<any | null>(null); 
+  const [confirmRenewCollab, setConfirmRenewCollab] = useState<any | null>(null);
+  const [confirmDeleteCollab, setConfirmDeleteCollab] = useState<{ id: string; name: string } | null>(null);
   
+  // Toast State (Replaces all native browser alerts)
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
   // Unified Security & Legal State
   const [editPassword, setEditPassword] = useState("");
   const [editCommission, setEditCommission] = useState("15");
@@ -37,7 +41,13 @@ export default function CollabDashboard() {
   const [isApproving, setIsApproving] = useState(false);
   const [isUpdatingSecurity, setIsUpdatingSecurity] = useState(false);
   const [isUpdatingSubscription, setIsUpdatingSubscription] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  const showToast = (message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const fetchApplications = async () => {
     setIsLoading(true);
@@ -57,6 +67,7 @@ export default function CollabDashboard() {
       setApplications(data);
     } catch (error) {
       console.error("Error fetching collabs:", error);
+      showToast("Failed to sync collaborator network.", "error");
     } finally {
       setIsLoading(false);
     }
@@ -90,6 +101,7 @@ export default function CollabDashboard() {
     if (!confirmRenewCollab) return;
     
     const collabId = confirmRenewCollab.id;
+    const collabName = confirmRenewCollab.brandName || confirmRenewCollab.name || "Partner";
     setIsUpdatingSubscription(collabId);
     
     try {
@@ -106,10 +118,11 @@ export default function CollabDashboard() {
         c.id === collabId ? { ...c, subscriptionValidUntil: newValidUntil } : c
       ));
 
-      setConfirmRenewCollab(null); 
+      setConfirmRenewCollab(null);
+      showToast(`${collabName} subscription renewed until March 31st.`);
     } catch (error) {
       console.error("Error renewing subscription:", error);
-      alert("Failed to update subscription status.");
+      showToast("Failed to update subscription status.", "error");
     } finally {
       setIsUpdatingSubscription(null);
     }
@@ -125,7 +138,7 @@ export default function CollabDashboard() {
   const handleApprovePartner = async () => {
     if (!selectedCollab) return;
     if (!editPassword || editPassword.length < 6) {
-      alert("Please provide a secure assigned password (minimum 6 characters) before approving.");
+      showToast("Assign a secure password (minimum 6 characters) before approving.", "error");
       return;
     }
     
@@ -143,11 +156,12 @@ export default function CollabDashboard() {
         subscriptionValidUntil: new Date(getNextMarch31()).toISOString() 
       });
       
+      showToast(`${selectedCollab.brandName || "Partner"} approved & portal provisioned.`);
       setSelectedCollab(null); 
       fetchApplications(); 
     } catch (error) {
       console.error("Error approving partner:", error);
-      alert("Failed to provision partner credentials.");
+      showToast("Failed to provision partner credentials.", "error");
     } finally {
       setIsApproving(false);
     }
@@ -156,7 +170,7 @@ export default function CollabDashboard() {
   const handleUpdateSecurity = async () => {
     if (!selectedCollab) return;
     if (!editPassword || editPassword.length < 6) {
-      alert("Please provide a valid assigned password (minimum 6 characters).");
+      showToast("Please provide a valid assigned password (minimum 6 characters).", "error");
       return;
     }
     
@@ -175,28 +189,40 @@ export default function CollabDashboard() {
         password: editPassword, 
         commissionRate: Number(editCommission) 
       });
+      showToast("Security & commission settings saved.");
       fetchApplications(); 
     } catch (error) {
       console.error("Error updating security:", error);
-      alert("Failed to update security settings.");
+      showToast("Failed to update security settings.", "error");
     } finally {
       setIsUpdatingSecurity(false);
     }
   };
 
-  const handleDelete = async (id: string, brandName: string) => {
-    if (window.confirm(`CRITICAL ACTION: Are you absolutely sure you want to permanently terminate the partnership with ${brandName}? This will immediately revoke their portal access and delete their data.`)) {
-      try {
-        const firebaseModule = await import("@/lib/firebase") as any;
-        const db = firebaseModule.db;
+  // Opens consistent custom termination popup
+  const handleDeleteRequest = (id: string, brandName: string) => {
+    setConfirmDeleteCollab({ id, name: brandName || "Unknown Partner" });
+  };
 
-        await deleteDoc(doc(db, "collab_applications", id));
-        if (selectedCollab?.id === id) setSelectedCollab(null);
-        fetchApplications(); 
-      } catch (error) {
-        console.error("Error deleting partner:", error);
-        alert("Failed to terminate collaboration.");
-      }
+  // Executes deletion after user confirms in custom modal
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteCollab) return;
+
+    setIsDeleting(true);
+    try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const db = firebaseModule.db;
+
+      await deleteDoc(doc(db, "collab_applications", confirmDeleteCollab.id));
+      if (selectedCollab?.id === confirmDeleteCollab.id) setSelectedCollab(null);
+      showToast(`Partnership with ${confirmDeleteCollab.name} permanently terminated.`);
+      setConfirmDeleteCollab(null);
+      fetchApplications();
+    } catch (error) {
+      console.error("Error deleting partner:", error);
+      showToast("Failed to terminate collaboration.", "error");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -210,7 +236,23 @@ export default function CollabDashboard() {
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} 
       className="max-w-[1600px] 2xl:max-w-[2000px] mx-auto w-full pb-20 relative"
     >
-      
+      {/* CONSISTENT ATELIER TOAST */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 40, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 40, scale: 0.95 }}
+            className={`fixed bottom-8 right-8 z-[600] flex items-center gap-3 px-6 py-4 rounded-sm shadow-2xl text-[10px] font-bold uppercase tracking-widest text-white ${
+              toast.type === "success" ? "bg-[#0A3622]" : "bg-red-600"
+            }`}
+          >
+            {toast.type === "success" ? <CheckCircle2 size={16} /> : <ShieldAlert size={16} />}
+            {toast.message}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* FLUID HEADER */}
       <header className="mb-6 md:mb-10 flex flex-col md:flex-row md:justify-between md:items-end gap-6 border-b border-[#0A0A0A]/10 pb-6 md:pb-8">
         <div>
@@ -293,7 +335,11 @@ export default function CollabDashboard() {
                         <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">{collab.phone} <span className="hidden sm:inline">• PENDING APPROVAL</span></p>
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <button onClick={() => handleDelete(collab.id, collab.brandName)} className="w-8 h-8 rounded-sm md:rounded-full bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-100 transition-colors">
+                        <button 
+                          onClick={() => handleDeleteRequest(collab.id, collab.brandName || collab.name)} 
+                          title="Delete Application"
+                          className="w-8 h-8 rounded-sm md:rounded-full bg-red-50 text-red-500 flex items-center justify-center hover:bg-red-100 transition-colors"
+                        >
                           <Trash2 size={12} />
                         </button>
                         <button 
@@ -345,7 +391,7 @@ export default function CollabDashboard() {
                       
                       <div className="flex gap-2 shrink-0">
                         <button 
-                          onClick={() => handleDelete(collab.id, collab.brandName)} 
+                          onClick={() => handleDeleteRequest(collab.id, collab.brandName || collab.name)} 
                           title="Terminate Partnership"
                           className="w-8 h-8 rounded-sm md:rounded-full bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-100 hover:text-red-600 transition-colors"
                         >
@@ -425,7 +471,7 @@ export default function CollabDashboard() {
               </div>
 
               <div className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
+                <div className="p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAF8F5]">
                   <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Active Partner Subscriptions</h3>
                 </div>
                 
@@ -473,7 +519,7 @@ export default function CollabDashboard() {
                 <div className="hidden lg:block overflow-x-auto custom-scrollbar">
                   <table className="w-full text-left border-collapse min-w-[800px]">
                     <thead>
-                      <tr className="border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
+                      <tr className="border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50">
                         <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Partner Name</th>
                         <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Valid Until</th>
                         <th className="py-4 px-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Status</th>
@@ -490,7 +536,7 @@ export default function CollabDashboard() {
                           const displayDate = collab.subscriptionValidUntil ? validUntilDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : "Never Paid";
 
                           return (
-                            <tr key={collab.id} className="hover:bg-[#FAFAFA] transition-colors">
+                            <tr key={collab.id} className="hover:bg-[#FAF8F5] transition-colors">
                               <td className="py-5 px-6 text-xs font-bold text-[#0A0A0A] uppercase tracking-widest">
                                 {collab.name || collab.brandName || "Unknown"}
                               </td>
@@ -531,7 +577,7 @@ export default function CollabDashboard() {
         </AnimatePresence>
       )}
 
-      {/* --- UNIFIED POPUP MODAL: REVIEW PORTFOLIO, SECURITY & APPROVAL --- */}
+      {/* --- POPUP MODAL 1: REVIEW PORTFOLIO, SECURITY & APPROVAL --- */}
       <AnimatePresence>
         {selectedCollab && (
           <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6">
@@ -555,7 +601,7 @@ export default function CollabDashboard() {
               </div>
 
               {/* Modal Body */}
-              <div className="p-5 md:p-8 overflow-y-auto flex-1 bg-[#FAFAFA] flex flex-col gap-8 md:gap-10 custom-scrollbar">
+              <div className="p-5 md:p-8 overflow-y-auto flex-1 bg-[#FAF8F5] flex flex-col gap-8 md:gap-10 custom-scrollbar">
                 
                 {/* Contact Details */}
                 <div>
@@ -679,7 +725,7 @@ export default function CollabDashboard() {
               
               {/* Modal Footer */}
               <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-white flex flex-col sm:flex-row gap-3 md:gap-4 z-10 shrink-0">
-                <button onClick={() => setSelectedCollab(null)} className="w-full sm:flex-1 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] py-3.5 md:py-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#FAFAFA] transition-colors rounded-sm shadow-sm">
+                <button onClick={() => setSelectedCollab(null)} className="w-full sm:flex-1 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] py-3.5 md:py-4 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#FAF8F5] transition-colors rounded-sm shadow-sm">
                   Close Portfolio
                 </button>
                 
@@ -698,14 +744,14 @@ export default function CollabDashboard() {
         )}
       </AnimatePresence>
 
-      {/* --- POPUP MODAL 3: BEAUTIFUL CONFIRM RENEWAL --- */}
+      {/* --- POPUP MODAL 2: BEAUTIFUL CONFIRM RENEWAL --- */}
       <AnimatePresence>
         {confirmRenewCollab && (
           <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirmRenewCollab(null)} className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer" />
             
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 50 }} className="relative bg-white w-full max-w-md shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden mb-4 sm:mb-0">
-              <div className="px-5 py-4 md:px-6 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
+              <div className="px-5 py-4 md:px-6 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5]">
                 <div>
                   <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Confirm Payment</h2>
                   <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate max-w-[200px] md:max-w-[250px]">
@@ -729,7 +775,7 @@ export default function CollabDashboard() {
                 </div>
               </div>
 
-              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
                 <button type="button" onClick={() => setConfirmRenewCollab(null)} className="w-full sm:flex-1 py-3.5 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm shadow-sm">
                   Cancel
                 </button>
@@ -739,6 +785,93 @@ export default function CollabDashboard() {
                   className="w-full sm:flex-1 py-3.5 bg-[#0A3622] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-md"
                 >
                   {isUpdatingSubscription === confirmRenewCollab.id ? <Loader2 size={14} className="animate-spin" /> : "Confirm & Renew"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* --- POPUP MODAL 3: CONSISTENT TERMINATE PARTNERSHIP CONFIRMATION --- */}
+      <AnimatePresence>
+        {confirmDeleteCollab && (
+          <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !isDeleting && setConfirmDeleteCollab(null)}
+              className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 50 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 50 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="relative bg-white w-full max-w-md shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden mb-4 sm:mb-0"
+            >
+              {/* Header */}
+              <div className="px-5 py-4 md:px-6 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5]">
+                <div>
+                  <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">
+                    Terminate Partnership
+                  </h2>
+                  <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-red-600/80 mt-1 truncate max-w-[220px] md:max-w-[260px]">
+                    {confirmDeleteCollab.name}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmDeleteCollab(null)}
+                  className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors p-1 border border-transparent hover:border-[#0A0A0A]/10 rounded-sm disabled:opacity-40"
+                >
+                  <X size={18} strokeWidth={1.5} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 md:p-6">
+                <div className="flex items-start gap-3 md:gap-4 p-4 bg-red-50/70 border border-red-200 rounded-sm shadow-sm">
+                  <div className="w-9 h-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <Trash2 size={16} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-red-600 mb-1.5 flex items-center gap-1.5">
+                      <AlertTriangle size={12} /> Critical Action
+                    </p>
+                    <p className="text-[10px] md:text-[11px] text-[#0A0A0A]/75 leading-relaxed">
+                      Are you sure you want to permanently terminate the partnership with{" "}
+                      <strong className="text-red-600 uppercase">{confirmDeleteCollab.name}</strong>? This will immediately revoke their portal access and permanently delete their collaborator record.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmDeleteCollab(null)}
+                  className="w-full sm:flex-1 py-3.5 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm shadow-sm disabled:opacity-40"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={isDeleting}
+                  className="w-full sm:flex-1 py-3.5 bg-red-600 text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-red-700 transition-colors flex justify-center items-center gap-2 disabled:opacity-50 rounded-sm shadow-md shadow-red-600/20"
+                >
+                  {isDeleting ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <>
+                      <Trash2 size={13} /> Terminate Partner
+                    </>
+                  )}
                 </button>
               </div>
             </motion.div>

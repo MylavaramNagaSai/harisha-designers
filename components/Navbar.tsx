@@ -301,24 +301,32 @@ export default function Navbar() {
         }
 
         unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
+          const isAdminSession = firebaseModule.isAdminUser
+            ? firebaseModule.isAdminUser(currentUser)
+            : currentUser?.email?.trim().toLowerCase() === "support@harishadesigners.com";
+
+          // Never display the internal System Admin session as a logged-in storefront customer
+          if (!currentUser || currentUser.isAnonymous || isAdminSession) {
+            setUser(null);
+            setClientName("");
+            setIsAuthLoading(false);
+            return;
+          }
+
           setUser(currentUser);
-          if (currentUser && !currentUser.isAnonymous) {
-            try {
-              const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-              if (userDoc.exists() && userDoc.data().fullName) {
-                setClientName(userDoc.data().fullName);
-              } else if (userDoc.exists() && userDoc.data().name) {
-                setClientName(userDoc.data().name);
-              } else if (currentUser.displayName) {
-                setClientName(currentUser.displayName);
-              } else {
-                setClientName(""); 
-              }
-            } catch (error) {
-              console.error("Error fetching user profile:", error);
+          try {
+            const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+            if (userDoc.exists() && userDoc.data().fullName) {
+              setClientName(userDoc.data().fullName);
+            } else if (userDoc.exists() && userDoc.data().name) {
+              setClientName(userDoc.data().name);
+            } else if (currentUser.displayName) {
+              setClientName(currentUser.displayName);
+            } else {
               setClientName("");
             }
-          } else {
+          } catch (error) {
+            console.error("Error fetching user profile:", error);
             setClientName("");
           }
           setIsAuthLoading(false);
@@ -498,7 +506,7 @@ export default function Navbar() {
                     transition={{ duration: 0.2 }}
                     className="fixed top-[72px] sm:top-[88px] lg:top-[96px] 2xl:absolute 2xl:top-[120%] left-1/2 -translate-x-1/2 2xl:left-auto 2xl:-translate-x-0 2xl:right-0 mt-0 2xl:mt-4 w-[94vw] sm:w-[400px] lg:w-[480px] max-h-[75vh] overflow-y-auto bg-white border border-[#0A0A0A]/10 shadow-[0_40px_80px_rgba(10,54,34,0.15)] rounded-sm z-[100] flex flex-col custom-scrollbar"
                   >
-                    <div className="hidden lg:block 2xl:hidden p-4 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]">
+                    <div className="hidden lg:block 2xl:hidden p-4 border-b border-[#0A0A0A]/5 bg-[#FAF8F5]">
                       <div className="relative flex items-center">
                         <Search size={14} strokeWidth={2} className="absolute left-3 text-[#0A0A0A]/40" />
                         <input 
@@ -519,7 +527,7 @@ export default function Navbar() {
                       </div>
                     ) : searchResults.length > 0 ? (
                       <div className="flex flex-col">
-                        <div className="px-5 py-4 bg-[#FAFAFA] border-b border-[#0A0A0A]/5 sticky top-0 z-10">
+                        <div className="px-5 py-4 bg-[#FAF8F5] border-b border-[#0A0A0A]/5 sticky top-0 z-10">
                           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">
                             Products found ({searchResults.length})
                           </span>
@@ -549,7 +557,7 @@ export default function Navbar() {
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <Link href={`/product/${product.id}`} onClick={() => { setSearchQuery(""); setIsSearchDropdownOpen(false); }} className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] border border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-colors rounded-sm">
+                                <Link href={`/product/${product.id}`} onClick={() => { setSearchQuery(""); setIsSearchDropdownOpen(false); }} className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] border border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAF8F5] transition-colors rounded-sm">
                                   View Product
                                 </Link>
                                 <button
@@ -562,7 +570,7 @@ export default function Navbar() {
                                     setSearchQuery(""); 
                                     setIsSearchDropdownOpen(false);
                                   }}
-                                  className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] transition-colors rounded-sm"
+                                  className="flex-1 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.2em] bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A] transition-colors rounded-sm"
                                 >
                                   Add to Bag
                                 </button>
@@ -636,7 +644,7 @@ export default function Navbar() {
                 <div className="relative flex flex-col 2xl:flex-row items-center justify-center gap-1 cursor-pointer text-[#0F1C16] hover:text-[#0A3622] group" onClick={() => { setIsProfileOpen(!isProfileOpen); setActiveMenu(null); setIsSearchDropdownOpen(false); }}>
                   <motion.div variants={{ hover: { scale: 1.05 }, tap: { scale: 0.95 } }} initial="initial" whileHover="hover" whileTap="tap">
                     <div className="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] lg:w-[20px] lg:h-[20px] xl:w-[24px] xl:h-[24px] 2xl:w-9 2xl:h-9 rounded-full bg-[#0A3622] flex items-center justify-center shadow-md 2xl:shadow-[0_4px_10px_rgb(10,54,34,0.3)] border border-[#0A3622]/20">
-                      <span className="text-[#FAFAFA] text-[10px] sm:text-[12px] lg:text-[8px] xl:text-[9px] 2xl:text-[11px] font-bold uppercase tracking-wider leading-none mb-[1px] 2xl:mb-0">
+                      <span className="text-[#FAF8F5] text-[10px] sm:text-[12px] lg:text-[8px] xl:text-[9px] 2xl:text-[11px] font-bold uppercase tracking-wider leading-none mb-[1px] 2xl:mb-0">
                         {getInitials(clientName, user.email)}
                       </span>
                     </div>
@@ -694,7 +702,7 @@ export default function Navbar() {
                     <Link href="/login" className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0F1C16] cursor-pointer hover:text-[#0A3622] transition-colors flex items-center gap-1.5 whitespace-nowrap">
                       <User size={13} strokeWidth={2.5} /> Login
                     </Link>
-                    <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAFAFA] transition-all duration-300 rounded-sm cursor-pointer shadow-sm whitespace-nowrap">
+                    <Link href="/signup" className="text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 border border-[#0A3622] text-[#0A3622] hover:bg-[#0A3622] hover:text-[#FAF8F5] transition-all duration-300 rounded-sm cursor-pointer shadow-sm whitespace-nowrap">
                       Sign Up
                     </Link>
                   </div>
@@ -736,7 +744,7 @@ export default function Navbar() {
             @keyframes marquee-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
             .animate-marquee { animation: marquee-scroll 120s linear infinite; }
             .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-            .custom-scrollbar::-webkit-scrollbar-track { background: #FAFAFA; }
+            .custom-scrollbar::-webkit-scrollbar-track { background: #FAF8F5; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E5E5; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
             .dropdown-anchor > div { position: absolute !important; top: 100% !important; left: -32px !important; translate: 0 0 !important; margin-left: 0 !important; }
@@ -794,7 +802,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 250 }}
-            className="lg:hidden fixed inset-0 z-[110] bg-[#FAFAFA] flex flex-col"
+            className="lg:hidden fixed inset-0 z-[110] bg-[#FAF8F5] flex flex-col"
           >
             <div className="flex items-center justify-between px-6 h-20 border-b border-[#0A0A0A]/10 bg-white shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] whitespace-nowrap">Explore Collections</span>

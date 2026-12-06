@@ -139,7 +139,7 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
           >
             <div className="flex flex-col gap-2 flex-1 w-full">
               <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">New Column / Section Name</label>
-              <input required placeholder="e.g. Summer Specials" value={newSectionName} onChange={e => setNewSectionName(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input required placeholder="e.g. Summer Specials" value={newSectionName} onChange={e => setNewSectionName(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
             <button type="submit" className="w-full md:w-auto px-8 py-4 md:py-3.5 bg-[#0A3622] text-white text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062416] transition-colors rounded-sm shadow-md flex items-center justify-center gap-2 shrink-0">
               <Plus size={14} /> Add Section
@@ -155,7 +155,7 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
           {Object.entries(department.columns)
             .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
             .map(([sectionName, items]: [string, any]) => (
-            <div key={sectionName} className={`flex flex-col gap-5 md:gap-6 relative transition-all ${isEditing ? 'bg-[#FAFAFA]/50 p-5 border border-[#0A0A0A]/10 rounded-sm' : ''}`}>
+            <div key={sectionName} className={`flex flex-col gap-5 md:gap-6 relative transition-all ${isEditing ? 'bg-[#FAF8F5]/50 p-5 border border-[#0A0A0A]/10 rounded-sm' : ''}`}>
               
               {/* Section Header */}
               <div className="flex justify-between items-center border-b border-[#0A0A0A]/10 pb-3">
@@ -209,7 +209,7 @@ export default function DepartmentDirectoryPage({ params }: { params: Promise<{ 
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-24 md:py-32 border border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] rounded-sm">
+        <div className="flex flex-col items-center justify-center py-24 md:py-32 border border-dashed border-[#0A0A0A]/20 bg-[#FAF8F5] rounded-sm">
           <p className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-4">
             This department currently has no sections.
           </p>

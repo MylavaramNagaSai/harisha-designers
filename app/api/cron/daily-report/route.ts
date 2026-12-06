@@ -43,7 +43,7 @@ const generateDetailedOrderCard = (order: any) => {
   }
 
   return `
-    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 20px; background-color: #fafafa;">
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 20px; background-color: #FAF8F5;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px;">
         <h4 style="margin: 0; color: #0A0A0A; font-size: 16px; text-transform: uppercase;">👤 ${name}</h4>
         <span style="background-color: ${order.status === 'Delivered' ? '#dcfce7' : '#fee2e2'}; color: ${order.status === 'Delivered' ? '#166534' : '#991b1b'}; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase;">

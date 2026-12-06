@@ -148,7 +148,7 @@ export default function Bestsellers() {
   return (
     <>
       {/* 1. OUTER WRAPPER: 100% Width, Background Color, and Border stretch edge-to-edge. */}
-      <section className="w-full border-b border-[#0A0A0A]/5 bg-[#FAFAFA]">
+      <section className="w-full border-b border-[#0A0A0A]/5 bg-[#FAF8F5]">
         
         {/* 2. INNER WRAPPER: Centers your content and limits it to 1600px wide. */}
         <div className="py-20 px-6 lg:px-12 max-w-[1600px] mx-auto w-full">

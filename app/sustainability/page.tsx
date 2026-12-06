@@ -37,7 +37,7 @@ export default function SustainabilityPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -110,7 +110,7 @@ export default function SustainabilityPage() {
             </Link>
           </div>
 
-          <div className="order-1 lg:order-2 aspect-[4/5] lg:aspect-square bg-[#FAFAFA] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center">
+          <div className="order-1 lg:order-2 aspect-[4/5] lg:aspect-square bg-[#FAF8F5] border border-[#0A0A0A]/10 relative overflow-hidden flex items-center justify-center">
              <div className="absolute inset-0 bg-black/5 mix-blend-multiply"></div>
              {/* Placeholder for a beautiful editorial shot of a weaver or fabric texture */}
              <Wind size={32} className="text-[#0A0A0A]/20" strokeWidth={1} />
@@ -161,7 +161,7 @@ export default function SustainabilityPage() {
       <section className="pb-32 px-6 lg:px-12 max-w-[1400px] mx-auto text-center flex flex-col items-center">
         <Link 
           href="/investors" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Read the 2026 ESG Report <ArrowRight size={14} />
         </Link>

@@ -65,7 +65,7 @@ export async function GET(req: Request) {
         to: userEmail,
         subject: `Your Curation Awaits, ${customerName}`,
         html: `
-          <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background-color: #FAFAFA; border: 1px solid #EAEAEA;">
+          <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background-color: #FAF8F5; border: 1px solid #EAEAEA;">
             
             <div style="text-align: center; margin-bottom: 30px;">
               <h1 style="font-weight: 300; letter-spacing: 4px; text-transform: uppercase; color: #0A0A0A; margin: 0;">Harisha Designers</h1>

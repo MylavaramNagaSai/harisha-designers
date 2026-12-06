@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { 
   LayoutDashboard, LogOut, Loader2, ShoppingBag, 
-  Users, Package, Scissors, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X, Wallet 
+  Users, Package, Scissors, IndianRupee, Archive, Store, PenTool, User, Megaphone, Calendar, Activity, Send, Ticket, Menu, X, Wallet 
 } from "lucide-react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
@@ -24,7 +24,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  // --- THE FIX: BULLETPROOF AUTHENTICATION ---
+  // --- THE FIX: BULLETPROOF ADMIN-ONLY AUTHENTICATION ---
   useEffect(() => {
     let unsubscribeAuth: () => void = () => {};
 
@@ -38,12 +38,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           await auth.authStateReady();
         }
 
-        // 2. Now it is safe to check the auth state
+        // 2. Strictly allow verified System Admin sessions only
         unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-          if (user) {
-            setIsLoading(false); // Token found, show dashboard!
+          const isAdminSession = firebaseModule.isAdminUser
+            ? firebaseModule.isAdminUser(user)
+            : user?.email?.trim().toLowerCase() === "support@harishadesigners.com";
+
+          if (user && isAdminSession) {
+            setIsLoading(false); // Verified Admin token found, show dashboard!
           } else {
-            router.push("/admin/login"); // Truly logged out, kick them to login
+            router.push("/admin/login"); // Not logged in as Admin, kick them to login
           }
         });
       } catch (error) {
@@ -122,7 +126,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // --- THE WAITING ROOM ---
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#FAFAFA] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen w-full bg-[#FAF8F5] flex flex-col items-center justify-center gap-4">
         <Loader2 size={24} className="animate-spin text-[#0A0A0A]/40" />
         <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/40">
           Verifying Secure Session...
@@ -146,14 +150,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: "Custom Orders", path: "/admin/dashboard/custom-orders", icon: <PenTool size={16} strokeWidth={1.5} /> },
     { name: "Consultations", path: "/admin/dashboard/consultations", icon: <Calendar size={16} strokeWidth={1.5} /> },
     { name: "Live Updates - 1", path: "/admin/dashboard/marquee", icon: <Megaphone size={16} strokeWidth={1.5} /> }, 
-    { name: "Live Updates - 2", path: "/admin/dashboard/live-updates-2", icon: <Megaphone size={16} strokeWidth={1.5} /> }, 
+    { name: "Live Updates - 2", path: "/admin/dashboard/live-updates-2", icon: <Megaphone size={16} strokeWidth={1.5} /> },
+    { name: "Pending Collections", path: "/admin/dashboard/pending-collections", icon: <IndianRupee size={16} strokeWidth={1.5} /> }, 
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAFAFA] w-full">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#0A0A0A] flex selection:bg-[#0A0A0A] selection:text-[#FAF8F5] w-full">
       
       {/* --- MOBILE TOP NAVIGATION BAR --- */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#FAFAFA]/95 backdrop-blur-md border-b border-[#0A0A0A]/10 z-30 flex items-center justify-between px-6 shadow-sm">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#0A0A0A]/10 z-30 flex items-center justify-between px-6 shadow-sm">
         <div className="flex flex-col">
           <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 block mb-0.5">Admin Portal</span>
           <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] truncate">Harisha Designers</span>
@@ -172,7 +177,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
 
       {/* --- PERFECTED FIXED SIDEBAR --- */}
-      <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAFAFA] z-50 flex flex-col py-8 lg:py-12 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
+      <aside className={`fixed top-0 left-0 w-64 h-screen border-r border-[#0A0A0A]/10 bg-[#FAF8F5] z-50 flex flex-col py-8 lg:py-12 transition-transform duration-300 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-[20px_0_40px_rgba(0,0,0,0.1)]" : "-translate-x-full lg:translate-x-0"}`}>
         
         <button onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden absolute top-5 right-5 p-2 text-[#0A0A0A]/40 hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-full transition-colors">
           <X size={18} strokeWidth={1.5} />

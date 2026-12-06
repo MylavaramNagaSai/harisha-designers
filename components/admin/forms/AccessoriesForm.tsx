@@ -201,7 +201,7 @@ export default function AccessoriesForm({ category, collabName }: AccessoriesFor
               disabled={!!collabName}
               className={`border-b py-2 md:pb-3 text-sm md:text-base font-medium outline-none transition-colors w-full placeholder:font-normal placeholder:text-[#0A0A0A]/30 ${
                 collabName 
-                  ? 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
+                  ? 'bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A]/50 cursor-not-allowed' 
                   : 'bg-transparent border-[#0A0A0A]/20 text-[#0A0A0A] focus:border-[#0A0A0A]'
               }`} 
             />
@@ -212,7 +212,7 @@ export default function AccessoriesForm({ category, collabName }: AccessoriesFor
             <label className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-4">Product Imagery (Max 5)</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
               {[0, 1, 2, 3, 4].map((index) => (
-                <div key={index} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAFAFA] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
+                <div key={index} className="relative aspect-[3/4] border border-[#0A0A0A]/10 bg-[#FAF8F5] hover:bg-[#0A0A0A]/5 transition-colors group overflow-hidden rounded-sm">
                   {imagePreviews[index] ? (
                     <>
                       <img src={imagePreviews[index]} alt={`Preview ${index}`} className="w-full h-full object-cover" />
@@ -254,7 +254,7 @@ export default function AccessoriesForm({ category, collabName }: AccessoriesFor
             
             <div className="flex flex-col gap-4 md:gap-5">
               {specs.map((spec, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAFAFA] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
+                <div key={idx} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end group bg-[#FAF8F5] sm:bg-transparent p-3 sm:p-0 rounded-sm sm:rounded-none border border-[#0A0A0A]/5 sm:border-transparent">
                   <div className="flex-1 flex flex-col gap-2">
                     <label className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Field (e.g. Base Metal)</label>
                     <input 

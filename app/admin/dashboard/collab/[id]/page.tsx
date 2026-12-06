@@ -331,28 +331,28 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8 md:mb-10">
-            <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+            <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
               <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
                 <Archive size={12} /> Lifetime Gross
               </span>
               <span className="text-lg md:text-xl font-medium text-[#0A0A0A] mt-1">₹ {Math.round(stats.lifetimeGross).toLocaleString('en-IN')}</span>
             </div>
             
-            <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+            <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
               <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
                 <ShoppingBag size={12} /> Lifetime Orders
               </span>
               <span className="text-lg md:text-xl font-medium text-[#0A0A0A] mt-1">{stats.lifetimeOrders}</span>
             </div>
 
-            <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+            <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
               <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
                 <Percent size={12} /> Lifetime Cut
               </span>
               <span className="text-lg md:text-xl font-medium text-[#0A0A0A] mt-1">₹ {Math.round(stats.lifetimePlatformFee).toLocaleString('en-IN')}</span>
             </div>
 
-            <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+            <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
               <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
                 <Trophy size={12} /> Lifetime Net
               </span>
@@ -363,14 +363,14 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
 
         {/* --- 4. SETTLEMENT LEDGER --- */}
         <section className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden mb-8 md:mb-10">
-          <div className="p-5 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA] flex items-center gap-2">
+          <div className="p-5 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAF8F5] flex items-center gap-2">
             <History size={14} className="text-[#0A0A0A]/40 md:w-4 md:h-4" />
             <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement Ledger</h3>
           </div>
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left border-collapse min-w-[500px]">
               <thead>
-                <tr className="border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
+                <tr className="border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50">
                   <th className="py-3 px-4 md:py-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Date Processed</th>
                   <th className="py-3 px-4 md:py-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Reference ID</th>
                   <th className="py-3 px-4 md:py-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Amount Settled</th>
@@ -386,7 +386,7 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
                   </tr>
                 ) : (
                   settlementHistory.map((record, idx) => (
-                    <tr key={idx} className="hover:bg-[#FAFAFA] transition-colors">
+                    <tr key={idx} className="hover:bg-[#FAF8F5] transition-colors">
                       <td className="py-4 px-4 md:px-6 text-[10px] md:text-xs font-bold text-[#0A0A0A] uppercase tracking-widest">
                         {new Date(record.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
@@ -480,7 +480,7 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
                         ? 'bg-[#0A0A0A] border-[#0A0A0A]' 
                         : 'border-[#0A0A0A]/20 group-hover:border-[#0A0A0A]/50 bg-transparent'
                     }`}>
-                      {isSelected && <Check size={10} className="text-[#FAFAFA] md:w-3 md:h-3" strokeWidth={3} />}
+                      {isSelected && <Check size={10} className="text-[#FAF8F5] md:w-3 md:h-3" strokeWidth={3} />}
                     </div>
                     <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mt-0.5">
                       {module.label}
@@ -507,7 +507,7 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowSettlementConfirm(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" />
             
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-md shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden">
-              <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
+              <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5]">
                 <div className="pr-4">
                   <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Confirm Settlement</h2>
                   <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate">
@@ -531,7 +531,7 @@ export default function PartnerDetailDashboard({ params }: { params: Promise<{ i
                 </div>
               </div>
 
-              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
                 <button type="button" onClick={() => setShowSettlementConfirm(false)} className="w-full sm:w-1/2 py-3.5 md:py-3 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm">
                   Cancel
                 </button>

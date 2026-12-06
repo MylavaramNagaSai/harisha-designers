@@ -78,7 +78,7 @@ function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (
       <div className="w-full md:w-[200px] shrink-0 flex flex-col gap-3">
         <div 
           onClick={() => mainImage && onImageClick(mainImage)}
-          className="w-full aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm relative group cursor-zoom-in shadow-sm"
+          className="w-full aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/10 flex items-center justify-center overflow-hidden rounded-sm relative group cursor-zoom-in shadow-sm"
         >
           {isLoadingImages ? (
             <Loader2 className="animate-spin text-[#0A0A0A]/20" size={24} />
@@ -122,14 +122,14 @@ function OrderedItemDisplay({ item, onImageClick }: { item: any, onImageClick: (
 
       <div className="flex-1 flex flex-col justify-start">
         <div className="mb-6">
-          <span className="inline-block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2 border border-[#0A0A0A]/10 px-2 py-1 rounded-sm bg-[#FAFAFA]">
+          <span className="inline-block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-[#0A0A0A]/60 mb-2 border border-[#0A0A0A]/10 px-2 py-1 rounded-sm bg-[#FAF8F5]">
             {brand}
           </span>
           <h3 className="text-base md:text-lg font-medium tracking-[0.1em] text-[#0A0A0A] uppercase mb-4 md:mb-6 leading-snug">
             {title}
           </h3>
 
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-y-4 gap-x-4 md:gap-x-6 bg-[#FAFAFA] p-4 border border-[#0A0A0A]/5 rounded-sm">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-y-4 gap-x-4 md:gap-x-6 bg-[#FAF8F5] p-4 border border-[#0A0A0A]/5 rounded-sm">
             <div>
               <span className="block text-[7px] md:text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mb-1">Color Shade</span>
               <span className="text-[9px] md:text-[10px] font-bold tracking-widest text-[#0A0A0A] uppercase truncate block">{color}</span>
@@ -213,7 +213,7 @@ function OrderCard({
       <div className="bg-white border border-[#0A0A0A]/10 shadow-sm flex flex-col mb-4 transition-all hover:shadow-md hover:border-[#0A0A0A]/20 rounded-sm">
         
         {/* Card Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-4 md:p-5 border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50 gap-4 sm:gap-0">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-4 md:p-5 border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50 gap-4 sm:gap-0">
           <div className="flex justify-between items-start w-full sm:w-auto">
             <div>
               <div className="flex flex-wrap items-center gap-3 mb-1.5">
@@ -392,7 +392,7 @@ function OrderCard({
             )}
 
             {activeTab === "APPROVED RETURNS" && (
-              <div className="w-full h-full min-h-[60px] bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 flex flex-col items-center justify-center text-center shadow-sm rounded-sm">
+              <div className="w-full h-full min-h-[60px] bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 flex flex-col items-center justify-center text-center shadow-sm rounded-sm">
                 <CheckCircle2 size={16} className="text-[#0A3622] mb-1.5" />
                 <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">Approved</span>
                 <span className="text-[7px] md:text-[8px] text-[#0A0A0A]/50 uppercase tracking-[0.2em]">Awaiting original item.</span>
@@ -411,7 +411,7 @@ function OrderCard({
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-[#FAFAFA] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[85vh] overflow-hidden rounded-sm"
+              className="bg-[#FAF8F5] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[85vh] overflow-hidden rounded-sm"
             >
               <div className="bg-[#0A0A0A] text-white px-4 py-4 md:px-6 md:py-5 flex justify-between items-center shrink-0">
                 <div>
@@ -425,7 +425,7 @@ function OrderCard({
                 </button>
               </div>
 
-              <div className="overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8 flex flex-col bg-[#FAFAFA] gap-4">
+              <div className="overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8 flex flex-col bg-[#FAF8F5] gap-4">
                 {myItems.map((item: any, idx: number) => (
                   <OrderedItemDisplay 
                     key={idx} 
@@ -491,7 +491,7 @@ function OrderCard({
                         <div 
                           key={i} 
                           onClick={() => setExpandedImage(imgStr)}
-                          className="aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-sm transition-all relative group rounded-sm"
+                          className="aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/10 overflow-hidden cursor-zoom-in hover:border-[#0A3622] hover:shadow-sm transition-all relative group rounded-sm"
                         >
                           <img src={imgStr} alt={`Evidence ${i+1}`} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-[#0A0A0A]/0 group-hover:bg-[#0A0A0A]/20 transition-colors flex items-center justify-center">
@@ -509,7 +509,7 @@ function OrderCard({
                 </div>
               </div>
 
-              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] shrink-0 grid grid-cols-2 gap-3 md:gap-4">
+              <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] shrink-0 grid grid-cols-2 gap-3 md:gap-4">
                 <button
                   onClick={() => {
                     onProcessReturn(order.id, order.userId, "REJECT");

@@ -47,7 +47,7 @@ export default function AppointmentsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -126,7 +126,7 @@ export default function AppointmentsPage() {
 
           {/* Booking Form */}
           <div className="lg:col-span-7">
-            <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-8 md:p-12">
+            <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-8 md:p-12">
               <div className="flex items-center gap-3 text-[#0A0A0A] mb-10 border-b border-[#0A0A0A]/10 pb-4">
                 <Calendar size={16} strokeWidth={1.5} />
                 <h2 className="text-[10px] font-bold uppercase tracking-[0.2em]">Request a Date</h2>
@@ -188,7 +188,7 @@ export default function AppointmentsPage() {
                   <button 
                     type="submit" 
                     disabled={isSubmitting}
-                    className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3 disabled:opacity-50 shadow-xl w-full md:w-auto justify-center"
+                    className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center gap-3 disabled:opacity-50 shadow-xl w-full md:w-auto justify-center"
                   >
                     {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <>Request Appointment <ArrowRight size={14} /></>}
                   </button>

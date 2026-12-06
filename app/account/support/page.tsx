@@ -44,7 +44,7 @@ export default function SupportPage() {
         
         {/* Telephone */}
         <div className="flex flex-col items-center text-center p-6 md:p-8 lg:p-10 bg-white border border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30 transition-colors shadow-sm rounded-sm">
-          <div className="w-10 h-10 md:w-12 md:h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-4 md:mb-6 shrink-0">
+          <div className="w-10 h-10 md:w-12 md:h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-4 md:mb-6 shrink-0">
             <Phone size={16} className="text-[#0A0A0A] md:w-5 md:h-5" strokeWidth={1.5} />
           </div>
           <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-3">Direct Line</h3>
@@ -58,7 +58,7 @@ export default function SupportPage() {
 
         {/* Email */}
         <div className="flex flex-col items-center text-center p-6 md:p-8 lg:p-10 bg-white border border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30 transition-colors shadow-sm rounded-sm min-w-0">
-          <div className="w-10 h-10 md:w-12 md:h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-4 md:mb-6 shrink-0">
+          <div className="w-10 h-10 md:w-12 md:h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-4 md:mb-6 shrink-0">
             <Mail size={16} className="text-[#0A0A0A] md:w-5 md:h-5" strokeWidth={1.5} />
           </div>
           <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-2 md:mb-3">Digital Atelier</h3>
@@ -120,7 +120,7 @@ export default function SupportPage() {
         </div>
 
         {/* Direct Inquiry Form */}
-        <div className="lg:col-span-3 bg-[#FAFAFA] border border-[#0A0A0A]/5 p-5 md:p-8 lg:p-10 rounded-sm">
+        <div className="lg:col-span-3 bg-[#FAF8F5] border border-[#0A0A0A]/5 p-5 md:p-8 lg:p-10 rounded-sm">
           <div className="flex items-center gap-2 md:gap-3 text-[#0A0A0A] mb-5 md:mb-6">
             <MessageSquare size={16} strokeWidth={1.5} className="md:w-5 md:h-5" />
             <h4 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em]">Send an Inquiry</h4>
@@ -139,7 +139,7 @@ export default function SupportPage() {
               <button 
                 type="submit" 
                 disabled={isSubmitting || !message.trim()}
-                className="w-full sm:w-auto px-6 md:px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 md:gap-3 disabled:opacity-50 shadow-md rounded-sm shrink-0"
+                className="w-full sm:w-auto px-6 md:px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 md:gap-3 disabled:opacity-50 shadow-md rounded-sm shrink-0"
               >
                 {isSubmitting ? <Loader2 size={14} className="animate-spin md:w-4 md:h-4" /> : <>Dispatch Message <ArrowRight size={14} className="md:w-4 md:h-4" /></>}
               </button>

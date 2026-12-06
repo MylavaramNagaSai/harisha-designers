@@ -269,7 +269,7 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#FAFAFA] flex flex-col">
+      <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
         <Navbar />
         <div className="w-full max-w-[1400px] mx-auto px-6 lg:px-12 pt-8 flex-grow grid grid-cols-1 lg:grid-cols-2 gap-12 animate-pulse">
           <div className="aspect-[3/4] bg-[#F0F0F0] rounded-sm"></div>
@@ -285,7 +285,7 @@ export default function ProductDetailPage() {
 
   if (!product || !activeVariant) {
     return (
-      <main className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center">
+      <main className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center">
         <Navbar />
         <h1 className="text-2xl font-light tracking-[0.2em] text-[#0F1C16] uppercase mb-4 mt-8">Product Not Found</h1>
         <Link href="/" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-[#0A3622] text-[#0A3622]">Return to Boutique</Link>
@@ -300,7 +300,7 @@ export default function ProductDetailPage() {
   const standardDiscountPercent = product.pricing?.discountPercent;
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] pb-24">
+    <main className="min-h-screen bg-[#FAF8F5] pb-24">
       <Navbar />
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 pt-4 lg:pt-8">

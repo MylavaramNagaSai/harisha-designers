@@ -109,7 +109,7 @@ export default function OrderHistoryPage() {
       {orders.length === 0 ? (
         
         // --- LUXURY EMPTY STATE ---
-        <div className="flex flex-col items-center justify-center py-16 md:py-24 text-center bg-[#FAFAFA] border border-[#0A0A0A]/10 border-dashed rounded-sm px-4">
+        <div className="flex flex-col items-center justify-center py-16 md:py-24 text-center bg-[#FAF8F5] border border-[#0A0A0A]/10 border-dashed rounded-sm px-4">
           <div className="w-14 h-14 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center shadow-sm border border-[#0A0A0A]/5 mb-5 md:mb-6 shrink-0">
             <Package size={24} className="text-[#0A0A0A]/30 md:w-7 md:h-7" strokeWidth={1.5} />
           </div>
@@ -121,7 +121,7 @@ export default function OrderHistoryPage() {
           </p>
           <Link 
             href="/collections" 
-            className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-md rounded-sm flex justify-center items-center gap-2"
+            className="w-full sm:w-auto px-8 py-3.5 md:py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-md rounded-sm flex justify-center items-center gap-2"
           >
             Explore Collections <ArrowRight size={14} className="md:w-4 md:h-4" />
           </Link>
@@ -146,7 +146,7 @@ export default function OrderHistoryPage() {
               >
                 
                 {/* Visual Anchor: Product Image (Full width on mobile, thumbnail on desktop) */}
-                <div className="w-full md:w-28 lg:w-36 aspect-[4/5] md:aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
+                <div className="w-full md:w-28 lg:w-36 aspect-[4/5] md:aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/5 shrink-0 rounded-sm overflow-hidden">
                   <img 
                     src={orderImage} 
                     alt="Order Item" 
@@ -192,7 +192,7 @@ export default function OrderHistoryPage() {
                     {/* Touch-Friendly Action Button */}
                     <Link 
                       href={`/account/orders/${order.id}`}
-                      className="flex items-center justify-center gap-1.5 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] bg-[#FAFAFA] hover:bg-[#0A0A0A] hover:text-white border border-[#0A0A0A]/10 px-4 py-3.5 md:py-2.5 transition-colors rounded-sm group-hover:border-[#0A0A0A] w-full sm:w-auto"
+                      className="flex items-center justify-center gap-1.5 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] bg-[#FAF8F5] hover:bg-[#0A0A0A] hover:text-white border border-[#0A0A0A]/10 px-4 py-3.5 md:py-2.5 transition-colors rounded-sm group-hover:border-[#0A0A0A] w-full sm:w-auto"
                     >
                       View Details <ChevronRight size={12} className="md:w-3.5 md:h-3.5" />
                     </Link>

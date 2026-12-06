@@ -214,7 +214,7 @@ export default function CollabBespokeAtelierPage() {
             <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A0A0A]/30" />
             <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search Client or Phone..." className="w-full bg-white border border-[#0A0A0A]/10 py-3.5 pl-10 pr-4 text-[9px] font-bold uppercase tracking-widest outline-none focus:border-[#0A3622] transition-colors rounded-sm" />
           </div>
-          <button onClick={() => isFormOpen ? closeForm() : setIsFormOpen(true)} className="w-full sm:w-auto px-8 py-3.5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0">
+          <button onClick={() => isFormOpen ? closeForm() : setIsFormOpen(true)} className="w-full sm:w-auto px-8 py-3.5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm shrink-0">
             {isFormOpen ? <><X size={14} /> Close Form</> : <><Plus size={14} /> New Request</>}
           </button>
         </div>

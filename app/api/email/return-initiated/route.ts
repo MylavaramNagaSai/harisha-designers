@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       to: email,
       subject: `Return Request Received - Harisha Designers (#${orderId})`,
       html: `
-        <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background-color: #FAFAFA; border: 1px solid #EAEAEA;">
+        <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background-color: #FAF8F5; border: 1px solid #EAEAEA;">
           
           <div style="text-align: center; margin-bottom: 40px;">
             <h1 style="font-weight: 300; letter-spacing: 4px; text-transform: uppercase; color: #0A0A0A; margin: 0;">Harisha Designers</h1>
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
             <p style="margin: 5px 0; color: #0A0A0A; font-size: 13px;"><strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
           </div>
 
-          <div style="background-color: #FAFAFA; border-left: 4px solid #0A0A0A; padding: 20px; margin: 30px 0;">
+          <div style="background-color: #FAF8F5; border-left: 4px solid #0A0A0A; padding: 20px; margin: 30px 0;">
             <p style="margin: 0 0 10px 0; font-size: 11px; font-weight: bold; color: #0A0A0A; text-transform: uppercase; letter-spacing: 1px;">What Happens Next?</p>
             <p style="margin: 0; color: #4A4A4A; font-size: 13px; line-height: 1.6;">
               Please allow 24-48 hours for our team to process your request. If approved, you will receive a follow-up email with instructions on how to dispatch the item back to our atelier. As per our policy, monetary refunds are not provided; we process replacements exclusively.

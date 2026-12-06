@@ -17,7 +17,7 @@ export default function BrandNewsletter() {
             type="email" 
             placeholder="Email Address" 
             required
-            className="w-full md:w-96 bg-[#FAFAFA] border border-[#0A0A0A]/10 px-6 py-4 text-sm outline-none focus:border-[#0A0A0A] transition-colors"
+            className="w-full md:w-96 bg-[#FAF8F5] border border-[#0A0A0A]/10 px-6 py-4 text-sm outline-none focus:border-[#0A0A0A] transition-colors"
           />
           <button 
             type="submit" 

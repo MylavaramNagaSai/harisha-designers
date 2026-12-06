@@ -27,7 +27,7 @@ export default function InvestorRelationsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -60,7 +60,7 @@ export default function InvestorRelationsPage() {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               className="bg-white border border-[#0A0A0A]/5 p-8 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:border-[#0A0A0A]/20 transition-colors"
             >
-              <div className="w-10 h-10 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-6 text-[#0A0A0A]">
+              <div className="w-10 h-10 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/5 mb-6 text-[#0A0A0A]">
                 {stat.icon}
               </div>
               <h3 className="text-3xl font-light tracking-widest text-[#0A0A0A] mb-2">{stat.value}</h3>
@@ -81,17 +81,17 @@ export default function InvestorRelationsPage() {
             </h2>
             <div className="flex flex-col gap-4">
               {corporateReports.map((report, idx) => (
-                <div key={idx} className="group flex items-center justify-between p-6 border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-[#FAFAFA] transition-all cursor-pointer">
+                <div key={idx} className="group flex items-center justify-between p-6 border border-[#0A0A0A]/10 hover:bg-[#0A0A0A] hover:text-[#FAF8F5] transition-all cursor-pointer">
                   <div className="flex items-center gap-4">
-                    <FileText size={18} strokeWidth={1.5} className="text-[#0A0A0A]/40 group-hover:text-[#FAFAFA]/60" />
+                    <FileText size={18} strokeWidth={1.5} className="text-[#0A0A0A]/40 group-hover:text-[#FAF8F5]/60" />
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-[0.1em] mb-1">{report.title}</h4>
-                      <p className="text-[9px] tracking-[0.2em] text-[#0A0A0A]/50 group-hover:text-[#FAFAFA]/50 uppercase">
+                      <p className="text-[9px] tracking-[0.2em] text-[#0A0A0A]/50 group-hover:text-[#FAF8F5]/50 uppercase">
                         {report.date} — {report.size} {report.type}
                       </p>
                     </div>
                   </div>
-                  <Download size={16} className="text-[#0A0A0A]/30 group-hover:text-[#FAFAFA] transition-colors" />
+                  <Download size={16} className="text-[#0A0A0A]/30 group-hover:text-[#FAF8F5] transition-colors" />
                 </div>
               ))}
             </div>
@@ -135,7 +135,7 @@ export default function InvestorRelationsPage() {
         </p>
         <a 
           href="mailto:investors@harishadesigners.com" 
-          className="px-8 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-lg flex items-center gap-3"
+          className="px-8 py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-lg flex items-center gap-3"
         >
           Contact IR Desk <ArrowRight size={14} />
         </a>

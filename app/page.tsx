@@ -16,7 +16,7 @@ import Bestsellers from "@/components/storefront/home/Bestsellers";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-white overflow-x-hidden">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-white overflow-x-hidden">
       
       {/* SECTION 0: GLOBAL NAVIGATION */}
       <Navbar />

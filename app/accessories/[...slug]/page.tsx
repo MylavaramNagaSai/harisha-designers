@@ -109,7 +109,7 @@ export default function DynamicAccessoriesStorefront() {
   }, [products, sortOption, priceFilter, shadeFilter]);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col font-sans selection:bg-[#0A0A0A] selection:text-white">
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col font-sans selection:bg-[#0A0A0A] selection:text-white">
       <Navbar />
 
       {/* HEADER BREADCRUMBS & TITLE */}

@@ -106,7 +106,7 @@ function ResetPasswordForm() {
         <button 
           onClick={handlePasswordReset}
           disabled={isSubmitting || password.length < 6} 
-          className={`w-full py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${!isSubmitting && password.length >= 6 ? "bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A] shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
+          className={`w-full py-5 text-xs font-bold uppercase tracking-[0.25em] rounded-sm transition-colors duration-500 ${!isSubmitting && password.length >= 6 ? "bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A] shadow-xl" : "bg-[#0A0A0A]/10 text-[#0A0A0A]/40 cursor-not-allowed"}`}
         >
           {isSubmitting ? "Securing Profile..." : "Confirm Credentials"}
         </button>
@@ -118,7 +118,7 @@ function ResetPasswordForm() {
 // Main Page Container
 export default function ResetPasswordPage() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       <div className="pt-32 md:pt-40 pb-20 px-4 sm:px-6 lg:px-12 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 xl:gap-32">
         <div className="flex flex-col justify-center text-center lg:text-left">

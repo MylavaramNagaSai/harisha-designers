@@ -114,13 +114,13 @@ export default function BookConsultPage() {
   // --- SUCCESS SCREEN ---
   if (success) {
     return (
-      <main className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center text-center px-4 sm:px-6">
+      <main className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center text-center px-4 sm:px-6">
         <Navbar />
         <motion.div 
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="w-16 h-16 sm:w-20 sm:h-20 bg-[#0A0A0A] rounded-full flex items-center justify-center text-[#FAFAFA] mb-6 sm:mb-8 shadow-xl"
+          className="w-16 h-16 sm:w-20 sm:h-20 bg-[#0A0A0A] rounded-full flex items-center justify-center text-[#FAF8F5] mb-6 sm:mb-8 shadow-xl"
         >
           <CheckCircle2 size={32} strokeWidth={1.5} className="sm:w-10 sm:h-10" />
         </motion.div>
@@ -130,7 +130,7 @@ export default function BookConsultPage() {
         </p>
         <button 
           onClick={() => router.push("/")} 
-          className="px-8 sm:px-10 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md"
+          className="px-8 sm:px-10 py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-md"
         >
           Return to Boutique
         </button>
@@ -139,7 +139,7 @@ export default function BookConsultPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       
       {/* FIX APPLIED: Dramatically reduced top padding (pt-8/lg:pt-20) and gaps to optimize for mobile */}
@@ -183,7 +183,7 @@ export default function BookConsultPage() {
                     onClick={() => { setSelectedDate(idx); setErrorMessage(null); }}
                     className={`py-2.5 sm:py-3 px-1 sm:px-2 border rounded-sm text-center transition-all ${
                       selectedDate === idx 
-                        ? "border-[#0A3622] bg-[#0A3622] text-[#FAFAFA] shadow-sm" 
+                        ? "border-[#0A3622] bg-[#0A3622] text-[#FAF8F5] shadow-sm" 
                         : "border-[#0A0A0A]/10 hover:border-[#0A3622]/50 text-[#0A0A0A]"
                     }`}
                   >
@@ -218,7 +218,7 @@ export default function BookConsultPage() {
                         onClick={() => { setSelectedTime(time); setErrorMessage(null); }}
                         className={`py-2.5 sm:py-3 border rounded-sm text-[10px] sm:text-xs font-bold tracking-widest transition-all ${
                           selectedTime === time 
-                            ? "border-[#0A3622] bg-[#0A3622] text-[#FAFAFA] shadow-sm" 
+                            ? "border-[#0A3622] bg-[#0A3622] text-[#FAF8F5] shadow-sm" 
                             : "border-[#0A0A0A]/10 hover:border-[#0A3622]/50 text-[#0A0A0A]"
                         }`}
                       >
@@ -257,7 +257,7 @@ export default function BookConsultPage() {
                       onClick={() => { setGender(g); setErrorMessage(null); }}
                       className={`flex-1 py-2.5 sm:py-3 border rounded-sm text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.2em] transition-all ${
                         gender === g 
-                          ? "border-[#0A3622] bg-[#0A3622] text-[#FAFAFA] shadow-sm" 
+                          ? "border-[#0A3622] bg-[#0A3622] text-[#FAF8F5] shadow-sm" 
                           : "border-[#0A0A0A]/10 hover:border-[#0A3622]/50 text-[#0A0A0A]"
                       }`}
                     >
@@ -291,7 +291,7 @@ export default function BookConsultPage() {
                 disabled={isSubmitting}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full py-4 sm:py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] sm:text-xs font-bold uppercase tracking-[0.25em] rounded-sm hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                className="w-full py-4 sm:py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] sm:text-xs font-bold uppercase tracking-[0.25em] rounded-sm hover:bg-[#1A1A1A] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
               >
                 {isSubmitting ? "Processing..." : (!user ? "Login to Reserve" : "Confirm Reservation")}
               </motion.button>

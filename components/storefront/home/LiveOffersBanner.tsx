@@ -55,16 +55,16 @@ export default function LiveOffersBanner() {
         creates a mathematically perfect, seamless loop! 
       */}
       <motion.div 
-        className="flex whitespace-nowrap w-max text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-[#FAFAFA]/90"
+        className="flex whitespace-nowrap w-max text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-[#FAF8F5]/90"
         animate={{ x: ["0%", "-50%"] }} 
         transition={{ repeat: Infinity, duration: 40, ease: "linear" }}
       >
         <span className="flex items-center">
-          <Sparkles size={12} className="text-[#FAFAFA]/50 mx-4" />
+          <Sparkles size={12} className="text-[#FAF8F5]/50 mx-4" />
           {tickerText}
         </span>
         <span className="flex items-center">
-          <Sparkles size={12} className="text-[#FAFAFA]/50 mx-4" />
+          <Sparkles size={12} className="text-[#FAF8F5]/50 mx-4" />
           {tickerText}
         </span>
       </motion.div>

@@ -30,4 +30,10 @@ try {
 
 const storage = getStorage(app);
 
+export const ADMIN_EMAIL = "support@harishadesigners.com";
+
+export const isAdminUser = (user?: { email?: string | null } | null): boolean => {
+  return Boolean(user?.email && user.email.trim().toLowerCase() === ADMIN_EMAIL);
+};
+
 export { app, auth, db, storage };

@@ -94,7 +94,7 @@ export function FinancialListModal({ type, orders, finStats, onClose }: Financia
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer" />
       <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-lg shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden max-h-[80vh]">
         
-        <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
+        <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5]">
           <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">{title}</h2>
           <button onClick={onClose} className="text-[#0A0A0A]/40 hover:text-[#0A0A0A] transition-colors shrink-0 p-1">
             <X size={18} strokeWidth={1.5} />
@@ -121,7 +121,7 @@ export function FinancialListModal({ type, orders, finStats, onClose }: Financia
           )}
         </div>
 
-        <div className="px-5 md:px-6 py-4 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex justify-between items-center">
+        <div className="px-5 md:px-6 py-4 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex justify-between items-center">
           <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Grand Total</span>
           <span className="text-sm md:text-base font-bold tracking-widest text-[#0A0A0A]">₹{total.toLocaleString('en-IN')}</span>
         </div>
@@ -186,7 +186,7 @@ export function QuickPaymentModal({ order, onClose, onSuccess, showToast }: Quic
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-sm cursor-pointer" />
       <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-md shadow-2xl border border-[#0A0A0A]/10 z-10 flex flex-col rounded-sm overflow-hidden">
         
-        <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAFAFA]">
+        <div className="px-5 md:px-6 py-4 md:py-5 border-b border-[#0A0A0A]/10 flex justify-between items-center bg-[#FAF8F5]">
           <div className="pr-4">
             <h2 className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#0A0A0A]">Update Financials</h2>
             <p className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 mt-1 truncate">
@@ -205,12 +205,12 @@ export function QuickPaymentModal({ order, onClose, onSuccess, showToast }: Quic
           
           <div className="flex flex-col gap-2">
             <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Total Order Value (₹)</label>
-            <input type="number" required value={paymentForm.total} onChange={e => handlePaymentChange('total', e.target.value)} className="border border-[#0A0A0A]/20 py-2.5 px-3 md:py-3 md:px-4 rounded-sm text-[10px] md:text-sm outline-none focus:border-[#0A3622] bg-[#FAFAFA] transition-colors" />
+            <input type="number" required value={paymentForm.total} onChange={e => handlePaymentChange('total', e.target.value)} className="border border-[#0A0A0A]/20 py-2.5 px-3 md:py-3 md:px-4 rounded-sm text-[10px] md:text-sm outline-none focus:border-[#0A3622] bg-[#FAF8F5] transition-colors" />
           </div>
           
           <div className="flex flex-col gap-2">
             <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Advance Paid (₹)</label>
-            <input type="number" required value={paymentForm.advance} onChange={e => handlePaymentChange('advance', e.target.value)} className="border border-[#0A0A0A]/20 py-2.5 px-3 md:py-3 md:px-4 rounded-sm text-[10px] md:text-sm outline-none focus:border-[#0A3622] bg-[#FAFAFA] transition-colors" />
+            <input type="number" required value={paymentForm.advance} onChange={e => handlePaymentChange('advance', e.target.value)} className="border border-[#0A0A0A]/20 py-2.5 px-3 md:py-3 md:px-4 rounded-sm text-[10px] md:text-sm outline-none focus:border-[#0A3622] bg-[#FAF8F5] transition-colors" />
           </div>
           
           <div className="flex flex-col gap-2">
@@ -246,7 +246,7 @@ export function QuickPaymentModal({ order, onClose, onSuccess, showToast }: Quic
           </div>
         </form>
 
-        <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
+        <div className="p-4 md:p-5 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col-reverse sm:flex-row gap-3 shrink-0">
           <button type="button" onClick={onClose} className="w-full sm:w-1/2 py-3.5 md:py-3 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm">
             Cancel
           </button>

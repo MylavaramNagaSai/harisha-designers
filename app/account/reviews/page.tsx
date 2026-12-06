@@ -250,7 +250,7 @@ export default function ClientReviewsPage() {
       </header>
 
       {deliveredItems.length === 0 ? (
-        <div className="py-16 md:py-24 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center text-center bg-[#FAFAFA]/50 rounded-sm px-4">
+        <div className="py-16 md:py-24 border border-dashed border-[#0A0A0A]/10 flex flex-col items-center justify-center text-center bg-[#FAF8F5]/50 rounded-sm px-4">
           <Package size={32} strokeWidth={1} className="text-[#0A0A0A]/20 mb-4 md:w-10 md:h-10" />
           <h3 className="text-[11px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1.5 md:mb-2">No Delivered Items Yet</h3>
           <p className="text-[9px] md:text-[10px] uppercase tracking-widest text-[#0A0A0A]/50 max-w-sm leading-relaxed">
@@ -275,7 +275,7 @@ export default function ClientReviewsPage() {
                 {/* Product Banner */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 md:gap-6 p-4 md:p-6 lg:p-8 border border-[#0A0A0A]/10 bg-white rounded-sm shadow-sm hover:border-[#0A0A0A]/20 transition-colors">
                   <div className="flex items-center gap-4 w-full sm:w-auto">
-                    <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 overflow-hidden shrink-0 rounded-sm">
+                    <div className="w-16 md:w-20 aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/5 overflow-hidden shrink-0 rounded-sm">
                       <img src={item.image || "https://placehold.co/300x400?text=Product"} alt={item.title} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -300,7 +300,7 @@ export default function ClientReviewsPage() {
 
                 {/* Published Review Expansion */}
                 {existingReview && (
-                  <div className="ml-4 md:ml-12 mt-1 md:mt-0 p-4 md:p-5 lg:p-6 border border-[#0A0A0A]/10 bg-[#FAFAFA]/50 rounded-sm shadow-sm relative overflow-hidden">
+                  <div className="ml-4 md:ml-12 mt-1 md:mt-0 p-4 md:p-5 lg:p-6 border border-[#0A0A0A]/10 bg-[#FAF8F5]/50 rounded-sm shadow-sm relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1 md:w-1.5 h-full bg-[#0A3622]"></div>
                     
                     <div className="flex flex-col lg:flex-row justify-between items-start gap-4 mb-4">
@@ -398,7 +398,7 @@ export default function ClientReviewsPage() {
                 <form onSubmit={handlePublishReview} className="p-5 md:p-8 overflow-y-auto flex flex-col gap-6 md:gap-8 custom-scrollbar">
                   
                   <div className="flex items-center gap-3 md:gap-4 pb-4 md:pb-6 border-b border-[#0A0A0A]/10">
-                    <div className="w-12 md:w-14 aspect-[3/4] bg-[#FAFAFA] border border-[#0A0A0A]/5 rounded-sm overflow-hidden shrink-0">
+                    <div className="w-12 md:w-14 aspect-[3/4] bg-[#FAF8F5] border border-[#0A0A0A]/5 rounded-sm overflow-hidden shrink-0">
                       <img src={activeItem.image} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div className="min-w-0">
@@ -434,7 +434,7 @@ export default function ClientReviewsPage() {
                       type="text"
                       disabled
                       value={userName}
-                      className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-xs md:text-sm font-bold uppercase tracking-wide text-[#0A0A0A]/60 cursor-not-allowed rounded-sm"
+                      className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-xs md:text-sm font-bold uppercase tracking-wide text-[#0A0A0A]/60 cursor-not-allowed rounded-sm"
                     />
                   </div>
 
@@ -458,7 +458,7 @@ export default function ClientReviewsPage() {
                         placeholder="Tell us what you loved about this piece..."
                         value={reviewText}
                         onChange={(e) => setReviewText(e.target.value)}
-                        className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 p-3 md:p-4 text-xs md:text-sm text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A3622] outline-none transition-colors min-h-[100px] resize-y rounded-sm"
+                        className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 p-3 md:p-4 text-xs md:text-sm text-[#0A0A0A] placeholder-[#0A0A0A]/30 focus:border-[#0A3622] outline-none transition-colors min-h-[100px] resize-y rounded-sm"
                       />
                     </div>
                   </div>
@@ -467,7 +467,7 @@ export default function ClientReviewsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
                     <div>
                       <label className="block text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 mb-2">Upload Photos</label>
-                      <label className="border border-dashed border-[#0A0A0A]/20 p-5 md:p-6 flex flex-col items-center justify-center cursor-pointer hover:border-[#0A0A0A] transition-colors rounded-sm bg-[#FAFAFA]">
+                      <label className="border border-dashed border-[#0A0A0A]/20 p-5 md:p-6 flex flex-col items-center justify-center cursor-pointer hover:border-[#0A0A0A] transition-colors rounded-sm bg-[#FAF8F5]">
                         <Upload size={18} className="text-[#0A0A0A]/40 mb-2 md:w-5 md:h-5" />
                         <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60">Select Image</span>
                         <input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, "image")} className="hidden" />
@@ -486,13 +486,13 @@ export default function ClientReviewsPage() {
 
                     <div>
                       <label className="block text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 mb-2">Upload Video (Optional)</label>
-                      <label className="border border-dashed border-[#0A0A0A]/20 p-5 md:p-6 flex flex-col items-center justify-center cursor-pointer hover:border-[#0A0A0A] transition-colors rounded-sm bg-[#FAFAFA]">
+                      <label className="border border-dashed border-[#0A0A0A]/20 p-5 md:p-6 flex flex-col items-center justify-center cursor-pointer hover:border-[#0A0A0A] transition-colors rounded-sm bg-[#FAF8F5]">
                         <Upload size={18} className="text-[#0A0A0A]/40 mb-2 md:w-5 md:h-5" />
                         <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/60">Select Video</span>
                         <input type="file" accept="video/*" onChange={(e) => handleFileUpload(e, "video")} className="hidden" />
                       </label>
                       {reviewVideo && (
-                        <div className="mt-3 flex items-center justify-between bg-[#FAFAFA] border border-[#0A0A0A]/10 px-3 py-2 rounded-sm">
+                        <div className="mt-3 flex items-center justify-between bg-[#FAF8F5] border border-[#0A0A0A]/10 px-3 py-2 rounded-sm">
                            <span className="text-[8px] md:text-[9px] font-bold text-[#0A3622] uppercase tracking-widest">✓ Video attached</span>
                            <button type="button" onClick={() => setReviewVideo("")} className="text-red-500 hover:text-red-700 p-1"><X size={10} className="md:w-3 md:h-3"/></button>
                         </div>

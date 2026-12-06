@@ -201,7 +201,7 @@ export default function WarehouseDashboard() {
       {/* PRODUCTS LIST */}
       <div className="flex flex-col gap-4">
         {/* Desktop Table Headers */}
-        <div className="hidden lg:grid grid-cols-12 gap-6 px-6 py-3 border-b border-[#0A0A0A]/10 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 bg-[#FAFAFA]">
+        <div className="hidden lg:grid grid-cols-12 gap-6 px-6 py-3 border-b border-[#0A0A0A]/10 text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 bg-[#FAF8F5]">
           <div className="col-span-4">Product Info & Directory</div>
           <div className="col-span-3">Live Size Inventory</div>
           <div className="col-span-3">Current Pricing</div>
@@ -324,7 +324,7 @@ export default function WarehouseDashboard() {
         })}
 
         {filteredProducts.length === 0 && (
-          <div className="py-20 md:py-32 flex flex-col items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-[#FAFAFA] rounded-sm mt-4">
+          <div className="py-20 md:py-32 flex flex-col items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-[#FAF8F5] rounded-sm mt-4">
             <Package size={40} className="text-[#0A0A0A]/20 mb-4" />
             <p className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#0A0A0A]/40 text-center px-4">No products found in the warehouse.</p>
           </div>
@@ -340,7 +340,7 @@ export default function WarehouseDashboard() {
               className="relative w-full max-w-lg bg-white shadow-2xl rounded-sm border border-[#0A0A0A]/10 overflow-hidden z-10 flex flex-col"
             >
               {/* Modal Header */}
-              <div className="flex justify-between items-start md:items-center p-5 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA]">
+              <div className="flex justify-between items-start md:items-center p-5 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAF8F5]">
                 <div className="flex flex-col pr-4">
                   <h2 className="text-base md:text-lg font-light tracking-[0.1em] text-[#0A0A0A] uppercase">Edit Pricing Console</h2>
                   <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-[#0A0A0A]/50 mt-1 line-clamp-2 md:line-clamp-1">
@@ -407,7 +407,7 @@ export default function WarehouseDashboard() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-[#FAFAFA] flex flex-col-reverse sm:flex-row justify-end gap-3 md:gap-4 shrink-0">
+              <div className="p-4 md:p-6 border-t border-[#0A0A0A]/10 bg-[#FAF8F5] flex flex-col-reverse sm:flex-row justify-end gap-3 md:gap-4 shrink-0">
                 <button 
                   onClick={() => setEditingProduct(null)} disabled={editLoading}
                   className="w-full sm:w-auto px-6 py-3.5 md:py-3 text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-[#0A0A0A] border border-[#0A0A0A]/20 hover:bg-white transition-colors rounded-sm"

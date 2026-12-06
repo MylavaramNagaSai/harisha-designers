@@ -360,28 +360,28 @@ export default function CollabDashboardOverview() {
         </div>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
-          <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+          <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
             <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
               <Archive size={12} /> Lifetime Gross
             </span>
             <span className="text-lg md:text-xl font-medium text-[#0A0A0A]">₹ {Math.round(stats.lifetimeGross).toLocaleString('en-IN')}</span>
           </div>
           
-          <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+          <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
             <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
               <ShoppingBag size={12} /> Lifetime Orders
             </span>
             <span className="text-lg md:text-xl font-medium text-[#0A0A0A]">{stats.lifetimeOrders}</span>
           </div>
 
-          <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+          <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
             <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
               <Percent size={12} /> Lifetime Platform Cut
             </span>
             <span className="text-lg md:text-xl font-medium text-[#0A0A0A]">₹ {Math.round(stats.lifetimePlatformFee).toLocaleString('en-IN')}</span>
           </div>
 
-          <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
+          <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 p-5 md:p-6 shadow-sm rounded-sm flex flex-col gap-2">
             <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40 flex items-center gap-2">
               <Trophy size={12} /> Lifetime Net Earnings
             </span>
@@ -392,14 +392,14 @@ export default function CollabDashboardOverview() {
 
       {/* --- 3. SETTLEMENT LEDGER --- */}
       <div className="mb-8 bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden">
-        <div className="p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAFAFA] flex items-center gap-2">
+        <div className="p-4 md:p-6 border-b border-[#0A0A0A]/10 bg-[#FAF8F5] flex items-center gap-2">
           <History size={14} className="text-[#0A0A0A]/40" />
           <h3 className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement Ledger</h3>
         </div>
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left border-collapse min-w-[500px]">
             <thead>
-              <tr className="border-b border-[#0A0A0A]/5 bg-[#FAFAFA]/50">
+              <tr className="border-b border-[#0A0A0A]/5 bg-[#FAF8F5]/50">
                 <th className="py-3 md:py-4 px-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Date Processed</th>
                 <th className="py-3 md:py-4 px-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Reference ID</th>
                 <th className="py-3 md:py-4 px-4 md:px-6 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/40">Amount Settled</th>
@@ -415,7 +415,7 @@ export default function CollabDashboardOverview() {
                 </tr>
               ) : (
                 settlementHistory.map((record, idx) => (
-                  <tr key={idx} className="hover:bg-[#FAFAFA] transition-colors">
+                  <tr key={idx} className="hover:bg-[#FAF8F5] transition-colors">
                     <td className="py-3 md:py-4 px-4 md:px-6 text-[10px] md:text-xs font-bold text-[#0A0A0A] uppercase tracking-widest">
                       {new Date(record.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </td>
@@ -584,7 +584,7 @@ export default function CollabDashboardOverview() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-[#FAFAFA] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-full overflow-hidden border border-white/10 rounded-sm"
+              className="bg-[#FAF8F5] w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-full overflow-hidden border border-white/10 rounded-sm"
             >
               <div className="bg-[#0A0A0A] text-white px-4 md:px-8 py-4 md:py-6 flex justify-between items-center shrink-0">
                 <div>
@@ -600,7 +600,7 @@ export default function CollabDashboardOverview() {
                 </button>
               </div>
 
-              <div className="overflow-y-auto custom-scrollbar p-4 md:p-8 flex flex-col gap-4 bg-[#FAFAFA]">
+              <div className="overflow-y-auto custom-scrollbar p-4 md:p-8 flex flex-col gap-4 bg-[#FAF8F5]">
                 
                 {detailView.data.length === 0 ? (
                   <div className="py-12 md:py-20 flex flex-col items-center justify-center text-[#0A0A0A]/30">

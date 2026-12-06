@@ -85,7 +85,7 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
       
       <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white border border-[#0A0A0A]/10 shadow-2xl rounded-sm w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
         
-        <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-5 flex justify-between items-center shrink-0">
+        <div className="bg-[#FAF8F5] border-b border-[#0A0A0A]/10 p-5 flex justify-between items-center shrink-0">
           <div>
             <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">
               {view === 'search' ? 'Client Lookup' : 'Client Profile Found'}
@@ -109,14 +109,14 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
                 required 
                 value={mobile} 
                 onChange={e => setMobile(e.target.value)} 
-                className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-4 px-5 text-sm md:text-base font-bold tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" 
+                className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-4 px-5 text-sm md:text-base font-bold tracking-widest text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" 
               />
             </div>
 
             <button 
               type="submit" 
               disabled={isSearching}
-              className="w-full py-4 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-4 bg-[#0A3622] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSearching ? (
                 <><Loader2 size={14} className="animate-spin" /> Scanning Atelier Database...</>
@@ -212,7 +212,7 @@ export default function MobileLookupModal({ onClose, onProceed }: MobileLookupPr
                   manualMeasurements: latestMeasurements 
                 });
               }}
-              className="w-full py-4 mt-2 shrink-0 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm"
+              className="w-full py-4 mt-2 shrink-0 bg-[#0A3622] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors flex items-center justify-center gap-2 rounded-sm"
             >
               <Plus size={14} /> Log Order #{clientHistory.length + 1}
             </button>

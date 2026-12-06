@@ -116,7 +116,7 @@ export default function HeroCarousel() {
   return (
     <section 
       // FIX 1: pt-4 on mobile to snap tight to the marquee. pt-8 on desktop.
-      className="bg-[#FAFAFA] pt-4 lg:pt-8 pb-24 lg:pb-28 px-4 md:px-12 lg:px-24 selection:bg-[#0A0A0A] selection:text-white relative overflow-hidden z-10"
+      className="bg-[#FAF8F5] pt-4 lg:pt-8 pb-24 lg:pb-28 px-4 md:px-12 lg:px-24 selection:bg-[#0A0A0A] selection:text-white relative overflow-hidden z-10"
       onMouseEnter={() => setIsAutoPlaying(false)} 
       onMouseLeave={() => setIsAutoPlaying(true)} 
     >

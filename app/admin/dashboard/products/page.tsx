@@ -183,7 +183,7 @@ export default function ProductsHub() {
         
         <button 
           onClick={() => setIsEditing(!isEditing)}
-          className={`px-6 py-3.5 md:py-3 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 rounded-sm shadow-sm shrink-0 w-full md:w-auto ${isEditing ? 'bg-[#0A3622] text-white hover:bg-[#062416]' : 'bg-[#0A0A0A] text-[#FAFAFA] hover:bg-[#1A1A1A]'}`}
+          className={`px-6 py-3.5 md:py-3 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 rounded-sm shadow-sm shrink-0 w-full md:w-auto ${isEditing ? 'bg-[#0A3622] text-white hover:bg-[#062416]' : 'bg-[#0A0A0A] text-[#FAF8F5] hover:bg-[#1A1A1A]'}`}
         >
           <Edit3 size={14} /> {isEditing ? "Finish Editing" : "Edit Structure"}
         </button>
@@ -199,15 +199,15 @@ export default function ProductsHub() {
           >
             <div className="flex flex-col gap-2.5 flex-1 w-full">
               <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Department Title</label>
-              <input required placeholder="e.g. Footwear" value={newDeptTitle} onChange={e => setNewDeptTitle(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input required placeholder="e.g. Footwear" value={newDeptTitle} onChange={e => setNewDeptTitle(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
             <div className="flex flex-col gap-2.5 flex-1 w-full">
               <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">URL Route Key</label>
-              <input required placeholder="e.g. footwear" value={newDeptKey} onChange={e => setNewDeptKey(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input required placeholder="e.g. footwear" value={newDeptKey} onChange={e => setNewDeptKey(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
             <div className="flex flex-col gap-2.5 flex-1 w-full">
               <label className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">Subtitle</label>
-              <input placeholder="e.g. Manage Shoes & Boots" value={newDeptSubtitle} onChange={e => setNewDeptSubtitle(e.target.value)} className="bg-[#FAFAFA] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input placeholder="e.g. Manage Shoes & Boots" value={newDeptSubtitle} onChange={e => setNewDeptSubtitle(e.target.value)} className="bg-[#FAF8F5] border border-[#0A0A0A]/20 py-3.5 md:py-3 px-4 text-xs md:text-sm font-bold outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
             <button type="submit" className="w-full md:w-auto px-8 py-4 md:py-3.5 bg-[#0A3622] text-white text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#062416] transition-colors rounded-sm shadow-md flex items-center justify-center gap-2 shrink-0">
               <Plus size={14} className="md:w-4 md:h-4" /> Add Dept
@@ -238,7 +238,7 @@ export default function ProductsHub() {
                 <div className="flex items-center justify-between min-w-0">
                   <div className="flex items-center gap-4 md:gap-6 min-w-0 pr-4 flex-1">
                     {/* Icon Container */}
-                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center bg-[#FAFAFA] text-[#0A0A0A]/40 group-hover:text-white group-hover:bg-[#0A0A0A] transition-colors duration-500 shrink-0">
+                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border border-[#0A0A0A]/10 flex items-center justify-center bg-[#FAF8F5] text-[#0A0A0A]/40 group-hover:text-white group-hover:bg-[#0A0A0A] transition-colors duration-500 shrink-0">
                       <Icon size={20} className="md:w-6 md:h-6" strokeWidth={1} />
                     </div>
                     

@@ -55,7 +55,7 @@ export default function VIPMembershipPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
 
       {/* Hero Section */}
@@ -65,7 +65,7 @@ export default function VIPMembershipPage() {
             Exclusive Services
           </span>
           <h1 className="text-4xl md:text-5xl lg:text-7xl font-light tracking-tight text-[#0A0A0A] mb-8 leading-[1.1] uppercase">
-            The Inner <br /> Circle.
+            Harisha Designers <br /> Team.
           </h1>
           <p className="text-sm text-[#0A0A0A]/70 leading-relaxed max-w-xl">
             Membership at Harisha Designers is an invitation into a world of unparalleled sartorial privilege. Elevate your wardrobe with priority access, dedicated styling, and bespoke experiences reserved strictly for our most discerning clients.
@@ -91,12 +91,12 @@ export default function VIPMembershipPage() {
               transition={{ delay: idx * 0.1, duration: 0.5 }}
               className={`flex flex-col p-8 lg:p-10 border transition-all duration-500 ${
                 tier.isPremium 
-                  ? "bg-[#0A0A0A] border-[#0A0A0A] text-[#FAFAFA] shadow-2xl scale-100 md:scale-105 z-10" 
+                  ? "bg-[#0A0A0A] border-[#0A0A0A] text-[#FAF8F5] shadow-2xl scale-100 md:scale-105 z-10" 
                   : "bg-white border-[#0A0A0A]/10 hover:border-[#0A0A0A]/30 text-[#0A0A0A]"
               }`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-8 border ${
-                tier.isPremium ? "bg-[#1A1A1A] border-white/10 text-white" : "bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A]"
+                tier.isPremium ? "bg-[#1A1A1A] border-white/10 text-white" : "bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A]"
               }`}>
                 {tier.icon}
               </div>
@@ -130,7 +130,7 @@ export default function VIPMembershipPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-24 text-center">
           {globalPerks.map((perk, idx) => (
             <div key={idx} className="flex flex-col items-center">
-              <div className="w-12 h-12 bg-[#FAFAFA] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
+              <div className="w-12 h-12 bg-[#FAF8F5] rounded-full flex items-center justify-center border border-[#0A0A0A]/10 mb-6 text-[#0A0A0A]">
                 {perk.icon}
               </div>
               <h4 className="text-xs font-bold uppercase tracking-widest text-[#0A0A0A] mb-3">{perk.label}</h4>
@@ -150,7 +150,7 @@ export default function VIPMembershipPage() {
         </p>
         <Link 
           href="/signup" 
-          className="px-10 py-5 bg-[#0A0A0A] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
+          className="px-10 py-5 bg-[#0A0A0A] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors shadow-xl flex items-center gap-3"
         >
           Create Private Account <ArrowRight size={14} />
         </Link>

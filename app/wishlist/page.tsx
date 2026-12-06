@@ -30,7 +30,7 @@ export default function WishlistPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] font-sans selection:bg-[#0A0A0A] selection:text-[#FAFAFA]">
+    <main className="min-h-screen bg-[#FAF8F5] font-sans selection:bg-[#0A0A0A] selection:text-[#FAF8F5]">
       <Navbar />
 
       <section className="pt-16 pb-12 px-6 lg:px-12 max-w-[1400px] mx-auto border-b border-[#0A0A0A]/10">
@@ -54,7 +54,7 @@ export default function WishlistPage() {
             <p className="text-[11px] font-medium text-[#0A0A0A]/50 max-w-md mx-auto leading-relaxed">
               Explore our collections and tap the heart icon to save your favorite silhouettes for later.
             </p>
-            <Link href="/" className="mt-4 px-10 py-4 bg-[#0A0A0A] text-[#FAFAFA] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
+            <Link href="/" className="mt-4 px-10 py-4 bg-[#0A0A0A] text-[#FAF8F5] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1A1A1A] transition-colors rounded-sm shadow-xl">
               Discover Collections
             </Link>
           </div>

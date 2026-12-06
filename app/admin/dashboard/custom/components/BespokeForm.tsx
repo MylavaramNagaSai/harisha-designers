@@ -357,7 +357,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
         onSubmit={handleSubmit}
         className="bg-white border border-[#0A0A0A]/10 shadow-sm rounded-sm overflow-hidden mb-12"
       >
-        <div className="bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex justify-between items-start md:items-center">
+        <div className="bg-[#FAF8F5] border-b border-[#0A0A0A]/10 p-5 md:p-6 flex justify-between items-start md:items-center">
           <div>
             <h2 className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A] mb-1">
               {editingId ? "Edit Bespoke Request" : "Bespoke Intake Form"}
@@ -393,7 +393,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                 onChange={e => setCustomerName(e.target.value)} 
                 disabled={isLockedIdentity}
                 className={`w-full border py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide outline-none rounded-sm transition-colors ${
-                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
+                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
                 }`} 
               />
               {isLockedIdentity && <Lock size={12} className="absolute right-4 top-9 text-[#0A0A0A]/30" />}
@@ -407,7 +407,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                 onChange={e => setWhatsapp(e.target.value)} 
                 disabled={isLockedIdentity}
                 className={`w-full border py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide outline-none rounded-sm transition-colors ${
-                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAFAFA] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
+                  isLockedIdentity ? 'bg-[#0A0A0A]/5 border-[#0A0A0A]/5 text-[#0A0A0A]/50 cursor-not-allowed' : 'bg-[#FAF8F5] border-[#0A0A0A]/10 text-[#0A0A0A] focus:border-[#0A3622]'
                 }`} 
               />
               {isLockedIdentity && <Lock size={12} className="absolute right-4 top-9 text-[#0A0A0A]/30" />}
@@ -415,7 +415,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
             <div className="flex flex-col gap-2">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Intake Date</label>
-              <input type="date" required value={intakeDate} onChange={e => setIntakeDate(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input type="date" required value={intakeDate} onChange={e => setIntakeDate(e.target.value)} className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
             <div className="flex flex-col gap-2 relative">
               <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex justify-between items-center">
@@ -424,7 +424,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                   <input type="checkbox" checked={isPriority} onChange={e => setIsPriority(e.target.checked)} className="w-3 h-3 accent-red-600" /> Priority
                 </label>
               </label>
-              <input type="date" required value={targetDelivery} onChange={e => setTargetDelivery(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+              <input type="date" required value={targetDelivery} onChange={e => setTargetDelivery(e.target.value)} className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
             </div>
           </div>
 
@@ -452,19 +452,19 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
             <div className="flex flex-col gap-6 md:gap-8">
               <div className="flex flex-col gap-2">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Item Details & Specs</label>
-                <textarea rows={4} value={itemSpecs} onChange={e => setItemSpecs(e.target.value)} placeholder="e.g. Bridal Lehenga Base with Zardozi Work..." className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors resize-none" />
+                <textarea rows={4} value={itemSpecs} onChange={e => setItemSpecs(e.target.value)} placeholder="e.g. Bridal Lehenga Base with Zardozi Work..." className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors resize-none" />
               </div>
               <div className="flex flex-col gap-2">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex items-center gap-2">Extra Works (Ref Link)</label>
-                <input value={refLink} onChange={e => setRefLink(e.target.value)} placeholder="Paste Pinterest/Insta Link..." className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+                <input value={refLink} onChange={e => setRefLink(e.target.value)} placeholder="Paste Pinterest/Insta Link..." className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
               </div>
               <div className="flex flex-col gap-2">
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Internal Remarks & Notes</label>
-                <textarea rows={3} value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Client specific requests, fabric details, special handling..." className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors resize-none" />
+                <textarea rows={3} value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Client specific requests, fabric details, special handling..." className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors resize-none" />
               </div>
             </div>
 
-            <div className="flex flex-col gap-6 md:gap-8 bg-[#FAFAFA]/50 p-5 md:p-6 border border-[#0A0A0A]/5 rounded-sm">
+            <div className="flex flex-col gap-6 md:gap-8 bg-[#FAF8F5]/50 p-5 md:p-6 border border-[#0A0A0A]/5 rounded-sm">
               <div>
                 <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60 flex justify-between items-center mb-3">
                   <span><FileText size={10} className="inline mr-1"/> Client Measurements (Images)</span>
@@ -502,7 +502,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
                   {manualMeasurements.length > 0 && (
                     <div className="bg-white border border-[#0A0A0A]/10 rounded-sm overflow-hidden flex flex-col">
-                      <div className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] bg-[#FAFAFA] border-b border-[#0A0A0A]/10 p-2 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 shadow-sm relative z-20">
+                      <div className="grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] bg-[#FAF8F5] border-b border-[#0A0A0A]/10 p-2 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50 shadow-sm relative z-20">
                         <span>Area / Part</span>
                         <span>Size</span>
                         <span>Remarks</span>
@@ -518,7 +518,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                             className={`grid grid-cols-[1fr_80px_1.5fr_32px] sm:grid-cols-[1fr_80px_1.5fr_40px] border-b border-[#0A0A0A]/5 last:border-0 p-1 items-center transition-all duration-300 ${
                               hasData 
                                 ? 'bg-white opacity-100 shadow-[0_0_10px_rgba(0,0,0,0.03)] relative z-10 scale-[1.002]' 
-                                : 'bg-[#FAFAFA]/50 opacity-40 hover:opacity-100 grayscale hover:grayscale-0'
+                                : 'bg-[#FAF8F5]/50 opacity-40 hover:opacity-100 grayscale hover:grayscale-0'
                             }`}
                           >
                             <input 
@@ -621,7 +621,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                 </button>
               </div>
               
-              <div className="bg-[#FAFAFA] border border-[#0A0A0A]/10 rounded-sm overflow-hidden flex flex-col">
+              <div className="bg-[#FAF8F5] border border-[#0A0A0A]/10 rounded-sm overflow-hidden flex flex-col">
                 <div className="grid grid-cols-[1fr_80px_32px] sm:grid-cols-[1fr_120px_40px] bg-white border-b border-[#0A0A0A]/10 p-2 sm:p-3 text-[7px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/50">
                   <span>Description / Section</span>
                   <span>Amount (₹)</span>
@@ -657,7 +657,7 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
                     required 
                     value={advancePaid} 
                     onChange={e => setAdvancePaid(e.target.value === '' ? 0 : Number(e.target.value))} 
-                    className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" 
+                    className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" 
                   />
                 </div>
                 <div className="flex flex-col gap-2">
@@ -671,11 +671,11 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-6">
                 <div className="flex flex-col gap-2">
                   <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Assigned Artisan</label>
-                  <input value={assignedArtisan} onChange={e => setAssignedArtisan(e.target.value)} placeholder="e.g. Master Ramesh" className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+                  <input value={assignedArtisan} onChange={e => setAssignedArtisan(e.target.value)} placeholder="e.g. Master Ramesh" className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
                 </div>
                 <div className="flex flex-col gap-2">
                   <label className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#0A0A0A]/60">Artisan Mobile</label>
-                  <input value={artisanMobile} onChange={e => setArtisanMobile(e.target.value)} className="w-full bg-[#FAFAFA] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
+                  <input value={artisanMobile} onChange={e => setArtisanMobile(e.target.value)} className="w-full bg-[#FAF8F5] border border-[#0A0A0A]/10 py-3 px-4 text-[10px] md:text-xs font-bold tracking-wide text-[#0A0A0A] outline-none focus:border-[#0A3622] rounded-sm transition-colors" />
                 </div>
               </div>
             </div>
@@ -683,11 +683,11 @@ export default function BespokeForm({ editingId, initialData, onClose, onSuccess
 
         </div>
 
-        <div className="bg-[#FAFAFA] border-t border-[#0A0A0A]/10 p-5 md:p-6 flex justify-end gap-3 md:gap-4">
+        <div className="bg-[#FAF8F5] border-t border-[#0A0A0A]/10 p-5 md:p-6 flex justify-end gap-3 md:gap-4">
           <button type="button" onClick={onClose} className="px-6 md:px-8 py-3.5 md:py-4 bg-transparent border border-[#0A0A0A]/20 text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-white transition-colors rounded-sm">
             Cancel
           </button>
-          <button type="submit" className="px-6 md:px-8 py-3.5 md:py-4 bg-[#0A3622] text-[#FAFAFA] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 shadow-md rounded-sm">
+          <button type="submit" className="px-6 md:px-8 py-3.5 md:py-4 bg-[#0A3622] text-[#FAF8F5] text-[9px] font-bold uppercase tracking-[0.2em] hover:bg-[#062115] transition-colors flex items-center justify-center gap-2 shadow-md rounded-sm">
             <CheckCircle2 size={14} /> {editingId ? "Update Order & Notify" : "Log Order & Notify Client"}
           </button>
         </div>

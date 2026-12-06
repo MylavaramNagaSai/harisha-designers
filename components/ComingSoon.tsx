@@ -19,7 +19,7 @@ const containerVariants = {
 
 export default function ComingSoon() {
   return (
-    <div className="relative flex flex-col items-center justify-center py-48 text-center w-full min-h-[70vh] overflow-hidden bg-[#FAFAFA]">
+    <div className="relative flex flex-col items-center justify-center py-48 text-center w-full min-h-[70vh] overflow-hidden bg-[#FAF8F5]">
       
       {/* 0. Ambient Background Forms (Now powered flawlessly by Framer Motion) */}
       <div className="absolute inset-0 z-0 pointer-events-none">

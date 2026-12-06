@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       to: email, 
       subject: "Your Private Fitting is Confirmed - Harisha Designers",
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px; border: 1px solid #eaeaea; background-color: #FAFAFA;">
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px; border: 1px solid #eaeaea; background-color: #FAF8F5;">
           
           <div style="text-align: center; margin-bottom: 30px;">
             <h1 style="color: #0A0A0A; letter-spacing: 4px; font-weight: 300; text-transform: uppercase; margin: 0;">Harisha Designers</h1>
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
             <p style="color: #333; line-height: 1.6; font-size: 14px;">Dear ${fullName},</p>
             <p style="color: #333; line-height: 1.6; font-size: 14px;">Thank you for choosing Harisha Designers. Your private fitting has been securely scheduled in our system.</p>
             
-            <div style="background-color: #FAFAFA; padding: 20px; border-left: 2px solid #0A0A0A; margin: 25px 0;">
+            <div style="background-color: #FAF8F5; padding: 20px; border-left: 2px solid #0A0A0A; margin: 25px 0;">
               <p style="margin: 0 0 10px 0; color: #0A0A0A; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;"><strong>Date:</strong> ${date}</p>
               <p style="margin: 0; color: #0A0A0A; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;"><strong>Time:</strong> ${time}</p>
             </div>
