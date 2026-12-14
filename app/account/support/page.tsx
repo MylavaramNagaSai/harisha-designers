@@ -8,17 +8,34 @@ export default function SupportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim()) return;
-    
+
     setIsSubmitting(true);
-    // Simulate sending message
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const firebaseModule = await import("@/lib/firebase") as any;
+      const { collection, addDoc } = await import("firebase/firestore");
+      const auth = firebaseModule.auth;
+      const db = firebaseModule.db;
+
+      await addDoc(collection(db, "support_inquiries"), {
+        userId: auth.currentUser?.uid || "",
+        email: auth.currentUser?.email || "",
+        fullName: auth.currentUser?.displayName || "Client",
+        message: message.trim(),
+        status: "Open",
+        source: "web",
+        createdAt: new Date().toISOString(),
+      });
       setMessage("");
       alert("Your inquiry has been securely routed to the Harisha Designers atelier. An artisan will contact you shortly.");
-    }, 1500);
+    } catch (error) {
+      console.error("Error saving inquiry:", error);
+      alert("Failed to submit inquiry. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

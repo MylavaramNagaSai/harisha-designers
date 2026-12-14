@@ -5,8 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { doc, onSnapshot, getDoc, updateDoc, arrayRemove, setDoc } from "firebase/firestore";
 import { Loader2, ShoppingBag, HeartOff, X } from "lucide-react";
 import Link from "next/link";
+import { useCart } from "@/context/CartContext";
 
 export default function WishlistPage() {
+  const { addToCart } = useCart();
   const [wishlistItems, setWishlistItems] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -100,21 +102,20 @@ export default function WishlistPage() {
     }
   };
 
-  // --- MOVE TO BAG LOGIC ---
+  // --- MOVE TO BAG LOGIC (Synced via CartContext -> carts/{uid}) ---
   const moveToBag = async (item: any) => {
     try {
-      const firebaseModule = await import("@/lib/firebase") as any;
-      const auth = firebaseModule.auth;
-      const db = firebaseModule.db;
-
-      if (!auth.currentUser) return;
-      
-      await setDoc(doc(db, "users", auth.currentUser.uid, "cart", item.id), {
-        ...item,
-        quantity: 1, 
-        addedAt: new Date().toISOString()
+      const productId = item.productId || item.id;
+      await addToCart({
+        id: `${productId}-Standard-Standard`,
+        productId,
+        name: item.title || item.productTitle || item.name || "Curated Piece",
+        price: Number(item.price || item.pricing?.offerPrice || 0),
+        image: item.image || item.productImage || (item.images && item.images[0]) || "",
+        size: "Standard",
+        shade: "Standard",
+        quantity: 1
       });
-      
       await removeFromWishlist(item);
     } catch (error) {
       console.error("Error moving item to bag:", error);

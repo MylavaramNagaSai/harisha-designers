@@ -89,6 +89,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       orderId: order.id,
       amount: order.amount,
+      keyId,
     });
   } catch (error: any) {
     console.error("Backend Razorpay Error:", error);
